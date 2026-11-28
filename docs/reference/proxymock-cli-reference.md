@@ -151,6 +151,8 @@ proxymock mock --map 65432=localhost:5432
 - `--chaos stringArray` - Inject scoped chaos as `'<filter query>:<effect>=<value>[,...]'`, such as latency, status, connection or body effects; see [chaos](/concepts/chaos.md)
 - `--fault stringArray` - Inject faults as `'<regexp>:action=value[,...]'`; a rate alone injects intermittent 503s
 - `--grpc-streaming-immediate` - Send native gRPC stream messages immediately instead of with their recorded timing
+- `--pubsub-passes string` - Serve each Google Pub/Sub subscription's recorded messages this many times, or `loop` to serve them without end, each pass after the first with new ack IDs and message IDs (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#serve-more-than-the-recorded-volume))
+- `--pubsub-gap-multiple string` - Multiply every recorded gap between Google Pub/Sub `StreamingPull` deliveries, in every pass: `0.5` delivers twice as fast and `2` at half speed; `--grpc-streaming-immediate` wins over it (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#deliver-faster-or-slower-than-recorded))
 - `--health-port int` - Port to expose proxymock's own readiness endpoint
 - `--in strings` - Directories to read mock files from recursively (default current directory)
 - `--log-to string` - File path to redirect all proxymock output to
@@ -608,6 +610,7 @@ proxymock recommendations reject --id 3f9a1c2e8b7d4056
 
 - `--in string` - Workspace directory holding the traffic to analyze (default `.`)
 - `--type string` - (`list`) Restrict to one kind: `transform` or `traffic`
+- `--reason string` - (`reject`) Why the recommendation is rejected: `not-sensitive` or `no-rule-needed`. `not-sensitive` on a DLP field classifier recommendation also records the field as not sensitive, so the classifier stops proposing it; see [Teach the classifier your data](/guides/dlp/discovering-pii#teach-the-classifier-your-data)
 - `--id string` - Recommendation id to accept or reject (from `recommendations list`)
 - `-o, --output string` - Console output format, one of `pretty`, `json`, `yaml`, or `csv` (default `json`)
 
