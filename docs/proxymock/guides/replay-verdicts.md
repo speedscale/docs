@@ -129,6 +129,8 @@ Each failure lists its likely cause and opens to the evidence: what to do, the s
 
 A replay started from the Replay tab writes the same `replay-verdict.json`, summaries and bundles that `proxymock replay` does.
 
+Its match rate and each endpoint's **Match %** come from that verdict, as `requests.response-match-pct` does, so a changed body counts as a mismatch. A run started with no output directory has no verdict, so its match rate counts status codes only, and the card says so.
+
 ### Likely cause
 
 Each bundle sorts its failure into one cause, with the evidence for it in `bucketReason` and what to do in `nextStep`:
