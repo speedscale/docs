@@ -603,6 +603,20 @@ The credentials come from the job's environment:
 
 Run it on the default branch, after a merge or nightly, not on every pull request. A pull request's failures belong on the pull request, in its [comment](#pull-request-comment).
 
+## Notify and file tickets outside CI
+
+### In proxymock web
+
+**Settings → Integrations** holds the webhook, Linear and Jira settings `proxymock ci notify` and `proxymock ci tickets` use. Secrets are write-only: the page shows that one is stored, never its value, and an empty field keeps it. They are kept in `proxymock/secrets/integrations`, which carries its own `.gitignore` so they are never committed. A value from the environment variables above wins and is shown as coming from the environment.
+
+A replay report has **Notify** and **File tickets** buttons. Each shows a preview first, the body that would be posted or the tickets that would be filed and commented, and sends nothing until you confirm.
+
+### In the dashboard
+
+An admin connects the tenant under **Settings → Integrations**: a webhook for Slack or a JSON endpoint with an optional signing secret, a Linear team, or a Jira Cloud project. Speedscale tests each one before it saves it, and keeps the webhook URL, signing secret and API tokens in AWS Secrets Manager, never in the settings it shows. Each integration has a ticket policy, the likely causes that get tickets and the most filed per report, and an **Auto** switch.
+
+With **Auto** on, Speedscale posts and files tickets once when a report finishes analysis, and not again when the report is reanalyzed. Without it, choose **More actions → Notify and file tickets** on a report: it previews what would be sent, then sends it. Tickets from the dashboard and from `proxymock ci tickets` share failure keys, so one failure gets one ticket whichever filed it.
+
 ## Gate on a cloud replay
 
 To run the replay in a Kubernetes cluster through Speedscale cloud instead of on the CI runner, start it and then wait on its report. The status command's exit code is the result:

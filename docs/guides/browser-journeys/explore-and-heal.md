@@ -129,6 +129,25 @@ Run it again with `--write` to apply the heals to the journey files instead.
 
 A replay's [failure bundle](../../proxymock/guides/replay-verdicts.md) for a journey that failed on a locator names the exact `proxymock journeys heal` command to run.
 
+## In proxymock web
+
+Open **Requests** and switch to the **Journeys** view. It first checks that node, `@playwright/test` and the proxymock binary are there, and says what to install when one is missing.
+
+**Explore** takes the recording, a recorded session (the longest by default), the frontend URL, a start path, a step limit and an optional API host. It runs as a job you can watch and cancel, and writes the journey to `proxymock/journeys`.
+
+To give heal a passing run, turn on **Browser journeys** in the **Replay** tab with the journeys folder and the frontend URL. The report counts the journeys that passed and failed, and **See each journey** opens them in the **Journeys** view.
+
+**Heal** takes the frontend URL and, optionally, the title of one journey. Each heal shows the failed step, every locator it tried and why, and the change as a diff. **Apply** writes one heal to its journey file, and refuses when the file changed since heal read it. The patch is also kept as `proxymock/journey-heal.diff`.
+
+## In the dashboard
+
+Explore and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls.
+
+- **Explore.** Open a snapshot and choose **More actions → Inspect data → Browser journeys**, then **Explore journeys**. The replay launcher opens with the **Explore journeys** template: set the frontend under **System under test**, and the start path, session, step limit and API host in the explore panel. The report's **Journeys** tab shows the steps the explorer found, the calls it could not reach and the journey it wrote. **Add to snapshot** keeps the journey with the snapshot.
+- **Heal.** On a browser journeys report, a failed journey has a **Heal** button. Pick a report where the journey passed as the baseline, and the launcher opens a heal of that journey in the same cluster and workload. The heal report shows each heal and its diff, and **Apply to snapshot** changes the snapshot's journey file.
+
+The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
+
 ## From a coding agent
 
 The proxymock MCP server's `browser_journeys` tool runs the same three actions: `sessions`, `explore` and `heal`. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.

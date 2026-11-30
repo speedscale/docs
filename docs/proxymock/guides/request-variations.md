@@ -76,3 +76,14 @@ On the report's **Accuracy** tab each variation is one status check that expects
 
 A push of the whole workspace leaves `proxymock/variations` out, because `proxymock variations` marks it as generated, so a regression snapshot of real traffic never carries them by accident. Name the folder in `--in` to push them.
 
+## In proxymock web
+
+Open **Requests**, then **Actions → Generate request variations**. Pick the recording and the kinds. `missing-field`, `boundary` and `enum` need an OpenAPI spec: name one, or put the workload's spec in `proxymock/applications`.
+
+The dialog writes the variations to `proxymock/variations`, shows how many of each kind it wrote and why it skipped any, and **Replay these** opens the **Replay** tab with the variations selected, no test config and the `requests.response-match-pct < 100` gate. The report counts the variations sent, refused and not refused.
+
+## In the dashboard
+
+Open a snapshot and choose **More actions → Edit snapshot → Generate request variations**. Pick the kinds and a name. Speedscale writes a new snapshot that holds the variations and the source snapshot's outbound calls, so a replay of it mocks every dependency.
+
+The new snapshot's **Overview** shows the variations by kind and the kinds it skipped. **Replay variations** opens the launcher with the **Request variations** template, which replays with mocks on and every variation refused as its goal. The spec-based kinds use the OpenAPI contract attached to the snapshot's service.
