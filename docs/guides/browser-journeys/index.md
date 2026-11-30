@@ -42,6 +42,9 @@ See how a Playwright journey runs against live APIs or recorded responses. Then 
 | Your machine | `proxymock replay --browser` | Write and debug journeys against a local frontend. See [Run journeys on your machine](./run-locally.md). |
 | Your cluster, from the command line | `proxymock cluster replay start --browser` | Run journeys against a frontend deployed in Kubernetes, with or without Speedscale cloud. See [Run journeys in a cluster](./run-in-cluster.md#from-the-command-line). |
 | Your cluster, from the dashboard | The replay launcher, on a snapshot that carries journeys | Start the same run from Speedscale cloud and read it as a report. See [Run journeys in a cluster](./run-in-cluster.md#from-the-dashboard). |
+| Your cluster, through Speedscale cloud from the command line | `proxymock cloud replay --browser` | Run journeys in a registered cluster with no kubeconfig, and read the run as a report. See [Run journeys in a cluster](./run-in-cluster.md#through-speedscale-cloud). |
+| A CI pipeline | The proxymock GitHub Action or GitLab component, with `browser` set | Run journeys on every pull request or merge request. See [CI/CD](../../proxymock/guides/cicd.md#browser-journeys). |
+| A coding agent | The proxymock MCP server's replay tools, with `browser` set | Let an agent run and fix journeys. See [From a coding agent](./run-in-cluster.md#from-a-coding-agent). |
 
 ## Try it
 

@@ -1324,6 +1324,7 @@ proxymock ci init gitlab --dry-run
 
 - `--app-command string` - Command that starts your application in the pipeline
 - `--app-port int` - Port your application listens on (default `8080`)
+- `--browser string` - Directory of Playwright journeys, relative to the repository root, to run against the application (your frontend) instead of the recorded requests
 - `--dry-run` - Print the files instead of writing them
 - `--force` - Replace an existing pipeline file
 - `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)

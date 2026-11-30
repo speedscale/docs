@@ -74,6 +74,7 @@ The command prints what is left to do by hand: adding your API key as the secret
 | `--app-command <command>` | Say how the application starts. Without it the pipeline holds a placeholder to replace. |
 | `--app-port <port>` | Say which port the application listens on. The default is `8080`. |
 | `--no-mock` | Leave out the mock server, so the application calls its real dependencies. |
+| `--browser <dir>` | Run the Playwright journeys in this directory against the application, your frontend, instead of the recorded requests. See [Browser journeys](#browser-journeys). |
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
@@ -448,6 +449,65 @@ instructions for your deploy system are not included here.
 ## Drive proxymock over REST
 
 To script the steps with HTTP and JSON instead of CLI flags, run `proxymock mcp run --http` in the job and call its [REST API](./rest-api.md). Each operation answers with a structured result, and a replay answers with its exit code and score, so a step can fail the build with one `jq` check.
+
+## Browser journeys
+
+The GitHub Action and the GitLab component run [browser journeys](../../guides/browser-journeys/index.md) when `browser` names a directory of Playwright journeys. The application is then your frontend, and the journeys run against it instead of the recorded requests. With `mock` on, the browser's traffic goes through `proxymock mock`, so the frontend's API calls are answered from the recording:
+
+<Tabs>
+
+<TabItem value="github" label="GitHub">
+
+```yaml
+      - uses: speedscale/proxymock-action@v1
+        with:
+          api-key: ${{ secrets.SPEEDSCALE_API_KEY }}
+          in: proxymock/recorded-frontend
+          app-command: npm run preview -- --port 4173
+          app-port: 4173
+          browser: e2e/journeys
+          browser-engines: chromium,webkit
+          browser-retries: 1
+```
+
+</TabItem>
+
+<TabItem value="gitlab" label="GitLab">
+
+```yaml
+include:
+  - component: gitlab.com/proxymock/ci/replay@1
+    inputs:
+      image: node:22
+      in: proxymock/recorded-frontend
+      app-command: npm run preview -- --port 4173
+      app-port: 4173
+      browser: e2e/journeys
+      browser-engines: chromium,webkit
+      browser-retries: 1
+```
+
+The image needs node.
+
+</TabItem>
+
+</Tabs>
+
+The job installs the journeys' npm dependencies and the Playwright browsers the run needs before the replay; set `browser-install` to `false` when an earlier step or the image already has them. A failed journey fails the job, a journey that passed only on a retry is reported flaky, and the traces, screenshots and videos Playwright kept are kept with the job's artifacts.
+
+| Input | Does |
+| --- | --- |
+| `browser` | Directory of Playwright journeys to run against the application. |
+| `browser-install` | Install the journeys' dependencies and browsers first. On by default. |
+| `browser-engines` | Browsers to run every journey in, comma separated. |
+| `browser-devices` | Playwright devices to run every journey on, comma separated. |
+| `browser-retries` | Retries for a failed journey. |
+| `browser-fail-on-flaky` | Count a journey that passed only on a retry as failed. |
+| `browser-video` | `off`, `on`, `retain-on-failure` or `on-first-retry`. |
+| `browser-shard` | One share of the journeys as `INDEX/TOTAL`, to split them across jobs. |
+| `browser-args` | More `proxymock replay` flags, such as `--browser-viewport 1280x720`. |
+
+`proxymock ci init github --browser e2e/journeys` writes a pipeline with `browser` set. The [run settings](../../guides/browser-journeys/playwright-config.md#run-settings) page explains each setting.
 
 ## Gate on application results
 

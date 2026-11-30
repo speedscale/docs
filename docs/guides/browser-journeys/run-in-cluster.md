@@ -46,6 +46,19 @@ A run with `--snapshot-source cloud` keeps the same files with its report instea
 
 [Run a replay in your cluster](../../proxymock/guides/cluster.md) covers the rest of `proxymock cluster replay`: choosing a cluster and namespace, `status`, and `stop`.
 
+## Through Speedscale cloud
+
+`proxymock cloud replay --browser` runs journeys in a cluster registered with Speedscale cloud. It needs a Speedscale cloud login, not a kubeconfig:
+
+```bash
+proxymock cloud replay --in <recording> --browser ./journeys \
+  --cluster prod-us-east -n web --target http://shop-frontend.web:80 --wait
+```
+
+`--target` is the frontend's URL as the cluster reaches it. The recording is pushed as a snapshot with the journeys stored beside it, and the run lands in Speedscale cloud as a report with a dashboard link. With `--snapshot-id`, the journeys are attached to a snapshot that is already in Speedscale cloud instead.
+
+The frontend's API calls are answered from the recording by a responder beside the browser. `--no-mocks` sends them to the real APIs, and the report compares the answers with the recording. `--workload`, `--route`, `--mock` and the mock attachments do not apply to a journey run. The [run settings](./playwright-config.md#run-settings) flags work here too, and `--dry-run` shows the frontend and mocking without starting anything.
+
 ## From the dashboard
 
 The dashboard starts a journey replay from a snapshot that carries journeys. Store journeys with a snapshot when you push it:
@@ -68,6 +81,18 @@ Then open the replay launcher for that snapshot at `/replay-launcher?snapshotId=
 ![The replay launcher with the Browser journeys template: the summary reads "Run 2 browser journeys against http://shop-spa.browser-demo:80 in mattintosh / default, answering their API calls from the recording, and pass if Browser journeys passing ≥ 100%", System under test holds the Frontend URL and names the snapshot's specs, and Mocks has the switch Answer the frontend's API calls from the recording turned on](./images/launcher-browser-journeys.png)
 
 The run panel beside the launcher shows the `proxymock cluster replay start --browser` command for the same run, for a replay from your machine's copy of the journeys and recording.
+
+## From a coding agent
+
+The proxymock MCP server's replay tools run journeys when the call names a `browser` directory:
+
+| Tool | Runs the journeys |
+| --- | --- |
+| `replay_traffic` | On your machine, against `test-against`. Pass `browser-proxy` with the address of a running `mock_server_start` mock to answer the frontend's API calls from the recording. |
+| `cluster`, action `replay-start` | In a cluster from your kubeconfig, against `target`, the same way as `proxymock cluster replay start --browser`. |
+| `cloud_replay`, action `start` | In a cluster through Speedscale cloud, against `target`, the same way as `proxymock cloud replay --browser`. |
+
+Each takes the run settings as parameters: `browser-engines`, `browser-retries` and the rest on `replay_traffic`, and `browser_engines`, `browser_retries` and the rest on `cluster` and `cloud_replay`. See the [MCP tool reference](../../proxymock/how-it-works/mcp-tools.md). The `browser-journey-tests` skill, which ships with the MCP server and in the [Speedscale skills](https://github.com/speedscale/skills) repository, teaches an agent to write journeys and run them this way.
 
 ## In a test config
 
