@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Run journeys on your machine
 
-`proxymock replay --browser` runs a folder of journeys in Chromium against a frontend on your machine. Run it next to `proxymock mock` and the frontend's API calls are answered from a recording, so you can work on the frontend with no API tier running.
+`proxymock replay --browser` runs a folder of journeys in a headless browser against a frontend on your machine. Run it next to `proxymock mock` and the frontend's API calls are answered from a recording, so you can work on the frontend with no API tier running.
 
 ## Before you start
 
@@ -18,6 +18,8 @@ sidebar_position: 2
 npm install -D @playwright/test
 npx playwright install chromium
 ```
+
+Install `firefox` and `webkit` the same way when your Playwright config or the run uses them.
 
 Set `SPEEDSCALE_PLAYWRIGHT_DIR` to a directory that has them to use an install somewhere else. The journeys' own install wins when both exist.
 
@@ -65,8 +67,10 @@ proxymock prints each journey as it finishes, then a summary:
 
 Browser journeys: 1 passed, 1 failed, 0 skipped
 Web vitals (p95 across journeys): LCP 412ms, FCP 388ms, TTFB 21ms, CLS 0
-Traces and screenshots of failed journeys: /var/folders/.../speedscale-browser/<run>/test-results
+Traces, screenshots and videos Playwright kept: /var/folders/.../speedscale-browser/<run>/test-results
 ```
+
+When the journeys run in more than one project, such as two browsers, each line starts with the project, as in `[firefox] shopper sees a checkout button`. A journey that passed only on a retry is marked `~` and counted as flaky; see [Retries and flaky journeys](./playwright-config.md#retries-and-flaky-journeys).
 
 `proxymock replay` exits with status 1 when any journey fails, so it can gate a CI job as it is.
 
@@ -87,8 +91,11 @@ The run also writes `browser-journey-results.json` into the replay's output fold
 | `--browser <dir>` | none | Run the journeys in this folder instead of replaying recorded requests. |
 | `--test-against <url>` | none | The frontend's base URL, which relative URLs in the journeys resolve against. |
 | `--browser-proxy <url>` | none | Send the browser's traffic through this HTTP proxy, normally `proxymock mock` at `http://localhost:4140`. |
-| `--browser-workers <n>` | `1` | Run this many journeys at once, each in its own browser context. |
+| `--browser-workers <n>` | the config's `workers`, else `1` | Run this many journeys at once, each in its own browser context. |
 | `--browser-ignore-https-errors` | off | Accept any TLS certificate, needed when the proxy intercepts HTTPS. |
 | `--browser-block <glob>` | none | Abort requests matching this URL glob in the browser, for analytics and chat scripts. Repeatable. |
+| `--browser-update-snapshots <mode>` | none | Write the screenshot and ARIA baselines the run produced into the journeys folder: `missing`, `changed` or `all`. |
+
+The flags that choose browsers, devices, retries, video, a shard and emulation settings are in [Run settings](./playwright-config.md#run-settings). They override the journeys' own Playwright config for the run.
 
 Pass `--test-config` to apply a test config's other browser settings, such as a [storage state](./write-journeys.md#start-signed-in), and its goals. The flags above override the matching config settings.

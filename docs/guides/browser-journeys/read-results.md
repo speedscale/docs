@@ -24,12 +24,12 @@ Follow a failed Playwright step to its screenshot, trace, and related API calls.
 
 ## Journeys
 
-The top of the tab counts the journeys that passed, failed and were skipped. Each row is one journey:
+The top of the tab counts the journeys that passed, failed and were skipped. Each row is one journey in one project, so a journey that ran in two browsers has two rows:
 
 | Column | Shows |
 |---|---|
-| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. |
-| Journey | The test's title, with the first line of its error when it failed. |
+| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. |
+| Journey | The test's title, with the first line of its error when it failed. When the journeys ran in named projects, the title starts with the project, such as `[firefox] shopper checks out`. |
 | Spec | The spec file and line the test starts on. |
 | Duration | How long the journey ran. |
 | Requests | How many requests the browser made during the journey. |
@@ -60,11 +60,13 @@ Above the table, the tab shows each vital's p95 across all journeys.
 
 ## A failed journey's files
 
-Playwright keeps a screenshot, a trace and an error context for each failed journey, and the expanded journey shows them. The files are not redacted: they show what the page showed.
+Playwright keeps a screenshot, a trace and an error context for each failed journey, and the expanded journey shows them. When the journeys' config or the run asks for them, it also keeps videos, and traces of journeys that passed. Files of failed attempts are kept first, so videos of passing runs never crowd them out. The files are not redacted: they show what the page showed.
 
 ![A failed journey's files in the Journeys tab: the web vitals of its last page, the screenshot Playwright took when the journey failed (the demo shop with its item list but no Checkout button), an Open trace button, download buttons for the screenshot, error context and trace, and the npx playwright show-trace command](./images/report-failed-journey-files.png)
 
 - **Screenshot.** The page as it was when the journey failed, shown under the steps.
+- **Video.** A recording of the journey, which plays in the tab. See [Video](./playwright-config.md#video).
+- **Screenshot comparison.** When a `toHaveScreenshot` comparison fails, the image the run took is kept. **Accept as baseline** stores it with the snapshot's journeys, so the next replay compares against it. See [Screenshots and ARIA snapshots](./playwright-config.md#screenshots-and-aria-snapshots).
 - **Open trace.** Opens the trace in Playwright's trace viewer inside the dashboard. The viewer replays the journey action by action, with a snapshot of the page before and after each one, the console, the network calls and the error. The trace is read in your browser and is not sent anywhere else.
 - **Downloads.** Each file also downloads under its own name, for example to open a trace on your machine:
 
@@ -86,7 +88,7 @@ A replay passes or fails on its goals, like any other replay. These metrics are 
 
 | Metric | Value |
 |---|---|
-| `browserJourneyPassPct` | The percentage of journeys that passed, skipped journeys left out. |
+| `browserJourneyPassPct` | The percentage of journeys that passed, skipped journeys left out. A flaky journey counts as passed unless the run sets `failOnFlaky`. |
 | `browserJourneyPassCount`, `browserJourneyFailCount`, `browserJourneyTotalCount` | The number of journeys that passed, failed and ran. |
 | `browserLcpP50`, `browserLcpP95`, `browserLcpMax` | Largest Contentful Paint across journeys, in milliseconds. |
 | `browserFcpP50`, `browserFcpP95`, `browserFcpMax` | First Contentful Paint across journeys, in milliseconds. |
