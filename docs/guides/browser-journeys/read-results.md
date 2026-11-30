@@ -58,6 +58,10 @@ Under the steps, the tab shows the web vitals of the last page the journey was o
 
 Above the table, the tab shows each vital's p95 across all journeys.
 
+## Accessibility
+
+A replay that [scans for accessibility violations](./playwright-config.md#accessibility-scans) shows, under each journey's steps, the violations its pages had, worst first. Each names the axe rule, linked to its explanation, its impact, the page and how many elements break it, with selectors for the first few. A journey whose pages had none says how many pages were scanned. Above the table, the tab shows the run's totals: violations, critical, serious and pages scanned. A journey that failed because of a violation at or above `failImpact` has an error that starts with `accessibility:`.
+
 ## A failed journey's files
 
 Playwright keeps a screenshot, a trace and an error context for each failed journey, and the expanded journey shows them. When the journeys' config or the run asks for them, it also keeps videos, and traces of journeys that passed. Files of failed attempts are kept first, so videos of passing runs never crowd them out. The files are not redacted: they show what the page showed.
@@ -94,6 +98,11 @@ A replay passes or fails on its goals, like any other replay. These metrics are 
 | `browserFcpP50`, `browserFcpP95`, `browserFcpMax` | First Contentful Paint across journeys, in milliseconds. |
 | `browserTtfbP50`, `browserTtfbP95`, `browserTtfbMax` | Time to First Byte across journeys, in milliseconds. |
 | `browserClsP50`, `browserClsP95`, `browserClsMax` | Cumulative Layout Shift across journeys. |
+| `browserA11yViolationCount` | Accessibility violations across journeys, counting each rule once per page. Only when the run scans. |
+| `browserA11yCriticalCount`, `browserA11ySeriousCount` | Those of critical and of serious impact. |
+| `browserA11yPagesScanned` | The pages the scan checked. |
+
+The accessibility metrics are missing, not zero, when the run did not scan or could not load axe-core, so a goal on them fails rather than passing by accident.
 
 For example, to fail the replay when any journey fails or when p95 LCP is over 2.5 seconds:
 

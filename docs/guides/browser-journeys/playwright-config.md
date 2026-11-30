@@ -102,6 +102,10 @@ Run settings override the config for one run. They are flags on both `proxymock 
 | `--browser-color-scheme dark` | `emulation.colorScheme` | `light`, `dark` or `no-preference`. |
 | `--browser-permissions geolocation` | `emulation.permissions` | Grant these browser permissions up front. |
 | `--browser-geolocation 52.52,13.40` | `emulation.geolocation.latitude`, `emulation.geolocation.longitude` | Set the browser's location. |
+| `--browser-a11y` | `accessibility.scan` | Scan every page for accessibility violations. See [Accessibility scans](#accessibility-scans). |
+| `--browser-a11y-tags wcag2aa,best-practice` | `accessibility.tags` | axe rule tags to scan for. |
+| `--browser-a11y-disable-rules color-contrast` | `accessibility.disableRules` | axe rules to leave out. |
+| `--browser-a11y-fail-on serious` | `accessibility.failImpact` | Fail a journey with a violation of at least this impact. |
 | `--browser-workers <n>` | `workers` | Run this many journeys at once. Defaults to the config's `workers`, else `1`. `proxymock replay` only; in a cluster set the field. |
 | `--browser-update-snapshots <mode>` | none | `proxymock replay` only. Write the baselines the run produced into the journeys folder: `missing`, `changed` or `all`. See [Screenshots and ARIA snapshots](#screenshots-and-aria-snapshots). |
 
@@ -221,9 +225,31 @@ Playwright names a screenshot baseline after the project and the platform, such 
 
 The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys. Journeys run from a folder on your machine take new baselines with `--browser-update-snapshots` instead.
 
-## Accessibility scans with axe
+## Accessibility scans
 
-`@axe-core/playwright` runs an accessibility scan inside a journey:
+`--browser-a11y` scans every page each journey shows with [axe-core](https://github.com/dequelabs/axe-core), when the page loads and again when the journey ends, so a single-page app's final state is covered too. You write nothing in the journeys:
+
+```bash
+proxymock replay --in <recording> --browser ./journeys --test-against http://localhost:3000 \
+  --browser-proxy http://localhost:4140 --browser-a11y --browser-a11y-fail-on serious
+```
+
+```text
+  ✗ shopper checks out (checkout.spec.ts:3) 2.104s
+      accessibility: 1 serious or worse violation(s): color-contrast (serious) on http://localhost:3000/checkout
+      accessibility (serious): color-contrast on http://localhost:3000/checkout, 3 element(s): Elements must meet minimum color contrast ratio thresholds
+
+Browser journeys: 0 passed, 1 failed, 0 skipped
+Accessibility: 4 violation(s) on 3 page(s), 0 critical, 1 serious
+```
+
+The scan checks the WCAG 2.0 and 2.1 A and AA rules unless `--browser-a11y-tags` names others, such as `best-practice`. Without `--browser-a11y-fail-on`, violations are reported and do not fail a journey; a [goal](./read-results.md#goals) such as `browserA11yCriticalCount` at most `0` can gate the replay instead. The report's **Journeys** tab lists each journey's violations; see [Read the results](./read-results.md#accessibility).
+
+The scan needs axe-core. On your machine, install it next to the journeys with `npm install -D @axe-core/playwright`; without it the replay says so and reports no accessibility metrics. In a cluster the generator image provides it.
+
+### Scans inside a journey
+
+To check one element or one state yourself, call `@axe-core/playwright` in the journey:
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -231,9 +257,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('checkout has no accessibility violations', async ({ page }) => {
   await page.goto('/checkout');
-  const results = await new AxeBuilder({ page }).analyze();
+  const results = await new AxeBuilder({ page }).include('#payment').analyze();
   expect(results.violations).toEqual([]);
 });
 ```
-
-On your machine, install it next to the journeys with `npm install -D @axe-core/playwright`. In a cluster the generator image provides it.

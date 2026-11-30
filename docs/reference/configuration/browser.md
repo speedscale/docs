@@ -64,6 +64,7 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `video` | string | the config's, else `off` | Playwright's video mode: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `shardIndex`, `shardTotal` | integer | none | Run share `shardIndex` of `shardTotal` of the journeys, counting from 1, to split them across CI jobs. |
 | `emulation` | object | none | Browser settings for every journey. See [Emulation](#emulation). |
+| `accessibility` | object | none | Scan every page each journey shows for accessibility violations. See [Accessibility](#accessibility). |
 | `updateSnapshots` | string | none | With `journeysDir`, write the screenshot and ARIA baselines the run produced back into it: `missing`, `changed` or `all`. `proxymock replay --browser-update-snapshots` sets it. Journeys stored with a snapshot are never changed this way. |
 
 ### Emulation
@@ -76,6 +77,15 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `emulation.colorScheme` | `light`, `dark` or `no-preference`. |
 | `emulation.permissions` | Browser permissions granted up front, such as `geolocation`. |
 | `emulation.geolocation.latitude`, `emulation.geolocation.longitude` | The browser's location. |
+
+### Accessibility
+
+| Field | Description |
+|---|---|
+| `accessibility.scan` | Scan every page with axe-core, on each page load and when the journey ends. |
+| `accessibility.tags` | axe rule tags to run, such as `wcag2aa` or `best-practice`. The default is `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa`. |
+| `accessibility.disableRules` | axe rule ids to leave out, such as `color-contrast`. |
+| `accessibility.failImpact` | Fail a journey that has a violation of at least this impact: `minor`, `moderate`, `serious` or `critical`. Without it, violations are reported and only [goals](#goals) can fail the replay. |
 
 ## Storage state
 
@@ -102,4 +112,4 @@ Each token is minted once, before the first journey starts, and is not refreshed
 
 ## Goals
 
-A journey replay reports the `browserJourneyPassPct` metric and web vitals metrics such as `browserLcpP95`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.
+A journey replay reports the `browserJourneyPassPct` metric, web vitals metrics such as `browserLcpP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.
