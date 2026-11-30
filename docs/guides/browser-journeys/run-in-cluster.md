@@ -14,7 +14,7 @@ In a cluster, the Speedscale operator runs your journeys in a generator pod agai
 - The frontend's URL as the cluster sees it, such as `http://shop-frontend.web:80`.
 - Journeys that follow [what a replay expects](./write-journeys.md#what-a-replay-expects).
 
-The generator pod for a journey replay uses the `generator-browser` image, which adds Node.js, Playwright and Chromium to the generator. It is larger than the usual generator image, and the pod gets a 1 GiB memory-backed `/dev/shm`, which Chromium needs.
+The generator pod for a journey replay uses the `generator-browser` image: the generator on the official Playwright image, with Node.js, `@playwright/test`, `@axe-core/playwright`, and the Chromium, Firefox and WebKit browsers. Branded Chrome and Edge are left out. The image is larger than the usual generator image, and the pod gets a 1 GiB memory-backed `/dev/shm`, which the browsers need.
 
 ## From the command line
 
@@ -31,11 +31,12 @@ proxymock cluster replay start --in <recording> --browser ./journeys \
 - **The frontend's API calls are mocked.** The responder beside the browser answers calls to the hosts the recording knows from the recording, and reaches every other host directly. Add `--no-mocks` to send every call to the real APIs instead; see [Mocks and real APIs](./mocks-and-real-apis.md).
 - **Only the generator runs.** The replay defaults to `generator-only` mode, because the responder it needs runs inside the generator pod.
 - **The test config is the built-in one with journeys turned on.** Pass `--test-config` to use your own; its other [browser settings](../../reference/configuration/browser.md) and goals apply.
+- **The journeys' Playwright config comes along.** A `playwright.config.*` at the root of the journeys folder is packed with them and honored in the cluster. The [run settings](./playwright-config.md#run-settings) flags, such as `--browser-engines firefox,webkit`, `--browser-retries 2` or `--browser-shard 1/4`, override it for the run.
 
-With `--wait`, the command follows the replay to the end. A cloud-free run then prints its result, exits nonzero if it missed its goals, and downloads each failed journey's screenshot, trace and error context:
+With `--wait`, the command follows the replay to the end. A cloud-free run then prints its result, exits nonzero if it missed its goals, and downloads the files Playwright kept, such as each failed journey's screenshot, trace and error context:
 
 ```text
-screenshots and traces of failed journeys, saved to browser-artifacts/<report id>:
+screenshots, traces and videos Playwright kept, saved to browser-artifacts/<report id>:
   shopper sees a checkout button (checkout.spec.ts:3) screenshot: browser-artifacts/<report id>/shopper-sees-a-checkout-button/test-failed-1.png
   shopper sees a checkout button (checkout.spec.ts:3) trace: browser-artifacts/<report id>/shopper-sees-a-checkout-button/trace.zip
 open a trace with: npx playwright show-trace browser-artifacts/<report id>/shopper-sees-a-checkout-button/trace.zip
@@ -93,4 +94,4 @@ Any replay runs journeys when its test config turns them on. The command line an
 }
 ```
 
-The journeys come from the snapshot. To carry them in the config itself, put them in `journeyFiles`. Every setting is in the [browser test config reference](../../reference/configuration/browser.md).
+The journeys come from the snapshot. To carry them in the config itself, put them in `journeyFiles`. Run settings such as `browsers`, `retries` and `video` go in the same section; see [Run settings](./playwright-config.md#run-settings). Every setting is in the [browser test config reference](../../reference/configuration/browser.md).

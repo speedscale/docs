@@ -1,6 +1,6 @@
 ---
 title: Write journeys
-description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, and keeping journeys deterministic."
+description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, your Playwright config, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, and keeping journeys deterministic."
 sidebar_position: 1
 ---
 
@@ -30,13 +30,13 @@ test('shopper checks out', async ({ page }) => {
 
 ## What a replay expects
 
-- **Spec file names.** A replay runs files named `*.spec.*` or `*.test.*`, such as `checkout.spec.ts`. Other `.ts`, `.js`, `.json`, `.csv` and `.txt` files in the folder, such as page objects, helpers and fixture data, come along so specs can import them.
+- **Spec file names.** A replay runs files named `*.spec.*` or `*.test.*`, such as `checkout.spec.ts`, unless your Playwright config's projects match other files, such as a `*.setup.ts` login. Other source files in the folder (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` and `.cts`), fixture data (`.json`, `.csv`, `.txt`, `.yml` and `.yaml`) and screenshot baselines (`.png`, `.jpg` and `.jpeg`) come along so specs can use them.
 - **Relative URLs.** Open pages by path, such as `page.goto('/cart')`. The replay sets Playwright's base URL to the frontend you name, so the same spec runs against a laptop, a staging cluster or production.
-- **Imports.** On your machine, specs run with the `@playwright/test` installed in or above the journeys folder, along with any other packages there. In a cluster the generator image provides `@playwright/test`, and no other npm packages are installed, so specs can import `@playwright/test` and their own files only.
-- **No Playwright config.** The replay writes its own config and ignores yours. Set parallel workers, the per-journey timeout and blocked URLs in the [test config](../../reference/configuration/browser.md) or with `proxymock replay` flags instead.
-- **Size.** A replay that carries journeys to a cluster packs at most 5 MB of them. `node_modules`, `test-results`, `playwright-report` and `.git` are left out.
+- **Imports.** On your machine, specs run with the `@playwright/test` installed in or above the journeys folder, along with any other packages there. In a cluster the generator image provides `@playwright/test` and `@axe-core/playwright`, and no other npm packages are installed, so specs can import those two and their own files only.
+- **Your Playwright config.** A `playwright.config.*` at the root of the journeys folder is honored: its projects, retries, `use` and `expect` settings apply. The replay sets the base URL, the proxy and a few other settings over it. See [Playwright config and run settings](./playwright-config.md).
+- **Size.** A replay that carries journeys to a cluster packs at most 5 MB of source and data files, and at most 15 MB of screenshot baselines. `node_modules`, `test-results`, `playwright-report` and `.git` are left out.
 
-Every run is headless Chromium with no retries. A trace and a screenshot are kept for each failed journey only. `test.only` fails the run, so a spec left focused while debugging cannot hide the others.
+Every browser runs headless. Without a config or run settings that say otherwise, each journey runs once in Chromium, and a trace and a screenshot are kept for each failed journey. Your config or the run can add browsers, devices, retries and video; see [Playwright config and run settings](./playwright-config.md). `test.only` fails the run, so a spec left focused while debugging cannot hide the others.
 
 Service workers are blocked in the browser. A service worker would answer requests that neither the proxy nor the report can see.
 
@@ -64,7 +64,7 @@ With a recording of real users and no one to click, `proxymock journeys explore`
 
 ## Start signed in
 
-Most journeys start behind a login. Rather than typing a password in every spec, give the replay a storage state: the cookies and local storage every journey's browser starts with.
+Most journeys start behind a login. Rather than typing a password in every spec, give the replay a storage state: the cookies and local storage every journey's browser starts with. A login setup project in your Playwright config also works; see [Your Playwright config](./playwright-config.md#your-playwright-config).
 
 ```json
 "browser": {
