@@ -86,4 +86,4 @@ The dialog writes the variations to `proxymock/variations`, shows how many of ea
 
 Open a snapshot and choose **More actions → Edit snapshot → Generate request variations**. Pick the kinds and a name. Speedscale writes a new snapshot that holds the variations and the source snapshot's outbound calls, so a replay of it mocks every dependency.
 
-The new snapshot's **Overview** shows the variations by kind and the kinds it skipped. **Replay variations** opens the launcher with the **Request variations** template, which replays with mocks on and every variation refused as its goal. The spec-based kinds use the OpenAPI contract attached to the snapshot's service.
+The new snapshot's **Overview** shows the variations by kind and the kinds it skipped. **Replay variations** opens **Replay** with **Request variations** chosen under **Request variations and browser journeys**: it replays with every dependency mocked, without the recorded-response assertions, and passes when every variation is refused. The spec-based kinds use the OpenAPI contract attached to the snapshot's service.
