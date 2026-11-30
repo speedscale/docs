@@ -71,7 +71,7 @@ Asking the model adds time and model usage to an analysis, several minutes with 
 
 - `proxymock recommendations list` with the `--dlp-model-*` flags asks the model, since the flags are the request.
 - In `proxymock web`, started with the `--dlp-model-*` flags, the Recommendations view shows **Classify with the DLP model**. It warns that the run can take several minutes, then reanalyzes the selected recording with the model.
-- In the Speedscale dashboard, a snapshot's Prepare tab shows **Classify with the DLP model** for tenants with a DLP model. It warns the same way, then reanalyzes the snapshot with the model; the snapshot shows as in progress until it finishes.
+- In the Speedscale dashboard, a snapshot's Prepare tab shows **Classify with the DLP model** for tenants with a DLP model: the model Speedscale serves, or [your own provider](#use-your-own-provider-in-speedscale-cloud). It warns the same way, then reanalyzes the snapshot with the model; the snapshot shows as in progress until it finishes.
 - From the command line, `speedctl analyze snapshot <snapshot-id> --classify-fields` starts the same Speedscale Cloud reanalysis. It fails with `no DLP model is configured for this tenant` when the tenant has none.
 
 Each run asks only about fields the model has not classified before.
@@ -214,6 +214,37 @@ proxymock recommendations list --in ./proxymock \
 Pass `--dlp-model-exposure metadata` yourself: `openai-compatible` defaults to `samples`, because it is usually a server you run. An access token lasts one hour by default. A first analysis of a large workspace can outlast it, so for long runs put an OpenAI-compatible gateway that refreshes Google credentials, such as LiteLLM, in front of Vertex and point `--dlp-model-base-url` at the gateway. The principal behind the token needs permission to call Vertex AI models in that project.
 
 As with a vendor account, you choose the model and your agreement with the cloud provider governs the data. Verdicts carry `dlpModelCertified: false` unless the model is `us.anthropic.claude-haiku-5-5` on Bedrock.
+
+### Use your own provider in Speedscale Cloud
+
+Speedscale Cloud classifies a snapshot's fields with the model Speedscale serves, Claude Haiku 5.5 on Amazon Bedrock in Speedscale's AWS account. An admin can point the classifier at your own provider instead, for the same reasons you might with proxymock: your agreement with that provider governs the data, and you choose the model.
+
+To set it, open **Settings**, then the **DLP model** tab. The tab is shown to admins only.
+
+| Setting | Meaning |
+| --- | --- |
+| Provider | OpenAI, Anthropic, Azure OpenAI, or an OpenAI-compatible server |
+| Model | the model id on that provider, or the deployment name for Azure OpenAI |
+| Base URL | API root of an OpenAI-compatible server, or the Azure OpenAI resource endpoint; Azure OpenAI and OpenAI-compatible only |
+| API version | Azure OpenAI API version; leave it empty for the default |
+| API key | key for the provider; optional for an OpenAI-compatible server |
+| What the model sees | samples and metadata, or metadata only; the default is metadata only |
+
+**Test and save** first sends a test request: one made-up field, in metadata exposure, with the same prompt analyses use. The setting is saved only when the provider answers in the format the classifier expects; otherwise the page shows the provider's error and nothing is saved.
+
+A base URL must use `https` and resolve to a public internet address. Speedscale Cloud refuses private, loopback and link-local addresses when it connects, so a model on a private network needs a public endpoint in front of it.
+
+The API key is kept as a secret in AWS Secrets Manager, readable only by your tenant's own credentials. It is never shown again, to admins or anyone else. When you edit the setting you can leave the key empty to keep the saved one, but only while the provider and base URL stay the same; pointing the setting at a new host needs the key typed again.
+
+Your provider receives what the table in [What the model receives](#what-the-model-receives) describes, for the exposure you chose. With samples, fields the model calls free text also get the [free-text check](#free-text-fields).
+
+If your provider fails, or its key can no longer be read, the snapshot's fields stay `not classified`. Speedscale never falls back to the model it serves for a tenant that set its own.
+
+Calls to your provider carry no DLP deep-scan charge from Speedscale; your provider bills you for them. The DLP add-on itself still applies. The DLP model counters on the Usage tab count only calls to the model Speedscale serves.
+
+Every save and removal is recorded with who made it and when. **Use Speedscale's model** removes the setting and deletes its key; the next classification uses the model Speedscale serves again.
+
+Verdicts from your provider carry `dlpModelCertified: false`, as with any model other than the [certified ones](#recommended-model). The verdict cache is per model, so switching providers classifies each field again.
 
 ### What the model receives
 

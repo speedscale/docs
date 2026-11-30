@@ -1,11 +1,11 @@
 ---
-description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state and tokens."
+description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state, tokens, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
 sidebar_position: 5
 ---
 
 # Browser
 
-The `generator.browser` section turns a replay into a browser journey replay: the generator runs Playwright specs in Chromium instead of sending recorded requests. [Browser Journeys](../../guides/browser-journeys/index.md) explains how to write, run and read them.
+The `generator.browser` section turns a replay into a browser journey replay: the generator runs Playwright specs in a headless browser instead of sending recorded requests. A `playwright.config.*` at the root of the journeys is honored, and the [run settings](#run-settings) below override it for the run. [Browser Journeys](../../guides/browser-journeys/index.md) explains how to write, run and read them.
 
 `proxymock replay --browser`, `proxymock cluster replay start --browser` and the dashboard's replay launcher fill this section in for you. Set it yourself to run journeys from your own test config.
 
@@ -37,7 +37,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `journeysDir` | string | none | A folder of Playwright specs on the generator's filesystem. Its `node_modules`, when present, supplies the journeys' dependencies and the `@playwright/test` version they run with. `proxymock replay --browser` sets it. |
 | `journeyFiles` | map of string to string | none | Spec files carried in the config, keyed by path relative to the journeys root, for a generator that cannot read the author's files. Merged over `journeysDir` when both are set. Without either, the journeys stored with the snapshot run. |
 | `baseUrl` | string | the replay's default target | The frontend URL relative URLs in the journeys resolve against. |
-| `workers` | integer | `1` | How many journeys run at once, each in its own browser context. |
+| `workers` | integer | the journeys' config, else `1` | How many journeys run at once, each in its own browser context. |
 | `journeyTimeout` | duration | Playwright's default (30 seconds) | The longest one journey may run, such as `"60s"`. |
 | `responderProxy` | boolean | `false` | Send the browser's traffic through a responder running beside it, which answers the calls the recording has and passes every other host through. In a cluster the operator adds the responder to the generator pod. See [Mocks and real APIs](../../guides/browser-journeys/mocks-and-real-apis.md). |
 | `observeRealApis` | boolean | `false` | With `responderProxy`, send every call to the real API instead of answering from the recording, and compare each answer with the recorded call it matches. |
@@ -49,6 +49,33 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `tokens` | list | none | Tokens minted once before the journeys start, for `${{token:<name>}}` in the storage state. See [Tokens](#tokens). |
 
 A journey replay normally runs with `cluster.replayMode` set to `generator-only`: the responder it needs runs inside the generator pod, so a separate responder deployment has nothing to answer.
+
+## Run settings
+
+These fields override the journeys' own `playwright.config` for the run. Unset fields leave the config's setting. Each one except `updateSnapshots` has a matching flag on `proxymock replay` and `proxymock cluster replay start`; [Playwright config and run settings](../../guides/browser-journeys/playwright-config.md) explains them with examples.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `browsers` | list of strings | the config's projects | Run every journey in each browser: `chromium`, `firefox`, `webkit`, or a branded `chrome` or `msedge` installed on the machine (not available in a cluster). Replaces the config's projects with one per browser and device, keeping projects they depend on, such as a login setup project. |
+| `devices` | list of strings | none | Run every journey on each Playwright device, such as `"iPhone 15"` or `"Pixel 7"`: its viewport, user agent, touch and default browser. |
+| `projects` | list of strings | all | Run only these projects of the journeys' config, with the projects they depend on. |
+| `retries` | integer | the config's, else `0` | Retry a failed journey up to this many times. A journey that passes on a retry is reported flaky and counts as passed. |
+| `failOnFlaky` | boolean | `false` | Count a journey that passed only on a retry as failed. |
+| `video` | string | the config's, else `off` | Playwright's video mode: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
+| `shardIndex`, `shardTotal` | integer | none | Run share `shardIndex` of `shardTotal` of the journeys, counting from 1, to split them across CI jobs. |
+| `emulation` | object | none | Browser settings for every journey. See [Emulation](#emulation). |
+| `updateSnapshots` | string | none | With `journeysDir`, write the screenshot and ARIA baselines the run produced back into it: `missing`, `changed` or `all`. `proxymock replay --browser-update-snapshots` sets it. Journeys stored with a snapshot are never changed this way. |
+
+### Emulation
+
+| Field | Description |
+|---|---|
+| `emulation.viewportWidth`, `emulation.viewportHeight` | The viewport in pixels. |
+| `emulation.locale` | A locale such as `de-DE`. |
+| `emulation.timezoneId` | A time zone such as `Europe/Berlin`. |
+| `emulation.colorScheme` | `light`, `dark` or `no-preference`. |
+| `emulation.permissions` | Browser permissions granted up front, such as `geolocation`. |
+| `emulation.geolocation.latitude`, `emulation.geolocation.longitude` | The browser's location. |
 
 ## Storage state
 

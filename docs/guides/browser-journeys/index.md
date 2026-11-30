@@ -1,6 +1,6 @@
 ---
 title: Browser Journeys
-description: "Run your Playwright front-end tests through a Speedscale or proxymock replay: Chromium drives your frontend, the frontend's API calls are answered from a recording or sent to the real APIs, and the report shows each journey's steps, the calls each step made, web vitals, and a screenshot and trace of every failure."
+description: "Run your Playwright front-end tests through a Speedscale or proxymock replay: Chromium, Firefox or WebKit drives your frontend, the frontend's API calls are answered from a recording or sent to the real APIs, and the report shows each journey's steps, the calls each step made, web vitals, and a screenshot and trace of every failure."
 sidebar_label: Overview
 ---
 
@@ -8,7 +8,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # Browser Journeys
 
-A browser journey is a Playwright test that clicks through your frontend the way a user does: open the shop, add an item, check out. Speedscale runs your journeys in Chromium as a replay, against the frontend you name, and reports how each one went.
+A browser journey is a Playwright test that clicks through your frontend the way a user does: open the shop, add an item, check out. Speedscale runs your journeys as a replay, in Chromium, Firefox or WebKit, against the frontend you name, and reports how each one went.
 
 Running journeys as a replay gives you what a plain Playwright run does not:
 
@@ -16,7 +16,7 @@ Running journeys as a replay gives you what a plain Playwright run does not:
 - **Each step tied to the calls it made.** The report credits every request the browser sent to the Playwright action or step that caused it, and flags the calls the recording could not answer.
 - **Real APIs checked against the recording.** With mocks off, the browser calls the real APIs and the report names the calls whose answer differs from the recording.
 - **Web vitals as goals.** Largest Contentful Paint, First Contentful Paint, Time to First Byte and Cumulative Layout Shift are measured on every journey and can fail the replay like any other goal.
-- **A screenshot and trace of every failure.** Playwright keeps them for failed journeys. The report shows the screenshot and opens the trace in Playwright's trace viewer, without the trace leaving your browser.
+- **A screenshot and trace of every failure.** Playwright keeps them for failed journeys, and videos when you ask for them. The report shows the screenshot, plays the video and opens the trace in Playwright's trace viewer, without the trace leaving your browser.
 
 ## Watch Browser Journeys in action
 
@@ -30,7 +30,7 @@ See how a Playwright journey runs against live APIs or recorded responses. Then 
 
 ## How a journey replay runs
 
-1. The generator runs your spec files with the Playwright test runner in headless Chromium. Relative URLs in a spec, such as `page.goto('/')`, resolve against the frontend URL you give the replay.
+1. The generator runs your spec files with the Playwright test runner, using the `playwright.config` at the root of your journeys when there is one. Browsers run headless, in Chromium unless your config or the run names others. Relative URLs in a spec, such as `page.goto('/')`, resolve against the frontend URL you give the replay.
 2. The browser's traffic goes through a proxy. With mocks on, a responder answers the frontend's calls to the hosts the recording knows from the recording and passes every other host through. With mocks off, it sends every call to the real API and notes the recorded call it matches.
 3. Every request the browser makes is recorded as traffic, tagged with its journey and step, so the report's usual views work on it.
 4. Each journey passes or fails as Playwright decides. The replay's goals decide whether the replay as a whole passes.
@@ -65,6 +65,7 @@ proxymock replay --in <recording> --browser <recording>/journeys \
 ## Next steps
 
 - [Write journeys](./write-journeys.md): what a spec needs, how steps are named, and how to start a journey signed in.
+- [Playwright config and run settings](./playwright-config.md): your own config, browsers and devices, retries, video, sharding, screenshot baselines and accessibility scans.
 - [Explore and heal journeys](./explore-and-heal.md): write a journey from a recorded user session, and repair one whose element moved.
 - [Run journeys on your machine](./run-locally.md) and [in a cluster](./run-in-cluster.md).
 - [Read the results](./read-results.md): the Journeys tab, the calls behind each step, web vitals and goals.
