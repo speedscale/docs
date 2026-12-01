@@ -29,7 +29,11 @@ The frontend runs as it is now, with its current code. For each recorded call in
 - **A click that makes no call is found too.** When a form sits behind a link, such as a "New order" page, proxymock tries a click followed by the next action.
 - **Every attempt starts from a fresh page.** proxymock repeats the steps found so far before each attempt, so a click that changed the page cannot leak into the next one.
 
-It writes `proxymock/journeys/explored-<session>.spec.ts`, prints each step with the calls it makes, and lists the recorded calls no action made, such as a call made on a timer. Write those steps by hand.
+It prints each step as it finds it, then writes `proxymock/journeys/explored-<session>.spec.ts` with the calls each step makes, and lists the recorded calls no action made, such as a call made on a timer. Write those steps by hand.
+
+On a page with many controls exploring takes minutes, because each candidate runs in a fresh page. A call no action makes is skipped together with the same calls right after it, and exploring ends after three such calls in a row.
+
+When the steps found stop replaying, exploring stops early and still writes them, saying why. A call the page repeats with different recorded answers, such as a list that grew during the session, can cause this: record one session per path, or explore again with `--start` at the later page.
 
 ```text
 Wrote proxymock/journeys/explored-tok-alice.spec.ts: 6 step(s) making 7 of the session's 7 recorded call(s).
@@ -80,6 +84,7 @@ A visit usually starts with a sign-in that has no session yet, so proxymock puts
 - **A recording of the browser**, from `proxymock record --browser` or a browser sent through `proxymock record`, has the frontend's calls as it made them.
 - **A recording of the backend**, such as a snapshot of the API service, has the same calls inbound. proxymock answers them as outbound calls for the browser, and leaves out the page, its scripts and its images so the frontend loads as it is now.
 - **A recording made under another host**, such as an API recorded in a cluster as `orders.shop.svc`, needs `--api-host` set to the host the frontend calls, such as `--api-host localhost:8080`.
+- **A frontend on the recorded host.** Calls are matched by host, so explore at the address the recording saw: a session recorded at `http://127.0.0.1:8080` does not match one explored at `http://localhost:8080`.
 
 - **An API on the frontend's own origin works too.** When the dev server serves `/api` itself, proxymock sends the page's calls to that origin to the mock and loads only the pages and scripts from the dev server, so the backend behind it is never reached.
 
