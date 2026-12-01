@@ -1318,7 +1318,7 @@ proxymock journeys quarantine release "checkout > pays by card"
 
 ### `journeys heal`
 
-Run the journeys with the API answered from the recording and, for each that fails because an action's locator lost its element, propose a replacement that lets the journey pass with the same API calls as the newest replay where it passed. The heals are written to `journey-heal.diff` beside the journeys folder.
+Run the journeys with the API answered from the recording and, for each that fails because an action's locator lost its element, propose a replacement that lets the journey pass with the same API calls as the newest replay where it passed. The heals are written to `journey-heal.diff` beside the journeys folder. With `--pr`, they are also proposed as a GitHub pull request or GitLab merge request into the base branch.
 
 **Usage**
 
@@ -1331,6 +1331,7 @@ proxymock journeys heal [flags]
 ```bash
 proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173
 proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173 --baseline proxymock/results/replay-passing --write
+proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173 --pr
 ```
 
 **Flags**
@@ -1343,6 +1344,9 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 - `--journey string` - Heal only journeys whose title contains this
 - `--journey-timeout duration` - Time limit for each journey run (default 30s)
 - `--json` - Write the result as JSON
+- `--pr` - Propose the accepted heals as a GitHub pull request or GitLab merge request
+- `--pr-base string` - Branch the `--pr` fix applies to and merges into (default the CI job's pull request branch, else the current branch)
+- `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
 - `--url string` - Frontend the journeys run against, such as `http://localhost:5173`
 - `--write` - Apply each accepted heal to its journey file
 
@@ -1390,6 +1394,7 @@ proxymock ci init gitlab --dry-run
 - `--browser string` - Directory of Playwright journeys, relative to the repository root, to run against the application (your frontend) instead of the recorded requests
 - `--dry-run` - Print the files instead of writing them
 - `--force` - Replace an existing pipeline file
+- `--heal` - With `--browser`, open a pull or merge request with `proxymock journeys heal --pr` when a journey fails because its element moved
 - `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)
 - `--no-mock` - Do not start `proxymock mock`; the application calls its real dependencies
 

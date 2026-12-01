@@ -75,6 +75,7 @@ The command prints what is left to do by hand: adding your API key as the secret
 | `--app-port <port>` | Say which port the application listens on. The default is `8080`. |
 | `--no-mock` | Leave out the mock server, so the application calls its real dependencies. |
 | `--browser <dir>` | Run the Playwright journeys in this directory against the application, your frontend, instead of the recorded requests. See [Browser journeys](#browser-journeys). |
+| `--heal` | With `--browser`, open a pull request or merge request with healed locators when a journey fails because its element moved. See [Heal journeys as a pull request](#heal-journeys-as-a-pull-request). |
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
@@ -506,8 +507,17 @@ The job installs the journeys' npm dependencies and the Playwright browsers the 
 | `browser-video` | `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `browser-shard` | One share of the journeys as `INDEX/TOTAL`, to split them across jobs. |
 | `browser-args` | More `proxymock replay` flags, such as `--browser-viewport 1280x720`. |
+| `heal` | Open a pull request or merge request with healed locators when a journey fails because its element moved. |
 
 `proxymock ci init github --browser e2e/journeys` writes a pipeline with `browser` set. The [run settings](../../guides/browser-journeys/playwright-config.md#run-settings) page explains each setting.
+
+### Heal journeys as a pull request
+
+When a redesign moves a button or link, journeys fail on a locator that no longer finds its element. With `heal: true`, the job runs [`proxymock journeys heal --pr`](../../guides/browser-journeys/explore-and-heal.md#propose-the-fix-as-a-pull-request) after a failed browser replay. Heal accepts a new locator only when the journey then passes and makes the same API calls as in the newest run where it passed, and opens a pull request or merge request with the fix into the branch that failed.
+
+Heal compares a failure with the newest passing run, which the job keeps in the Actions cache or the GitLab job cache. A new branch heals against the default branch's passing runs, so run the pipeline on the default branch too. The token that opens the request needs write access: on GitHub, `contents: write` and `pull-requests: write`; on GitLab, `PROXYMOCK_GITLAB_TOKEN` with the Developer role as well as the api scope. Pull requests opened with a workflow's `GITHUB_TOKEN` do not start workflows; push to the branch to run checks on it.
+
+`proxymock ci init github --browser e2e/journeys --heal` writes the GitHub workflow with `heal` on, the permissions, and a run on the default branch.
 
 ## Gate on application results
 

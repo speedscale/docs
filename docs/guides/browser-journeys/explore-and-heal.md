@@ -121,6 +121,24 @@ git apply e2e/journey-heal.diff
 
 Run it again with `--write` to apply the heals to the journey files instead.
 
+### Propose the fix as a pull request
+
+With `--pr`, heal sends the fix for review instead of leaving it on your machine. It applies the patch to the base branch's copy of each journey, commits it to the branch `proxymock/heal/<base>` through the GitHub or GitLab API, and opens a pull request or merge request into the base branch:
+
+```bash
+proxymock journeys heal --in proxymock/recorded --browser e2e/journeys --url localhost:5173 --pr
+```
+
+The description lists each healed step with the old and new locator and the API calls that matched, and the failures heal left for a person. A later run for the same branch updates that request instead of opening another. Your checkout is not changed, and no git push is needed.
+
+| Setting | Where it comes from |
+| --- | --- |
+| Repository | The CI job's repository, else the `origin` remote of the journeys' git repository. For a host whose name does not say GitHub or GitLab, add `--provider github` or `--provider gitlab`. |
+| Base branch | `--pr-base`, else the pull request's source branch in a CI job, else the current branch. |
+| Token | `GITHUB_TOKEN` or `GH_TOKEN`, with contents and pull requests write. On GitLab, `PROXYMOCK_GITLAB_TOKEN` or `GITLAB_TOKEN`, with the api scope and the Developer role. |
+
+The GitHub Action and GitLab component run this for you after a failed replay; see [CI/CD](../../proxymock/guides/cicd.md#heal-journeys-as-a-pull-request).
+
 ### What heal leaves alone
 
 - **Assertions.** A failed `expect` can be a real regression, so heal reports it and changes nothing.
