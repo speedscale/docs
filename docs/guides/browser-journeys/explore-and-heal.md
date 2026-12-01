@@ -1,17 +1,18 @@
 ---
 title: Explore and heal journeys
-description: "Let proxymock write a Playwright journey from a recorded user session or from a description, by finding the clicks and form fills that make the user's API calls with the API answered from the recording, and propose a new locator for a step whose element moved, accepted only when the journey makes the same API calls as the last run where it passed."
+description: "Let proxymock discover the journeys worth testing in a frontend with no recording, write a Playwright journey from a recorded user session or from a description, by finding the clicks and form fills that make the user's API calls with the API answered from the recording, and propose a new locator for a step whose element moved, accepted only when the journey makes the same API calls as the last run where it passed."
 sidebar_position: 2
 ---
 
 # Explore and heal journeys
 
-`proxymock journeys` writes and repairs journeys with the frontend's API calls answered from a recording by `proxymock mock`. The mock passes nothing through: a call the recording does not have gets a miss instead of reaching the real host. Nothing proxymock clicks reaches a real backend, so exploring a form that places an order or deletes a record changes nothing.
+`proxymock journeys` writes and repairs journeys with the frontend's API calls answered from a recording by `proxymock mock`. The mock passes nothing through: a call the recording does not have gets a miss instead of reaching the real host. Nothing proxymock clicks reaches a real backend, so exploring a form that places an order or deletes a record changes nothing. The one exception is discover, which has no recording yet: it uses the live backend, follows only links unless you ask for more, and records what it calls.
 
 Each command judges a step by the API calls it makes, which Speedscale already records for every step:
 
 - **explore** writes a journey from a recorded user session. A step counts only when the mock answers its call from the recording.
 - **create** has a model write a journey from a description. The journey is kept only when it passes a replay with every call answered from the recording.
+- **discover** is for a frontend with no recording yet. It follows the frontend's links, records the live API calls on the way, and has a model plan the journeys to test.
 - **heal** proposes a new locator for a step whose element moved. A replacement counts only when the journey then makes the same API calls as the last run where it passed.
 
 All need `node` and `@playwright/test` with Chromium, found the same way as for [running journeys on your machine](./run-locally.md).
@@ -123,10 +124,80 @@ It reads JOURNEY_PASSWORD from the environment.
 | `--model-endpoint <url>` | The API root of an OpenAI-compatible server, such as Ollama, vLLM or LM Studio. |
 | `--model-api-key-env <name>` | The environment variable that holds the API key, for `openai`, `anthropic` and `azure-openai`. |
 | `--max-steps <n>` | The most actions the model may take (default 20). Three failed actions in a row also end the run. |
+| `--hint <notes>` | Notes for the model, such as which account to sign in with. Never a secret. |
 
 Describe the journey in the words the page uses, such as the link text a user would click. A model writes what it can do on the page as it is now, so it cannot open a record by an id the page never shows.
 
 The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
+
+## Discover journeys without a recording
+
+A frontend nobody has recorded yet has no traffic to answer its calls from. discover browses it against its live backend, records what it calls, and has a model plan the tests:
+
+```bash
+JOURNEY_PASSWORD=... proxymock journeys discover --url http://localhost:5173 \
+  --sign-in "sign in as alice@example.com" --hint "the password is in JOURNEY_PASSWORD" \
+  --model qwen3:14b --model-endpoint http://localhost:11434/v1
+```
+
+- **It signs in when you ask.** `--sign-in` is a goal the model reaches first, the same way create works, so the crawl sees the pages behind the sign-in. `--storage-state` starts from a signed-in Playwright session instead.
+- **It only follows links.** The crawl visits pages breadth first by their links, the way a user browses. It never clicks a button or submits a form, and it skips sign-out and delete links, so the backend sees only the reads the pages make. It visits a couple of pages per pattern, such as two orders rather than every order.
+- **It records on the way.** The browser goes through `proxymock record`, so the crawl leaves a recording in `proxymock/discovered-<time>` (`--record-to` picks another).
+- **The model plans the journeys.** It reads each page's title, API calls and accessibility tree and proposes the journeys a user takes, most valuable first, each with the page it starts on and whether it changes data.
+
+```text
+Visited 4 pages:
+  http://localhost:5173/#/orders (0 API calls)
+  http://localhost:5173/#/new (0 API calls)
+  http://localhost:5173/#/orders/1 (2 API calls)
+  http://localhost:5173/#/orders/2 (2 API calls)
+
+Recorded 7 API calls in proxymock/discovered-2026-12-01_20-27-18
+
+Planned 5 journeys, written to proxymock/journey-plan.md:
+  1. sign in and open the orders page, then check it shows Order #1 and Order #2
+  2. sign in and create a new order with item 'Desk lamp' and quantity 1, then check it appears in the orders list [changes data]
+  3. sign in and open the Notebook order, then check its page shows Order #2 and 'Notebook x 3'
+  4. try to open the Notebook order without signing in, then check it redirects to sign in
+  5. sign in and open the Notebook order, then click 'Back to orders' and check the orders page is displayed
+```
+
+The plan goes to `proxymock/journey-plan.md`, with a `proxymock journeys create` command for each journey.
+
+### Write the planned journeys
+
+The crawl's recording has only what the crawl did, so a journey that signs in or submits a form makes calls the recording does not have yet. `--author` closes that gap: the model writes each planned journey as create does, but against the live backend through the recorder, so each journey's calls are recorded on the way. A spec is kept only when it then passes a replay against the recording.
+
+```bash
+proxymock journeys discover --url http://localhost:5173 --sign-in "sign in as alice@example.com" --author \
+  --model qwen3:14b --model-endpoint http://localhost:11434/v1
+```
+
+```text
+Planned 3 journeys, written to proxymock/journey-plan.md:
+  1. sign in as alice@example.com, open the Notebook order, then check its page shows Order #2
+     wrote proxymock/journeys/sign-in-and-open-an-order.spec.ts
+  2. sign in as alice@example.com, create a new order for 'Laptop' with quantity 2, then check the new order appears in the orders list [changes data]
+     not written: it changes data; pass --allow-writes to write it against this backend
+  3. sign in as alice@example.com, open Order #1, then check the 'Back to orders' link returns to the orders list
+     wrote proxymock/journeys/view-order-details-and-return.spec.ts
+```
+
+With `--author` the model clicks buttons and submits forms on the live backend, so point the frontend at a backend you can test against. A journey the plan says changes data, such as placing an order, is skipped unless you also pass `--allow-writes`.
+
+| Flag | What it does |
+| --- | --- |
+| `--sign-in <goal>` | A goal the model reaches before the crawl, such as signing in. |
+| `--storage-state <file>` | A Playwright storage state to crawl with, such as a signed-in session. |
+| `--hint <notes>` | Notes for the model, such as which account to use or which pages to leave alone. Never a secret: it goes into the prompt. |
+| `--max-pages <n>` | The most pages the crawl visits (default 25). |
+| `--max-journeys <n>` | The most journeys the plan proposes (default 5). |
+| `--author` | Also write each planned journey against the live backend, recording its calls. |
+| `--allow-writes` | With `--author`, also write the journeys that change data. |
+| `--record-to <dir>` | Where to record the live API calls (default `proxymock/discovered-<time>`). |
+| `--plan <file>` | Where to write the plan (default `proxymock/journey-plan.md`). |
+
+The model flags are the same as for create. The pages' accessibility trees go to the model with passwords masked, and the recording holds the calls as made, sign-in included, like any `proxymock record` recording.
 
 ## Heal a journey whose element moved
 
@@ -225,4 +296,4 @@ In a cluster or cloud replay, `--browser-recover` on `proxymock cluster replay s
 
 ## From a coding agent
 
-The proxymock MCP server's `browser_journeys` tool runs the same actions: `sessions`, `create`, `explore` and `heal`. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.
+The proxymock MCP server's `browser_journeys` tool runs the same actions: `sessions`, `discover`, `create`, `explore` and `heal`. An agent sets `author` for discover only after you confirm the backend is one to test against. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.

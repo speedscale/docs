@@ -327,6 +327,7 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 
 - action=sessions lists the recording's users, longest first.
 - action=create has a model write a journey from a description such as "sign in and open order #2": the model uses the frontend one action at a time, sees which API calls each action made and whether the recording answered them, and the actions that worked become a plain spec ending in the assertions it made. The spec is written to the journeys directory only when it passes a replay against the recording; otherwise the result has the spec and the reason. The page's accessibility tree goes to the model; secrets are filled from JOURNEY_&lt;NAME&gt; environment variables and never sent. Needs model (and model-endpoint for a local server such as Ollama). Takes a few minutes.
+- action=discover is for a frontend with no recording yet. It visits the pages by following links only (no button clicks or form submits), records the live API calls they make with proxymock record, and has a model write a test plan of the journeys a user takes to proxymock/journey-plan.md, each with the create command for it. sign-in (a goal such as "sign in as alice@example.com") is reached first so the crawl sees signed-in pages. author=true also writes each planned journey as create does, but with the model clicking and submitting against the live backend so the journey's calls are recorded; set it only when the user said the backend is one to test against, and allow-writes only when they agreed to journeys that change data. Needs model. Takes several minutes, longer with author.
 - action=explore follows one recorded user's API calls in order and finds the link, button or form fill that makes each, filling forms with the values the call was recorded with. It writes a spec whose steps wait for those calls and says which calls no action made. Secret fields are read from JOURNEY_&lt;FIELD&gt; environment variables. Takes a minute or two.
 - action=heal runs the journeys and, for each that failed because an action's locator lost its element, tries the elements that most resemble it. A replacement is accepted only when the journey passes and makes the same API calls as the newest replay where it passed. It returns a patch and never writes the journeys: show the user the diff and let them apply it. It never changes an assertion.
 - action=history reads the journey results recent replays kept (the workspace's results, or 'baseline') and returns, per journey, its outcomes in each run, pass and flaky rates, p50 and p95 duration and its most recent failure, the journeys that pass least often first. Use it to tell a new failure from a journey that has been failing or flaking for a while. Each journey has a flake rate (runs passed only on a retry plus flips between passing and failing) and is marked flaky when it passed on a retry or flipped at least twice, and quarantined when a quarantine covers it.
@@ -337,24 +338,30 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `action` | string | **yes** |  |
+| `allow-writes` | boolean | no | discover with author: also write the journeys that change data. Only when the user agreed. |
 | `api-host` | string | no | The host the frontend calls, when the recording names another (host or host:port). |
+| `author` | boolean | no | discover: also write each planned journey against the live backend. Only when the user said that backend is one to test against. |
 | `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
 | `description` | string | no | create: what the journey does, such as "sign in and open order #2". Required for create. |
 | `file` | string | no | quarantine add: the journey's spec file relative to the journeys root. |
+| `hint` | string | no | create and discover: notes such as which account to sign in with or pages to leave alone. Never a secret. |
 | `in-directory` | array | no | Recording of the browser or of the backend. Default: the proxymock workspace in the working directory. |
 | `journey` | string | no | heal: only journeys whose title contains this. quarantine add: the journey's title as history shows it (describe blocks and test title joined with " &gt; "). quarantine release: the title or the quarantine id. |
-| `journeys-directory` | string | no | create and explore: where to write the spec (default proxymock/journeys). heal: the journeys to heal (required). |
+| `journeys-directory` | string | no | create, discover and explore: where to write specs (default proxymock/journeys). heal: the journeys to heal (required). |
 | `limit` | number | no | history: most recent runs to include (default 20, at most 50). |
-| `model` | string | no | create: the model that plans the journey, such as claude-sonnet-5-5 or qwen3:14b. Required for create. |
-| `model-api-key-env` | string | no | create: the environment variable holding the model's API key (openai, anthropic, azure-openai). |
-| `model-endpoint` | string | no | create: API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
-| `model-provider` | string | no | create: the provider of model. Default: openai-compatible with model-endpoint, else bedrock. |
+| `max-journeys` | number | no | discover: most journeys the plan proposes (default 5). |
+| `max-pages` | number | no | discover: most pages the crawl visits (default 25). |
+| `model` | string | no | create and discover: the model that plans, such as claude-sonnet-5-5 or qwen3:14b. Required for both. |
+| `model-api-key-env` | string | no | create and discover: the environment variable holding the model's API key (openai, anthropic, azure-openai). |
+| `model-endpoint` | string | no | create and discover: API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
+| `model-provider` | string | no | create and discover: the provider of model. Default: openai-compatible with model-endpoint, else bedrock. |
 | `name` | string | no | create: the spec file name without .spec.ts. Default: from the description. |
 | `project` | string | no | quarantine add: only in this Playwright project. Default: every project. |
 | `quarantine-action` | string | no | quarantine: list (default), add or release. |
 | `reason` | string | no | quarantine add: why, such as a ticket or the flake rate seen. |
 | `session` | string | no | explore: the recorded session to follow, or a prefix of it. Default: the longest. |
-| `start` | string | no | create and explore: the page the user starts on, relative to the URL. Default: /. |
+| `sign-in` | string | no | discover: a goal reached before the crawl, such as "sign in as alice@example.com". |
+| `start` | string | no | create, discover and explore: the page the user starts on, relative to the URL. Default: /. |
 | `ttl` | string | no | quarantine add: end it by itself after this Go duration, such as 336h. Default: until released. |
 | `url` | string | no | The running frontend, such as http://localhost:5173. Required for explore and heal. |
 

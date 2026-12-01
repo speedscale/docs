@@ -1213,11 +1213,12 @@ proxymock variations --in proxymock/recorded --spec openapi.yaml --kinds no-auth
 
 ### `journeys`
 
-Write and repair Playwright browser journeys with the frontend's API calls answered from a recording. See [Explore and heal journeys](../guides/browser-journeys/explore-and-heal.md).
+Write and repair Playwright browser journeys with the frontend's API calls answered from a recording, or discover them against the live backend when there is no recording yet. See [Explore and heal journeys](../guides/browser-journeys/explore-and-heal.md).
 
 **Available subcommands**
 
 - `create` - Have a model write a Playwright journey from a description
+- `discover` - Find an app's journeys without a recording and plan its tests
 - `explore` - Write a Playwright journey that makes a recorded user's API calls
 - `heal` - Propose a new locator for a journey step whose element moved
 
@@ -1244,6 +1245,7 @@ proxymock journeys create "add a notebook to the cart" --url http://localhost:51
 - `--headed` - Show the browser while the model uses it
 - `--in strings` - Recording to answer the frontend's API calls with
 - `--json` - Write the result as JSON
+- `--hint string` - Notes for the model, such as which account to sign in with; never a secret
 - `--max-steps int` - Most actions the model may take (default 20)
 - `--model string` - Model that plans the journey, such as `claude-sonnet-5-5` or `qwen3:14b`
 - `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
@@ -1253,6 +1255,45 @@ proxymock journeys create "add a notebook to the cart" --url http://localhost:51
 - `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
 - `--start string` - Page the journey starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to use, such as `http://localhost:5173`
+
+### `journeys discover`
+
+Find the journeys worth testing in a frontend with no recording. discover visits the pages by following their links, with the live API calls recorded through `proxymock record`, and has a model write a test plan to `proxymock/journey-plan.md`. With `--author` the model also writes each planned journey against the live backend, recording its calls on the way. See [Discover journeys without a recording](../guides/browser-journeys/explore-and-heal.md#discover-journeys-without-a-recording).
+
+**Usage**
+
+```bash
+proxymock journeys discover [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys discover --url http://localhost:5173 --model claude-sonnet-5-5
+proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1 --sign-in "sign in as alice@example.com" --author
+```
+
+**Flags**
+
+- `--allow-writes` - With `--author`, also write the journeys that change data
+- `--author` - Also write each planned journey, using the live backend so its calls are recorded
+- `--headed` - Show the browser
+- `--hint string` - Notes for the model, such as which pages to leave alone; never a secret
+- `--json` - Write the result as JSON
+- `--max-journeys int` - Most journeys the plan proposes (default 5)
+- `--max-pages int` - Most pages the crawl visits (default 25)
+- `--max-steps int` - Most actions the model may take for one journey (default 20)
+- `--model string` - Model that plans the journeys, such as `claude-sonnet-5-5` or `qwen3:14b`
+- `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
+- `--model-endpoint string` - API root of an openai-compatible model server, such as `http://localhost:11434/v1` for Ollama, or an azure-openai resource
+- `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
+- `--out string` - Journeys directory to write specs to with `--author` (default `proxymock/journeys`)
+- `--plan string` - File to write the test plan to (default `proxymock/journey-plan.md`)
+- `--record-to string` - Directory to record the live API calls to (default `proxymock/discovered-<time>`)
+- `--sign-in string` - Goal the model reaches before the crawl, such as "sign in as alice@example.com"
+- `--start string` - Page the crawl starts on, relative to `--url` (default `/`)
+- `--storage-state string` - Playwright storage state file to crawl with, such as a signed-in session
+- `--url string` - Frontend to discover, such as `http://localhost:5173`
 
 ### `journeys explore`
 
