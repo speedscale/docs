@@ -190,6 +190,90 @@ Worker N signs in as identity N modulo the count, wherever the role applies: a p
 
 Every field is in the [browser configuration reference](../../reference/configuration/browser.md#roles).
 
+## Sign in through the login page
+
+When no storage state or token will do, sign in the way a user does. A login setup project types a username and password into your sign-in page and saves the session for the other projects, as in Playwright's [authentication guide](https://playwright.dev/docs/auth). The replay runs setup projects first; see [Your Playwright config](./playwright-config.md#your-playwright-config). Give it the credentials as variables with `env`, so they stay out of the specs:
+
+```json
+"browser": {
+  "enabled": true,
+  "env": {
+    "SHOP_USER": "ops@shop.example.com",
+    "SHOP_PASSWORD": "${{secret:shop-login/password}}",
+    "SHOP_CODE": "${{totp:shop-login/authenticator_key}}"
+  }
+}
+```
+
+```ts title="journeys/auth.setup.ts"
+import { test as setup, expect } from '@playwright/test';
+
+setup('sign in', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(process.env.SHOP_USER!);
+  await page.getByLabel('Password').fill(process.env.SHOP_PASSWORD!);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Code').fill(process.env.SHOP_CODE!);
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+  await page.context().storageState({ path: 'playwright/.auth/user.json' });
+});
+```
+
+```ts title="journeys/playwright.config.ts"
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'chromium', use: { storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
+  ],
+});
+```
+
+Variables are set for Playwright, its `globalSetup` and every journey. A value can be or contain `${{secret:name/key}}` and `${{token:<name>}}` references, as in a storage state. Names starting with `SPEEDSCALE_`, `PLAYWRIGHT_` or `PW_` are reserved.
+
+Values that come from a secret or a token are replaced with `[redacted]` in the results. Playwright names a fill step after the text it typed, and the login request is recorded with the rest of the journey's traffic, so without this the password would show in both. A trace of a failed setup project still shows what it typed; set `use: { trace: 'off' }` on the setup project to keep it out of the report.
+
+### Authenticator codes
+
+For an account protected by an authenticator app, `${{totp:name/key}}` makes a variable hold a current code, as `SHOP_CODE` does above. The secret is the authenticator key: the text a site shows beside its QR code when you add an authenticator, or the `otpauth://` URI the QR code holds, which also sets the code's digits, period and algorithm. The reference must be the whole value.
+
+The code is set again before every journey and is valid for at least 5 more seconds: when the current code is about to expire, the journey waits for the next one. `globalSetup` gets the code that was current when the run started.
+
+To run the same setup project on your machine, set the variables yourself, with a tool such as `oathtool` for the code:
+
+```bash
+SHOP_CODE=$(oathtool --totp -b "$SHOP_AUTHENTICATOR_KEY") npx playwright test
+```
+
+### Single sign-on
+
+A login through your identity provider is a setup project too: it follows the redirect to the provider's page, signs in there and comes back with the session. Two things to check:
+
+- With mocks on, the setup project's requests go through the proxy like any journey's, so a sign-in page the recording has is answered from it. To sign in against the real provider, list its host in `proxyBypass`.
+- Providers that detect automation or require a managed device, such as Conditional Access policies, can block a headless browser. Use a test user or test tenant those policies exempt.
+
+### Passkeys
+
+For a site that signs in with a passkey, put the passkey in a storage state. Playwright's virtual authenticator answers the site's passkey prompt with it:
+
+```json
+"storageState": {
+  "passkeys": [
+    {
+      "rpId": "shop.example.com",
+      "id": "hrqFB4WInB84IjbCD9t5bQ",
+      "userHandle": "T4y1-94EozAH6JYu67clKA",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE...",
+      "privateKey": "${{secret:shop-passkey/private_key}}"
+    }
+  ]
+}
+```
+
+Use a passkey registered for a test user. To get one, have a setup test register it through your site with the virtual authenticator installed (`context.credentials.install()`), then print what `context.credentials.get()` returns: it has these fields. A role or identity can have passkeys of its own in its storage state. Passkeys need `@playwright/test` 1.61 or later in the journeys.
+
 ## Keep journeys deterministic
 
 Third-party scripts such as analytics, chat widgets and error reporters make journeys slow and flaky, and their calls are rarely in a recording. Block them in the browser:

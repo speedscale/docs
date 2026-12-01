@@ -73,15 +73,15 @@ import { test as setup, expect } from '@playwright/test';
 
 setup('sign in as the test shopper', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('test-shopper@example.com');
-  await page.getByLabel('Password').fill('test-only-password');
+  await page.getByLabel('Email').fill(process.env.SHOP_USER!);
+  await page.getByLabel('Password').fill(process.env.SHOP_PASSWORD!);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByTestId('account-menu')).toBeVisible();
   await page.context().storageState({ path: path.join(os.tmpdir(), 'shopper.json') });
 });
 ```
 
-The setup project signs in once and saves the session in the temp folder, outside the journeys folder, so it is never packed with the journeys. A session saved under a `.auth` folder, as Playwright's own examples do (`playwright/.auth/user.json`), is also left out when the journeys are packed for a cluster or cloud run. Each journey then runs twice, once in Chromium and once in Firefox, starting signed in. There is no `baseURL` and no `webServer`, because the replay sets the first and drops the second. Use a test account made for the purpose: a journey runs in a cluster and its trace shows what it typed.
+The setup project signs in once and saves the session in the temp folder, outside the journeys folder, so it is never packed with the journeys. A session saved under a `.auth` folder, as Playwright's own examples do (`playwright/.auth/user.json`), is also left out when the journeys are packed for a cluster or cloud run. Each journey then runs twice, once in Chromium and once in Firefox, starting signed in. There is no `baseURL` and no `webServer`, because the replay sets the first and drops the second. Use a test account made for the purpose: a journey runs in a cluster and its trace shows what it typed. The email and password come from variables the test config sets from secrets; see [Sign in through the login page](./write-journeys.md#sign-in-through-the-login-page), which also covers authenticator codes, single sign-on and passkeys.
 
 ## Run settings
 
