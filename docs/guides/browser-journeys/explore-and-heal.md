@@ -1,6 +1,6 @@
 ---
 title: Explore and heal journeys
-description: "Let proxymock write a Playwright journey from a recorded user session, by finding the clicks and form fills that make the user's API calls with the API answered from the recording, and propose a new locator for a step whose element moved, accepted only when the journey makes the same API calls as the last run where it passed."
+description: "Let proxymock write a Playwright journey from a recorded user session or from a description, by finding the clicks and form fills that make the user's API calls with the API answered from the recording, and propose a new locator for a step whose element moved, accepted only when the journey makes the same API calls as the last run where it passed."
 sidebar_position: 2
 ---
 
@@ -8,12 +8,13 @@ sidebar_position: 2
 
 `proxymock journeys` writes and repairs journeys with the frontend's API calls answered from a recording by `proxymock mock`. The mock passes nothing through: a call the recording does not have gets a miss instead of reaching the real host. Nothing proxymock clicks reaches a real backend, so exploring a form that places an order or deletes a record changes nothing.
 
-Both commands judge a step by the API calls it makes, which Speedscale already records for every step:
+Each command judges a step by the API calls it makes, which Speedscale already records for every step:
 
 - **explore** writes a journey from a recorded user session. A step counts only when the mock answers its call from the recording.
+- **create** has a model write a journey from a description. The journey is kept only when it passes a replay with every call answered from the recording.
 - **heal** proposes a new locator for a step whose element moved. A replacement counts only when the journey then makes the same API calls as the last run where it passed.
 
-Both need `node` and `@playwright/test` with Chromium, found the same way as for [running journeys on your machine](./run-locally.md).
+All need `node` and `@playwright/test` with Chromium, found the same way as for [running journeys on your machine](./run-locally.md).
 
 ## Explore a recorded session
 
@@ -81,9 +82,51 @@ A visit usually starts with a sign-in that has no session yet, so proxymock puts
 - **A recording of the backend**, such as a snapshot of the API service, has the same calls inbound. proxymock answers them as outbound calls for the browser, and leaves out the page, its scripts and its images so the frontend loads as it is now.
 - **A recording made under another host**, such as an API recorded in a cluster as `orders.shop.svc`, needs `--api-host` set to the host the frontend calls, such as `--api-host localhost:8080`.
 
-- **An API on the frontend's own origin cannot be explored or healed.** The frontend loads straight from its own server, so a call to the same host and port, such as `/api` proxied by a dev server, would reach the real backend. proxymock stops with an error instead. Run the API on its own port, such as the frontend on `localhost:5173` and the API on `localhost:8080`.
+- **An API on the frontend's own origin works too.** The frontend loads straight from its own server, so proxymock sends the page's fetch and XHR calls to that host and port, such as `/api` behind a dev server, to the mock from inside the browser. They never reach the real backend.
 
 If no action makes any recorded call, check that the frontend calls the recorded host, and that `--start` names the page the user started on.
+
+## Write a journey from a description
+
+Without a recorded session to follow, describe the journey and let a model write it:
+
+```bash
+proxymock journeys create "sign in as alice@example.com, open the Notebook order and check its page shows Order #2" \
+  --in proxymock/recorded --url http://localhost:5173 --name notebook-order \
+  --model qwen3:14b --model-endpoint http://localhost:11434/v1
+```
+
+The model uses the frontend one action at a time, with every API call answered from the recording:
+
+- **It reads the page and picks one action.** Each turn it gets the goal, the steps so far, the current URL and the page's accessibility tree, and answers with a click, fill, key press, selection or assertion on a plain Playwright locator.
+- **It sees what each action did to the API.** proxymock tells it which calls the action made and whether the recording answered them, so it backs off a path the recorded traffic does not cover.
+- **It never sees a secret.** A password is filled from a `JOURNEY_<NAME>` environment variable that the browser reads itself. The model names the variable and never gets its value, and whatever is typed into a password field is masked in the page it reads.
+
+When the model says the goal is reached, the actions that worked become a spec, one `test.step` each, ending with the assertions the model made. proxymock then replays the spec against the recording. It is written to the journeys directory only if it passes with every call answered from the recording; otherwise proxymock prints the spec and why it was not kept.
+
+```text
+  1. Open the start page (ok)
+  2. Type the email (ok)
+  3. Type the password (ok)
+  4. Click Log in button (ok)
+  5. open Notebook order (ok)
+  6. Check if Order #2 heading is visible (ok)
+
+Wrote proxymock/journeys/notebook-order.spec.ts; it passed a replay against the recording.
+It reads JOURNEY_PASSWORD from the environment.
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--model <model>` | The model that plans the journey, such as `qwen3:14b` or `claude-sonnet-5-5`. |
+| `--model-provider <provider>` | `openai-compatible`, `openai`, `anthropic`, `bedrock` or `azure-openai`. The default is `openai-compatible` with `--model-endpoint`, else `bedrock`, which uses your AWS credentials. |
+| `--model-endpoint <url>` | The API root of an OpenAI-compatible server, such as Ollama, vLLM or LM Studio. |
+| `--model-api-key-env <name>` | The environment variable that holds the API key, for `openai`, `anthropic` and `azure-openai`. |
+| `--max-steps <n>` | The most actions the model may take (default 20). Three failed actions in a row also end the run. |
+
+Describe the journey in the words the page uses, such as the link text a user would click. A model writes what it can do on the page as it is now, so it cannot open a record by an id the page never shows.
+
+The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
 
 ## Heal a journey whose element moved
 
@@ -176,10 +219,10 @@ Each recovered step is in the results with the old and new locator. The replay o
 | `--browser-recover-endpoint <url>` | The API root of an OpenAI-compatible server, such as Ollama, vLLM or LM Studio. |
 | `--browser-recover-api-key-env <name>` | The environment variable that holds the API key, for `openai`, `anthropic` and `azure-openai`. |
 
-A run asks the model at most 10 times. The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
+A run asks the model at most 10 times. The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine. What was typed into a password field, and the run's secrets, are masked before the tree is sent.
 
 In a cluster or cloud replay, `--browser-recover` on `proxymock cluster replay start` or `proxymock cloud replay`, or `recover.enabled` in the [test config](../../reference/configuration/browser.md#recovery), asks your Speedscale tenant's configured model instead. A replay that runs without Speedscale cloud has no model to ask, and runs without recovery.
 
 ## From a coding agent
 
-The proxymock MCP server's `browser_journeys` tool runs the same three actions: `sessions`, `explore` and `heal`. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.
+The proxymock MCP server's `browser_journeys` tool runs the same actions: `sessions`, `create`, `explore` and `heal`. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.

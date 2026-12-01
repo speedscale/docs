@@ -1217,8 +1217,42 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 
 **Available subcommands**
 
+- `create` - Have a model write a Playwright journey from a description
 - `explore` - Write a Playwright journey that makes a recorded user's API calls
 - `heal` - Propose a new locator for a journey step whose element moved
+
+### `journeys create`
+
+Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description).
+
+**Usage**
+
+```bash
+proxymock journeys create "<what the journey does>" [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys create "sign in and open order #2" --url http://localhost:5173 --model claude-sonnet-5-5
+proxymock journeys create "add a notebook to the cart" --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1
+```
+
+**Flags**
+
+- `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
+- `--headed` - Show the browser while the model uses it
+- `--in strings` - Recording to answer the frontend's API calls with
+- `--json` - Write the result as JSON
+- `--max-steps int` - Most actions the model may take (default 20)
+- `--model string` - Model that plans the journey, such as `claude-sonnet-5-5` or `qwen3:14b`
+- `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
+- `--model-endpoint string` - API root of an openai-compatible model server, such as `http://localhost:11434/v1` for Ollama, or an azure-openai resource
+- `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
+- `--name string` - Spec file name without .spec.ts (default from the description)
+- `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
+- `--start string` - Page the journey starts on, relative to `--url` (default `/`)
+- `--url string` - Frontend to use, such as `http://localhost:5173`
 
 ### `journeys explore`
 
