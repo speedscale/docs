@@ -118,11 +118,11 @@ shopper checks stock (stock.spec.ts): healed
 Patch: journey-heal.diff
 ```
 
-Apply `journey-heal.diff` with `git apply`, or run heal again with `--write`. With `--pr`, heal opens a pull request with the fix instead. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+Heal changes nothing until you apply the patch. In your own project, apply `journey-heal.diff` with `git apply` or run heal again with `--write`. With `--pr`, heal opens a pull request with the fix instead. Leave the patch unapplied here: the rest of this guide uses the original **Check stock** button. Stop the demo and restart it with `node demo.mjs` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
 
 > **Coding agent prompt**
 >
-> Restart the demo with `RENAME=1` and run `proxymock journeys heal` with the mocked run as the baseline. Show me the proposed locator change and the API calls heal compared before applying the patch.
+> Restart the demo with `RENAME=1` and run `proxymock journeys heal` with the mocked run as the baseline. Show me the proposed locator change and the API calls heal compared. Do not apply the patch.
 
 ## Repeat the comparison in Speedscale Cloud
 
