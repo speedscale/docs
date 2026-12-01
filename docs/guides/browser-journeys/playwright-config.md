@@ -28,7 +28,7 @@ The replay always sets these, whatever the config says:
 
 When the config does not set them, the replay uses `fullyParallel: true`, `retries: 0`, `workers: 1`, `trace: 'retain-on-failure'` and `screenshot: 'only-on-failure'`. Without a config, every journey runs once in Chromium.
 
-Setup projects run first, and their requests go through the proxy like any journey's, so a login in a setup project is answered from the recording when mocks are on. `globalSetup` and `globalTeardown` run in Node outside the proxy, so they reach the real backends. Use a setup project, or a [storage state](./write-journeys.md#start-signed-in), when the login should stay off the real APIs.
+Setup projects run first, and their requests go through the proxy like any journey's, so a login in a setup project is answered from the recording when mocks are on. `globalSetup` and `globalTeardown` run in Node outside the proxy, so they reach the real backends. Use a setup project, a [storage state](./write-journeys.md#start-signed-in), or [roles](./write-journeys.md#sign-in-as-several-users) for several users, when the login should stay off the real APIs.
 
 ### An example config
 
@@ -134,7 +134,7 @@ proxymock replay --in <recording> --browser ./journeys \
   --browser-engines chromium,webkit --browser-devices "iPhone 15"
 ```
 
-With `--browser-engines` or `--browser-devices` set, the config's projects are replaced by one project per browser and device. With both, every device runs in every browser, named like `iPhone 15 (webkit)`. Projects that other projects depend on, such as a login setup project, still run first. The first project that is not a setup project is the template: its storage state, `testMatch` and other filters carry over to the new projects.
+With `--browser-engines` or `--browser-devices` set, the config's projects are replaced by one project per browser and device. With both, every device runs in every browser, named like `iPhone 15 (webkit)`. Projects that other projects depend on, such as a login setup project, still run first. The first project that is not a setup project is the template: its storage state, `testMatch` and other filters carry over to the new projects. A [role](./write-journeys.md#sign-in-as-several-users) names these generated projects, such as `webkit`, in its `projects`.
 
 To keep the config's projects and run only some of them, use `--browser-project` instead:
 

@@ -1,5 +1,5 @@
 ---
-description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state, tokens, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
+description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state, tokens, roles, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
 sidebar_position: 5
 ---
 
@@ -47,6 +47,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `blockPatterns` | list of strings | none | URL globs aborted in the browser, for analytics, chat and error-reporting scripts that make journeys nondeterministic. |
 | `storageState` | object | none | Cookies and local storage every journey starts with. See [Storage state](#storage-state). |
 | `tokens` | list | none | Tokens minted once before the journeys start, for `${{token:<name>}}` in the storage state. See [Tokens](#tokens). |
+| `roles` | list | none | Named sign-ins for journeys that run as different users, each applied to the Playwright projects it names. `storageState` stays the sign-in of every other project. See [Roles](#roles). |
 
 A journey replay normally runs with `cluster.replayMode` set to `generator-only`: the responder it needs runs inside the generator pod, so a separate responder deployment has nothing to answer.
 
@@ -109,6 +110,19 @@ In a cluster the operator mounts the Kubernetes secrets the references name, and
 | `tokens[].fetch` | A `token_fetch` or [`oauth_client_credentials`](../../guides/transformation/transforms/oauth_client_credentials.md) transform, as `{ "type": ..., "config": { ... } }`. Values can reference `${{secret:name/key}}`. Its `prefix` setting does not apply. |
 
 Each token is minted once, before the first journey starts, and is not refreshed during the run. [Start signed in](../../guides/browser-journeys/write-journeys.md#start-signed-in) has a worked example.
+
+## Roles
+
+| Field | Description |
+|---|---|
+| `roles[].name` | The role's name: letters, digits, `-` and `_`. The report names the role each journey signed in as. |
+| `roles[].storageState` | The role's cookies and local storage, in the same form as [Storage state](#storage-state). |
+| `roles[].tokens` | Tokens minted for this role, in the same form as [Tokens](#tokens). In the role's storage state, `${{token:<name>}}` finds a role token before a shared one of the same name. |
+| `roles[].projects` | Playwright projects that start signed in as this role, by name: the journeys' own projects, or the ones `browsers` and `devices` generate, such as `webkit` or `iPhone 15`. A name the run has no project for fails the run. Two roles cannot name the same project. |
+| `roles[].file` | Where the role's storage state is written in the run's copy of the journeys, relative to the journeys root. Defaults to `playwright/.auth/<name>.json`, where Playwright's authentication guide saves logins, so a project's `storageState`, `test.use({ storageState })` or `browser.newContext({ storageState })` that names this file loads the role. |
+| `roles[].identities` | A user per parallel worker, each with its own `storageState` and `tokens`. Worker N signs in as identity N modulo the count wherever the role applies. With identities set, the role's own `storageState` is not used. |
+
+Every role and identity is resolved and its tokens minted before the first journey starts. Each sign-in is written to a file only the generator can read and removed after the run. [Sign in as several users](../../guides/browser-journeys/write-journeys.md#sign-in-as-several-users) has worked examples.
 
 ## Goals
 

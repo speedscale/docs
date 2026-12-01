@@ -1,6 +1,6 @@
 ---
 title: Write journeys
-description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, your Playwright config, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, and keeping journeys deterministic."
+description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, your Playwright config, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, signing in as several users or a user per worker, and keeping journeys deterministic."
 sidebar_position: 1
 ---
 
@@ -124,6 +124,71 @@ A recorded session cookie expires. When your app accepts a token from an identit
 ```
 
 `fetch` takes a `token_fetch` or [`oauth_client_credentials`](../transformation/transforms/oauth_client_credentials.md) transform. Its `prefix` setting does not apply: `${{token:session}}` is replaced with the raw token. Each token is minted once, before the first journey starts, and is not refreshed during the run, so keep the run shorter than the token's lifetime.
+
+## Sign in as several users
+
+Apps with permissions need journeys that run as different users: an admin who approves and a viewer who cannot, or a seller and a buyer in one journey. Give each user a role. A role has its own storage state and tokens, and signs in the Playwright projects it names:
+
+```json
+"browser": {
+  "enabled": true,
+  "roles": [
+    {
+      "name": "admin",
+      "projects": ["admin"],
+      "storageState": {
+        "cookies": [{ "name": "session", "value": "${{secret:shop-admin/cookie}}", "domain": "shop.example.com" }]
+      }
+    },
+    {
+      "name": "viewer",
+      "projects": ["viewer"],
+      "storageState": {
+        "cookies": [{ "name": "session", "value": "${{secret:shop-viewer/cookie}}", "domain": "shop.example.com" }]
+      }
+    }
+  ]
+}
+```
+
+Here the journeys' Playwright config has an `admin` and a `viewer` project, each matching its own specs with `testMatch`. A role's tokens work like shared ones, and in the role's storage state a role token wins over a shared token of the same name. The top-level `storageState` stays the sign-in of every project no role names.
+
+A role is also written to `playwright/.auth/<name>.json` in the run's copy of the journeys, the file Playwright's [authentication guide](https://playwright.dev/docs/auth) saves logins to. Specs written from that guide load roles unchanged, without naming projects:
+
+```ts
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+test('admin approves what the viewer requested', async ({ page, browser }) => {
+  const viewer = await browser.newContext({ storageState: 'playwright/.auth/viewer.json' });
+  // ... the viewer requests, then the admin approves on page
+  await viewer.close();
+});
+```
+
+Set a role's `file` when your specs use another path. A login setup project that saves the same file runs first and overwrites the role, so drop that dependency when a role replaces it.
+
+The results name the role each journey signed in as, such as `as admin and viewer`, so a journey that failed as the wrong user shows it.
+
+### One user per worker
+
+Journeys that run in parallel as one account collide: two journeys fill the same cart, edit the same draft or share a rate limit. Give the role `identities`, one user each, and every worker signs in as its own:
+
+```json
+"roles": [
+  {
+    "name": "buyer",
+    "projects": ["chromium"],
+    "identities": [
+      { "storageState": { "cookies": [{ "name": "session", "value": "${{secret:shop-buyers/buyer1}}", "domain": "shop.example.com" }] } },
+      { "storageState": { "cookies": [{ "name": "session", "value": "${{secret:shop-buyers/buyer2}}", "domain": "shop.example.com" }] } }
+    ]
+  }
+]
+```
+
+Worker N signs in as identity N modulo the count, wherever the role applies: a project it names, `test.use` or `browser.newContext` with its file. Have at least as many identities as workers, or two workers share one. Each identity can have `tokens` of its own, which win over the role's. The results name the identity, such as `as buyer #2`.
+
+Every field is in the [browser configuration reference](../../reference/configuration/browser.md#roles).
 
 ## Keep journeys deterministic
 
