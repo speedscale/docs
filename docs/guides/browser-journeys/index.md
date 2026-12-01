@@ -64,7 +64,7 @@ proxymock replay --in <recording> --browser <recording>/journeys \
 
 ## Next steps
 
-- [Test a frontend from local recording to Cloud replay](./local-to-cloud.md) follows one journey through API mocking, live API comparison, and failure diagnosis.
+- [Test a frontend from local recording to Cloud replay](./local-to-cloud.md) uses the mock-lab demo shop for API mocking, live API comparison, failure diagnosis, heal, and a Speedscale Cloud report.
 - [Write journeys](./write-journeys.md): what a spec needs, how steps are named, and how to start a journey signed in.
 - [Playwright config and run settings](./playwright-config.md): your own config, browsers and devices, retries, video, sharding, screenshot baselines and accessibility scans.
 - [Explore and heal journeys](./explore-and-heal.md): write a journey from a recorded user session, and repair one whose element moved.

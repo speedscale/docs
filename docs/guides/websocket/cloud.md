@@ -55,7 +55,7 @@ kubectl -n "$DEMO_NAMESPACE" rollout status deployment/browser-ws-demo
 If you followed [Test WebSockets with proxymock](./proxymock.md), push its inbound recording and use the deployment in this guide as the replay target:
 
 ```bash
-proxymock cloud push snapshot --in ./socket-inbound --name websocket-stock-demo
+proxymock cloud push snapshot --in ./socket-inbound --name websocket-demo
 ```
 
 ## Run a regression replay

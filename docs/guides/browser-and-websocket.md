@@ -15,7 +15,7 @@ Choose the workflow by what you want to verify. You can start on your machine wi
 
 ## Choose a guide
 
-- [Test a frontend from local recording to Cloud replay](./browser-journeys/local-to-cloud.md). Run the same journey with recorded and live API responses, then find the cause of a failure.
+- [Test a frontend from local recording to Cloud replay](./browser-journeys/local-to-cloud.md). Use the mock-lab demo shop to replay journeys with recorded and live API responses, find the cause of each failure, heal a renamed button, and read the runs in Speedscale Cloud.
 - [Capture browser traffic with proxymock](./browser.md). Set up a Firefox proxy and inspect or mock the recorded calls.
 - [Test WebSockets with proxymock](./websocket/proxymock.md). Replay a captured session against a service and serve the same exchange as a dependency mock.
 - [Test WebSockets in Speedscale Cloud](./websocket/cloud.md). Capture a snapshot, run replays, and inspect the handshake and messages.

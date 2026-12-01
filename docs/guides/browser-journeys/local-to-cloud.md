@@ -1,6 +1,6 @@
 ---
 title: Test a frontend from local recording to Cloud replay
-description: Record a Playwright journey with proxymock, replay with API mocks, and find a changed API response in a Speedscale Cloud report.
+description: Use the mock-lab demo shop to record a Playwright journey with proxymock, replay it with API mocks, tell a frontend failure from a mock gap, catch a backend change, heal a renamed button, and read the same runs in a Speedscale Cloud report.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -8,176 +8,239 @@ import TabItem from '@theme/TabItem';
 
 # Test a frontend from local recording to Cloud replay
 
-A shopper clicks **Check stock** and expects **In stock**. Record that interaction and its API response with proxymock. Then use the same journey to verify that the UI works with recorded data and that a deployed API still returns the expected result.
+This walkthrough uses the [browser journeys lab](https://github.com/speedscale/mock-lab/tree/main/labs/browser-journeys) in mock-lab: a one-page shop whose **Load items** and **Next page** buttons call a separate API. You replay its Playwright journeys with the API answered from a recording, read two failures that look alike, catch a backend change, heal a renamed button, and run the same journeys in a cluster with a Speedscale Cloud report. The blog post [Playwright end-to-end testing with recorded API mocks](https://speedscale.com/blog/playwright-tests-with-recorded-api-mocks/) tells the same story with more background, and [Generate and heal Playwright tests](https://speedscale.com/blog/generate-and-heal-playwright-tests/) goes deeper into heal.
 
-## Start the demo
+## Start the lab
 
-Use Node.js 22 or newer and [an installed and initialized proxymock CLI](../../proxymock/getting-started/installation.md). Run these commands in a new working directory.
+Use Node.js 22 or newer, make, and [an installed and initialized proxymock CLI](../../proxymock/getting-started/installation.md).
 
 ```bash
-mkdir browser-stock-demo
-cd browser-stock-demo
-npm init -y
-npm install ws
-npm install -D @playwright/test
-npx playwright install chromium
-curl -fsSLO https://docs.speedscale.com/examples/browser-websocket/demo.mjs
-node demo.mjs
+git clone https://github.com/speedscale/mock-lab.git
+cd mock-lab/labs/browser-journeys
+make install
 ```
 
-The demo serves a page at `http://localhost:8080/` and a same-origin API at `/api/stock`.
+`make install` installs `@playwright/test` and Chromium in the lab directory, where proxymock finds them. Start the frontend and leave it running:
+
+```bash
+make site
+```
+
+The shop loads on `http://localhost:3000`. Its API runs on `http://api.localtest.me:8081`, a public name that resolves to `127.0.0.1`, so the API has its own origin. If your network blocks that answer, add `127.0.0.1 api.localtest.me` to `/etc/hosts`.
+
+![The lab's demo shop after a click on Load items: the heading Demo shop SPA, the Load items and Next page buttons, and the items apple and pear](./images/lab-shop.png)
 
 > **Coding agent prompt**
 >
-> Set up the stock demo and Playwright dependencies in a fresh directory. Start the demo and verify that `GET /api/stock` returns `{"status":"In stock"}`. Keep the server running for browser recording.
+> Clone speedscale/mock-lab into a scratch directory, run `make install` in `labs/browser-journeys`, and start `make site` in a managed background process. Check that `http://localhost:3000` serves the shop. Keep the API on port 8081 stopped.
 
-## Record the interaction
+## Record a journey
 
-Open a second terminal in the demo directory and run:
-
-```bash
-proxymock record --browser http://localhost:8080 --out ./recording
-```
-
-In Chromium, click **Check stock** and wait for **In stock**. The browser sends every request through the recording proxy, including requests to `localhost`, so the page's call to its own `/api/stock` is recorded too.
-
-Close Chromium to save the recording and the generated spec. Open `proxymock web --in ./recording` and check for an outbound `GET /api/stock` with the expected body. Give the generated journey a named step and assert the status text, or replace the generated spec with the provided [stock journey](/examples/browser-websocket/stock.spec.ts):
+The lab ships a recording in `proxymock/recording`, so you can skip this step. To record your own, start the API with `make api` in a second terminal, then run:
 
 ```bash
-mkdir journeys
-curl -fsSL https://docs.speedscale.com/examples/browser-websocket/stock.spec.ts \
-  -o journeys/stock.spec.ts
+make record
 ```
 
-The spec navigates to `/`, so the replay can supply the frontend's URL.
-
-> **Coding agent prompt**
->
-> Start the browser recording and ask me to click **Check stock** in Chromium. Check that the recording contains the outbound stock response. Prepare the provided Playwright spec and explain how its named step maps to that API call.
-
-## Replay locally with mocks, then observe the real API
-
-Restart the demo with `REGRESSION=1 node demo.mjs`. It now serves **Sold out**. In separate terminals, run:
+This runs `proxymock record --browser http://localhost:3000`, which opens Chromium with Playwright's code generator. Click **Load items**, then close the window. proxymock writes the API calls and a generated journey under `proxymock/my-recording`. The browser sends every request through the recording proxy, including the CORS preflight before the cross-origin `GET /items`. Open the recording to check it:
 
 ```bash
-proxymock mock --in ./recording --no-passthrough
+proxymock web --in proxymock/recording
 ```
+
+![proxymock web's Requests grid for the lab recording: two outbound calls to api.localtest.me /items, an OPTIONS preflight answered 204 and a GET answered 200, plus the page load and favicon from localhost](./images/lab-recording.png)
+
+The generated spec clicks but asserts nothing. `journeys/items.spec.ts` is the same click with a named step and an expectation. Add `RECORDING=proxymock/my-recording` to the make commands below to use your own recording, and stop the API before the next step.
+
+## Replay with the API stopped
+
+Start the mock server in a second terminal:
 
 ```bash
-proxymock replay --in ./recording --browser ./journeys \
-  --test-against http://localhost:8080 --browser-proxy http://localhost:4140 \
-  --out ./mocked-run
+make mock
 ```
 
-The journey should pass. The page comes from the changed demo, while `GET /api/stock` is answered from the recording. Stop the mock server and restart it in observe mode:
+It runs `proxymock mock --in proxymock/recording --no-passthrough`, so a call the recording cannot answer gets a 404 instead of reaching a real host. In a third terminal, replay the journey:
 
 ```bash
-proxymock mock --in ./recording --observe-real-apis
+make replay
 ```
-
-Run the same replay with `--out ./live-run`. This time the browser receives **Sold out** and the `check stock` assertion fails. The terminal names the call that explains the failure:
 
 ```text
-  ✗ shopper checks stock (stock.spec.ts:3)
+  ✓ shopper loads the item list (items.spec.ts:3) 272ms
+
+Browser journeys: 1 passed, 0 failed, 0 skipped
+Web vitals (p95 across journeys): LCP 32ms, FCP 32ms, TTFB 8.8ms, CLS 0
+```
+
+The journey passes with nothing listening on port 8081. `make replay` runs `proxymock replay --browser journeys --test-against http://localhost:3000 --browser-proxy http://localhost:4140`: `--test-against` is the frontend, and `--browser-proxy` sends the browser's API calls to the mock server.
+
+## Tell two failures apart
+
+`journeys-failing/` adds two journeys that fail on purpose. With the site and the mock server still running:
+
+```bash
+make replay-failing
+```
+
+```text
+  ✓ shopper loads the item list (items.spec.ts:3) 177ms
+  ✗ shopper sees a checkout button (checkout.spec.ts:5) 3.189s
+      Error: expect(locator).toBeVisible() failed
+  ✗ shopper pages through the items (next-page.spec.ts:4) 3.159s
       Error: expect(locator).toHaveText(expected) failed
-      answered differently from the recording: GET http://localhost:8080/api/stock (Body JSON)
+      not in the recording: GET http://api.localtest.me:8081/items?page=2
+
+Browser journeys: 1 passed, 2 failed, 0 skipped
+```
+
+Both journeys are red, but the evidence differs. **shopper sees a checkout button** made only calls the recording answered, so the page itself has no Checkout button. **shopper pages through the items** made a call the recording does not have. Open `proxymock web --in proxymock` and pick the run under **Run**. The **Report** view sorts each failure into its likely cause, and the **Journeys** view shows each step with the calls it made.
+
+![proxymock web's Report view for the failing run: 2 failures, one App regression for shopper sees a checkout button and one Mock gap for shopper pages through the items](./images/lab-failure-causes.png)
+
+## Catch a backend change
+
+Now send the same journey to the real API and compare its answers with the recording. Stop `make mock`, then start the API and the mock server in observe mode in two terminals:
+
+```bash
+make api
+```
+
+```bash
+make mock-real
+```
+
+`make mock-real` runs `proxymock mock --in proxymock/recording --observe-real-apis`. `make replay` passes. Now stop `make api` and start the API with a field renamed:
+
+```bash
+make api-changed
+```
+
+```bash
+make replay
+```
+
+With the frontend unchanged, the journey fails and names the call:
+
+```text
+  ✗ shopper loads the item list (items.spec.ts:3) 5.21s
+      answered differently from the recording: GET http://api.localtest.me:8081/items (Body JSON)
 Browser journeys: 0 passed, 1 failed, 0 skipped
 ```
 
-The run also keeps the failed journey's screenshot and trace, and writes a failure bundle under `./live-run/replay-failures`. See [the local results](./run-locally.md#read-the-results) for every file a run writes.
+In proxymock web, the **Journeys** view puts the changed call under the click that made it, and the failed expectation shows the list rendered `undefined` for each item.
+
+![proxymock web's Journeys view for the run against the changed API: the expectation received undefined twice instead of apple and pear, and under the click on Load items the call GET http://api.localtest.me:8081/items is flagged as answered differently from the recording (Body JSON)](./images/lab-real-api-changed.png)
+
+Stop the API and the mock server when you finish. `make verify-local` runs the last three sections in one go and checks each result.
 
 > **Coding agent prompt**
 >
-> Replay the stock journey against the changed demo with recorded responses and then with live API observation. Keep the two output directories. Report which run passed, which failed, and the actual and recorded values for the stock call.
+> In the browser journeys lab, run the mocked replay, the failing replay, and the observe-mode replay against `make api-changed`. For each failed journey, report whether a call was missing from the recording, answered differently by the real API, or not involved, and quote the line proxymock printed.
 
-## Heal the journey when the button moves
+## Heal a renamed button
 
-A redesign that renames a button breaks the journey's locator even though the flow still works. Stop the mock server and the demo, then restart the demo with the button renamed to **Check availability**:
-
-```bash
-RENAME=1 node demo.mjs
-```
-
-Ask proxymock to repair the journey, comparing against the mocked run where it passed:
+A redesign that renames a button breaks the journey's locator even though the flow still works. Heal compares against a run where the journey passed. Save one in a fresh folder: with the API stopped, start `make mock`, then run:
 
 ```bash
-proxymock journeys heal --in ./recording --browser ./journeys \
-  --url http://localhost:8080 --baseline ./mocked-run
+proxymock replay --in proxymock/recording --browser journeys \
+  --test-against http://localhost:3000 --browser-proxy http://localhost:4140 \
+  --out proxymock/results/heal-baseline
 ```
 
-Heal accepts a new locator only when the journey passes with it and makes the same API calls as in the passing run:
+The journey passes. Stop the mock server. `make replay` adds every run to `proxymock/results/journeys`, which is why the baseline gets a folder of its own.
+
+Now change the text of the button with `id="load"` in `app/site/index.html` from **Load items** to **Load shop items**, and restart `make site`. Ask proxymock to repair the journey against the passing run:
+
+```bash
+proxymock journeys heal --in proxymock/recording --browser journeys \
+  --url http://localhost:3000 --baseline proxymock/results/heal-baseline
+```
 
 ```text
-shopper checks stock (stock.spec.ts): healed
-  failed step: Click getByRole('button', { name: 'Check stock' }) at stock.spec.ts:7
+shopper loads the item list (items.spec.ts): healed
+  failed step: Click getByRole('button', { name: 'Load items' }) at items.spec.ts:8
   the journey passes and makes the same API calls as in the run where it last passed
-  tried page.getByRole('button', { name: 'Check availability', exact: true }): accepted
-  - await page.getByRole('button', { name: 'Check stock' }).click();
-  + await page.getByRole('button', { name: 'Check availability', exact: true }).click();
-  checked against mocked-run, where the journey made GET /api/stock
+  tried page.getByRole('button', { name: 'Load shop items', exact: true }): accepted
+  - await page.getByRole('button', { name: 'Load items' }).click();
+  + await page.getByRole('button', { name: 'Load shop items', exact: true }).click();
+  checked against proxymock/results/heal-baseline, where the journey made GET /items
 Patch: journey-heal.diff
 ```
 
-Heal changes nothing until you apply the patch. In your own project, apply `journey-heal.diff` with `git apply` or run heal again with `--write`. With `--pr`, heal opens a pull request with the fix instead. Leave the patch unapplied here: the rest of this guide uses the original **Check stock** button. Stop the demo and restart it with `node demo.mjs` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+Heal accepts a locator only when the journey passes with it and makes the same API calls as in the passing run. It changes nothing until you apply `journey-heal.diff` with `git apply` or run heal again with `--write`, and with `--pr` it opens a pull request instead. Leave the patch unapplied here: put the button text back to **Load items** and restart `make site` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+
+## Read the runs in Speedscale Cloud
+
+The lab can create a disposable minikube cluster with the released Speedscale operator and deploy the shop and its API. It needs minikube, a container runtime with about 6 GB free, kubectl and helm, plus your API key:
+
+```bash
+export SPEEDSCALE_API_KEY=<key>
+make up
+```
+
+Run the failing journeys with the snapshot and report in Speedscale Cloud:
+
+```bash
+make cloud-failing
+```
+
+This runs `proxymock cluster replay start --browser journeys-failing --snapshot-source cloud` against `http://shop-spa.browser-journeys:80`. The recording and journeys are pushed as a snapshot, and a generator pod runs Chromium with a responder beside it that answers the frontend's API calls. The command prints a `report at:` link and returns before cloud analysis finishes, so wait for the report's status to change to **Passed** or **Missed Goals** before you open its **Journeys** tab.
+
+![The Journeys tab of a Speedscale report with one passed and two failed journeys and p95 web vitals. The passed journey is expanded to show its steps, each with its category, duration and the number of calls it made](./images/lab-cloud-journeys-tab.png)
+
+Expand **shopper pages through the items**. The click on **Next page** names the call the recording could not answer, one step before the assertion times out.
+
+![The failed journey expanded: under the click on Next page, the tab says Not in the recording, so the mock could not answer, and names GET http://api.localtest.me:8081/items?page=2. The expect step after it shows the failed assertion](./images/lab-cloud-failed-journey.png)
+
+Under a failed journey's steps are the screenshot Playwright took when it failed and the files it kept. **Open trace** replays the journey in Playwright's trace viewer inside the dashboard.
+
+![A failed journey's files in the Journeys tab: the screenshot of the demo shop with no Checkout button, an Open trace button and downloads for the screenshot, error context and trace](./images/report-failed-journey-files.png)
+
+![The trace viewer open in the dashboard on the failed journey shopper sees a checkout button, with the action list, a snapshot of the page and the failed toBeVisible expectation](./images/report-trace-viewer.png)
+
+Now change the API in the cluster and run with mocks off, so the report compares the real API's answers with the recording:
+
+```bash
+make change-api
+make cloud-real
+```
+
+![The Journeys tab for the run with mocks off: under the click on Load items, GET http://api.localtest.me:8081/items is named as answered differently from the recording by the real API, with Body JSON as what differed](./images/lab-cloud-changed-call.png)
+
+Restore the API with `make restore-api`, and remove the cluster with `make down` when you finish.
+
+To start the same replay from the dashboard, open `/replay-launcher?snapshotId=<snapshot id>` with the snapshot id the command printed and pick **Browser journeys** under **Start from**; see [From the dashboard](./run-in-cluster.md#from-the-dashboard). To start it with a Speedscale Cloud login and no kubeconfig, use `proxymock cloud replay`, with `--cluster` set to the cluster's name in Speedscale Cloud:
+
+```bash
+proxymock cloud replay --in proxymock/recording --browser journeys-failing \
+  --cluster "$DEMO_CLUSTER" -n browser-journeys \
+  --target http://shop-spa.browser-journeys:80 --wait
+```
+
+Add `--no-mocks` to send the frontend's calls to the real API. See [Run journeys in a cluster](./run-in-cluster.md).
 
 > **Coding agent prompt**
 >
-> Restart the demo with `RENAME=1` and run `proxymock journeys heal` with the mocked run as the baseline. Show me the proposed locator change and the API calls heal compared. Do not apply the patch.
+> Run the lab's failing journeys in the cluster with a Speedscale Cloud report, then run them with mocks off after `make change-api`. From each report's Journeys tab, name the step and call behind every failure, and restore the API when you finish.
 
-## Repeat the comparison in Speedscale Cloud
+## Run the journeys in CI
 
-Use a [registered Kubernetes cluster](./run-in-cluster.md#before-you-start) and a frontend URL reachable from both your workstation and the cluster. For the sample demo, use the [Kubernetes deployment instructions](../websocket/cloud.md#deploy-the-demo) and expose it through your test environment's ingress. Begin with the unchanged demo.
-
-1. Run [the recording step](#record-the-interaction) against that shared URL and write it to `./cloud-recording`. Click **Check stock** and verify that the recorded outbound API URL uses the same host and port that the browser will use in the Cloud replay. Keep the same `./journeys` directory.
-2. Push the recording and journey together:
-
-   ```bash
-   proxymock cloud push snapshot --in ./cloud-recording --browser ./journeys \
-     --name browser-stock-demo
-   ```
-
-3. Deploy the changed demo with `REGRESSION=1` at the same URL. Open the replay launcher for the snapshot at `/replay-launcher?snapshotId=<snapshot id>` and pick **Browser journeys** under **Start from**; see [From the dashboard](./run-in-cluster.md#from-the-dashboard). Set the **Frontend URL**, choose the cluster, and leave **Answer the frontend's API calls from the recording** on. Check that the journey passes.
-4. Run again with **Answer the frontend's API calls from the recording** turned off. In the report, open **Journeys**, expand `shopper checks stock`, and open the `check stock` step. Look for the failed text assertion and the changed `GET /api/stock` response. Open the trace to compare the rendered text with the recorded API response.
-
-> **Coding agent prompt**
->
-> Prepare the snapshot push command and the dashboard settings for the recorded and live runs. After the runs finish, compare the two reports and locate the Playwright step and API response that explain the failure.
-
-### Start the same run from the CLI
-
-`proxymock cloud replay --browser` starts the same run with a Speedscale Cloud login and no kubeconfig. Set `DEMO_FRONTEND` to the shared frontend URL and `DEMO_CLUSTER` to the cluster name registered in Speedscale Cloud:
-
-```bash
-proxymock cloud replay --in ./cloud-recording --browser ./journeys \
-  --cluster "$DEMO_CLUSTER" --target "$DEMO_FRONTEND" --wait
-```
-
-The run lands in Speedscale Cloud as a report with a dashboard link. Add `--no-mocks` to repeat the live API comparison. For a direct Kubernetes run with your kubeconfig, see [Run journeys in a cluster](./run-in-cluster.md#from-the-command-line).
-
-## Run the journey in CI
-
-Commit the demo, the recording and the journey to a repository. The CI job installs Playwright from the journeys folder's own `package.json`, so give the folder one:
-
-```bash
-cd journeys
-npm init -y
-npm install -D @playwright/test
-cd ..
-```
-
-The proxymock GitHub Action and GitLab component run browser journeys when `browser` names the journeys directory. They start the frontend with `app-command`, answer its API calls from the recording, install the Playwright browsers, and keep the traces and screenshots with the job's artifacts:
+Copy `labs/browser-journeys` into a repository of its own. The proxymock GitHub Action and GitLab component run browser journeys when `browser` names the journeys directory. They answer the frontend's API calls from the recording, install the browsers, and keep the traces and screenshots with the job's artifacts. Install the lab's Playwright dependency first, so the browsers match it:
 
 <Tabs>
 
 <TabItem value="github" label="GitHub">
 
 ```yaml
+      - uses: actions/checkout@v4
+      - run: npm ci
       - uses: speedscale/proxymock-action@v1
         with:
           api-key: ${{ secrets.SPEEDSCALE_API_KEY }}
-          in: recording
-          app-command: npm install && node demo.mjs
-          app-port: 8080
+          in: proxymock/recording
+          app-command: node app/serve-site.js
+          app-port: 3000
           browser: journeys
 ```
 
@@ -190,9 +253,10 @@ include:
   - component: gitlab.com/proxymock/ci/replay@1
     inputs:
       image: node:22
-      in: recording
-      app-command: npm install && node demo.mjs
-      app-port: 8080
+      in: proxymock/recording
+      build-command: npm ci
+      app-command: node app/serve-site.js
+      app-port: 3000
       browser: journeys
 ```
 
@@ -200,13 +264,11 @@ include:
 
 </Tabs>
 
-`proxymock ci init github --in recording --browser journeys --app-command "npm install && node demo.mjs" --app-port 8080` writes the same workflow, and `gitlab` in place of `github` writes the GitLab job. Add `--dry-run` to print it first, or `--heal` to open a pull request with healed locators when a journey fails because its element moved.
-
-The same pipeline can also review changed screenshots in a pull request, run against preview deployments, and report a check on the commit. See [Browser journeys in CI/CD](../../proxymock/guides/cicd.md#browser-journeys).
+`proxymock ci init github --in proxymock/recording --browser journeys --app-command "node app/serve-site.js" --app-port 3000` writes the workflow for you, and `gitlab` in place of `github` writes the GitLab job. Add `--dry-run` to print it first, or `--heal` to open a pull request with healed locators when a journey fails because its element moved. The same pipeline can review changed screenshots in a pull request, run against preview deployments, and report a check on the commit. See [Browser journeys in CI/CD](../../proxymock/guides/cicd.md#browser-journeys).
 
 ## Go further
 
-The stock journey uses a small part of what browser journeys can do. Each of these works with the same recording and journey:
+Each of these works with the lab's recording and journeys:
 
 - **Run more browsers and devices.** Add `--browser-engines chromium,firefox,webkit` or `--browser-devices "iPhone 15"`, retry flaky journeys, record video and shard across CI jobs. See [Playwright config and run settings](./playwright-config.md).
 - **Scan for accessibility problems.** Install `@axe-core/playwright` and add `--browser-a11y` to scan every page the journey shows. Add `--browser-a11y-fail-on serious` to fail the journey on serious violations. See [Accessibility scans](./playwright-config.md#accessibility-scans).
@@ -214,4 +276,4 @@ The stock journey uses a small part of what browser journeys can do. Each of the
 - **Track flaky journeys.** `proxymock journeys history` ranks journeys by how often they pass, and `proxymock journeys quarantine` stops a flaky one from failing the run. See [Compare runs](./run-locally.md#compare-runs) and [Quarantine flaky journeys](./run-locally.md#quarantine-flaky-journeys).
 - **Start signed in.** Reuse a storage state, mint fresh tokens, sign in as several roles, and fill authenticator codes, passkeys and single sign-on. See [Start signed in](./write-journeys.md#start-signed-in).
 - **Write journeys without a recorder.** Explore a recorded user session, describe a journey in plain language, or let a model recover from a moved element during the run. See [Explore and heal journeys](./explore-and-heal.md).
-- **Hand the work to a coding agent.** The proxymock MCP server's replay tools run journeys and the `browser-journey-tests` skill teaches an agent to write them. See [From a coding agent](./run-in-cluster.md#from-a-coding-agent).
+- **Hand the work to a coding agent.** The proxymock MCP server's replay tools run journeys, and the `browser-journey-tests` skill teaches an agent to write them. See [From a coding agent](./run-in-cluster.md#from-a-coding-agent). The [Playwright gates lab](https://github.com/speedscale/mock-lab/tree/main/labs/playwright-gates) shows an agent porting an existing suite.
