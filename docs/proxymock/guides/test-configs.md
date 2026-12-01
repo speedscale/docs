@@ -76,6 +76,30 @@ Fields that name something in a cluster, such as the cluster name, namespace, wo
 
 ![The JSON view of a workspace test config](./images/testconfig-json.png)
 
+### Edit goals, assertions, load groups and credentials
+
+The list fields have editors of their own, so you do not need **Import JSON…** to change them.
+
+| Section | Editor | What it edits |
+|---|---|---|
+| **Verdict** | **Goals** | `rules`: a metric, **is greater than** or **is less than**, a value in the metric's unit, and optional endpoint and method filters |
+| **Verdict** | **Assertion groups** | `assertionGroups`: a subset of traffic, and the assertions run on each replayed response in it |
+| **Load** | **Load groups** | `generator.loadGroups` and `generator.loadArrivalPools`: groups with their own filter and schedule, shared arrival pools, and group goals |
+| **Traffic** | **Endpoint grouping** | `generator.endpointRegexes`: endpoint and method patterns that group endpoints on the report |
+| **Traffic** | **Protocol credentials** | the generator's and the mock server's database and broker credentials, one tab per protocol |
+
+The goal metrics, assertion types and assertion settings are the ones the replay itself reads, with their documentation shown beside each one. The goal list is the same as the dashboard's. A goal a local replay cannot evaluate, such as container CPU or memory, is marked **cloud and cluster only**.
+
+Load groups follow the same rules as the load plan on the **Replay** tab. A field the editor rejects is marked with the reason, and the config is left unchanged.
+
+**Edit scope** sets which traffic an assertion group, load group or group goal applies to. A scope is one or more groups of conditions on fields such as **Endpoint**, **Operation**, **Host**, **Service** and **Response Status**. A condition on a field the editor does not offer is kept as written and shown read-only.
+
+A password, keytab or client certificate is best written as a `${{secret:name/key}}` reference, which the replay reads from a Kubernetes secret. A literal value is saved into the config file as plain text, and the editor warns when you type one.
+
+Validation runs as you edit and lists problems at the top of the section. It uses the same checks as the replay: a load plan the replay would reject, such as a pool whose shares do not total 100%, and an endpoint pattern that does not compile, are reported before you run it.
+
+A config is saved in the form the dashboard and Speedscale cloud use. A config pulled from the cloud, opened here and saved without changes keeps the same bytes, and a change shows up in the file as only that change.
+
 ## Worked example: more responder replicas and resources
 
 A common request is to run more mock-server (responder) pods, and larger ones, for a cluster replay under heavy load. The `regression` default runs one responder with the operator's default resources.
