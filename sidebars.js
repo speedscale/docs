@@ -155,6 +155,7 @@ const sidebars = {
             "guides/capture/bodies",
             "guides/cluster-map",
             "guides/compare-rrpairs",
+            "guides/client-sdk-prompt",
             "proxymock/getting-started/quickstart/live-tail/index",
             "proxymock/guides/observability",
             "proxymock/guides/trace-without-traces"
@@ -262,6 +263,7 @@ const sidebars = {
             "guides/replay/resign-jwt",
             "guides/identify-session",
             "guides/linked-sessions",
+            "guides/session-flows",
             "proxymock/guides/credentials-swap",
             "proxymock/guides/secrets",
             "proxymock/guides/sessions"
@@ -422,6 +424,7 @@ const sidebars = {
               "items": [
                 "guides/databases/watch-live-sql",
                 "guides/databases/find-statements",
+                "guides/databases/sql-statements",
                 "guides/databases/inspect-a-statement",
                 "guides/databases/link-queries-to-requests",
                 "guides/databases/export-sql-script",

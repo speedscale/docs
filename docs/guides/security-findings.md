@@ -23,12 +23,20 @@ The scanners read traffic; they do not attack your service. A finding means the 
 
 Each finding names the problem and its severity: **Critical**, **High**, **Medium** or **Low**. In the dashboard, a finding card shows:
 
-- **AI Coding Prompt to Resolve**: a prompt you can paste into Claude Code, Cursor or another coding agent. It describes the problem, the security context and a summary of the request and response that triggered it: the method and URL, the header names, and the start of each body.
+- **AI Coding Prompt to Resolve**: a prompt you can paste into Claude Code, Cursor or another coding agent. **Copy fix prompt** copies it. It describes the problem, the security context and a summary of the request and response that triggered it: the method and URL, the header names, and the start of each body.
 - **Evidence**: what was seen, such as how many requests sent credentials over plain HTTP and to which endpoint. When the evidence has a link, **Investigate** opens the report or snapshot tab it points to in a new browser tab.
 - **Affected Services**: the endpoints involved.
 - **Related RRPairs**: the requests that triggered the finding.
 
-proxymock also shows each finding's confidence and its CWE and OWASP Top 10 references, and can filter findings by any of them and group them by severity, scanner or endpoint. Confidence is **certain** when the traffic proves the problem, such as a JWT with `alg=none`. It is **firm** when the pattern is strong, and **tentative** when it is a candidate that often has an innocent explanation. Severity in proxymock is high, medium or low, with critical counted as high.
+Each finding also shows its confidence and its CWE and OWASP Top 10 references, in the dashboard and in proxymock. Confidence is **certain** when the traffic proves the problem, such as a JWT with `alg=none`. It is **firm** when the pattern is strong, and **tentative** when it is a candidate that often has an innocent explanation. Severity in proxymock is high, medium or low, with critical counted as high.
+
+## Triage findings
+
+Above the list, **Triage by severity and confidence** counts findings in a grid of severity (**High**, **Medium**, **Low**, **Info**) by confidence (**Certain**, **Firm**, **Tentative**). Critical and high share the **High** row, and the high and certain cell is labelled **Act first**. Click a cell to show only its findings, and click it again or **Clear filter** to show them all. The grid counts every category of recommendation, not only security, and it follows the search box and the category filter.
+
+**Top affected endpoints** lists the endpoints with the most findings and how severe they are. Click one to show only its findings.
+
+**Group by** sorts the list by **Severity**, **Category**, **Endpoint** or **Flat**. It starts by severity, or by category when there are more than 100 findings, the same default as proxymock web.
 
 There is no dismiss button. A finding is fixed in your code, and it goes away when traffic captured after the fix no longer shows it.
 
