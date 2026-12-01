@@ -147,6 +147,39 @@ The GitHub Action and GitLab component run this for you after a failed replay; s
 
 A replay's [failure bundle](../../proxymock/guides/replay-verdicts.md) for a journey that failed on a locator names the exact `proxymock journeys heal` command to run.
 
+## Recover during the run
+
+Heal fixes a journey after a run fails. Recovery keeps the run going instead: when an action's locator finds no element, a language model reads the page and suggests a replacement, and the journey carries on with it.
+
+```bash
+proxymock replay --in proxymock/recorded --browser e2e/journeys --browser-proxy http://localhost:4140 \
+  --test-against localhost:5173 --browser-recover-model qwen3:14b --browser-recover-endpoint http://localhost:11434/v1
+```
+
+When a click, fill or other action has not found its element after 10 seconds, proxymock sends the model the action, the lost locator, the page's URL, the test's title and the page's accessibility tree. It tries the locators the model suggests, in order. The first that finds exactly one element and whose action works carries the journey on, and the journey's timeout grows by 90 seconds to make room for the model.
+
+A recovered journey is held to the recording. With mocks answering the frontend, it passes only if every call it made was answered from the recording; a replacement that leads to a call the recording does not have, such as another order's details, fails the journey with those calls named. Without mocks the calls cannot be checked, and the recovery is reported as not checked.
+
+```text
+  ✓ sign in and open an order (shop.spec.ts:3) 52.372s
+      recovered click at shop.spec.ts:7: getByRole('button', { name: 'Sign in' }) -> getByRole('button', { name: 'Log in' }) (its calls matched the recording)
+      recovered click at shop.spec.ts:8: getByRole('link', { name: 'Order #2' }) -> getByRole('link', { name: 'Notebook details' }) (its calls matched the recording)
+Recovered locators as a patch: proxymock/results/replay-2026-12-01/journey-recover.diff
+```
+
+Each recovered step is in the results with the old and new locator. The replay output has them as `journey-recover.diff`, a patch for the journeys you apply with `git apply`, so the next run does not need the model. A recovery never changes an assertion: a failed `expect` still fails the journey.
+
+| Flag | What it does |
+| --- | --- |
+| `--browser-recover-model <model>` | The model to ask, such as `qwen3:14b` or `claude-sonnet-5-5`. Turns recovery on. |
+| `--browser-recover-provider <provider>` | `openai-compatible`, `openai`, `anthropic`, `bedrock` or `azure-openai`. The default is `openai-compatible` with `--browser-recover-endpoint`, else `bedrock`, which uses your AWS credentials. |
+| `--browser-recover-endpoint <url>` | The API root of an OpenAI-compatible server, such as Ollama, vLLM or LM Studio. |
+| `--browser-recover-api-key-env <name>` | The environment variable that holds the API key, for `openai`, `anthropic` and `azure-openai`. |
+
+A run asks the model at most 10 times. The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
+
+In a cluster or cloud replay, `--browser-recover` on `proxymock cluster replay start` or `proxymock cloud replay`, or `recover.enabled` in the [test config](../../reference/configuration/browser.md#recovery), asks your Speedscale tenant's configured model instead. A replay that runs without Speedscale cloud has no model to ask, and runs without recovery.
+
 ## From a coding agent
 
 The proxymock MCP server's `browser_journeys` tool runs the same three actions: `sessions`, `explore` and `heal`. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.

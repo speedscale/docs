@@ -28,7 +28,7 @@ The top of the tab counts the journeys that passed, failed and were skipped. Eac
 
 | Column | Shows |
 |---|---|
-| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. |
+| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. A journey that [recovered](./explore-and-heal.md#recover-during-the-run) a lost locator lists each recovered step with the old and new locator. |
 | Journey | The test's title, with the first line of its error when it failed. When the journeys ran in named projects, the title starts with the project, such as `[firefox] shopper checks out`. |
 | Spec | The spec file and line the test starts on. |
 | Duration | How long the journey ran. |

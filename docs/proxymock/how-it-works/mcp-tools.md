@@ -154,6 +154,11 @@ Set 'test_config' to run a test config authored in this workspace as the base co
 | `browser-permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser-project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
 | `browser-proxy` | string | no | With 'browser': send the browser's traffic through this HTTP proxy, for example a running mock server at http://localhost:4140, so the frontend's API calls are answered by mocks. |
+| `browser-recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
+| `browser-recover-api-key-env` | string | no | With 'browser-recover-model': name of the environment variable holding the model's API key (openai, anthropic, azure-openai). The key itself is never passed. |
+| `browser-recover-endpoint` | string | no | With 'browser-recover-model': API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
+| `browser-recover-model` | string | no | With 'browser': the model asked for a replacement locator when a step's locator finds nothing, such as qwen3:14b; turns on 'browser-recover'. The page's accessibility tree is sent to it. |
+| `browser-recover-provider` | string | no | With 'browser-recover-model': its provider. Default openai-compatible with 'browser-recover-endpoint', else bedrock. |
 | `browser-retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
 | `browser-shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
 | `browser-timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
@@ -282,6 +287,7 @@ Run:
 | `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
 | `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
+| `browser_recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
 | `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
 | `browser_shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
 | `browser_timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
@@ -976,6 +982,7 @@ Everything here needs only a kubeconfig. The inspect and replay actions are serv
 | `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
 | `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
+| `browser_recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
 | `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
 | `browser_shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
 | `browser_timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |

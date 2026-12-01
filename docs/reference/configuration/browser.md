@@ -49,6 +49,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `tokens` | list | none | Tokens minted once before the journeys start, for `${{token:<name>}}` in the storage state. See [Tokens](#tokens). |
 | `roles` | list | none | Named sign-ins for journeys that run as different users, each applied to the Playwright projects it names. `storageState` stays the sign-in of every other project. See [Roles](#roles). |
 | `env` | map of string to string | none | Environment variables for Playwright, `globalSetup` and every journey, such as the username and password a login setup project types. See [Variables](#variables). |
+| `recover` | object | none | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recovery](#recovery). |
 
 A journey replay normally runs with `cluster.replayMode` set to `generator-only`: the responder it needs runs inside the generator pod, so a separate responder deployment has nothing to answer.
 
@@ -122,6 +123,15 @@ Each token is minted once, before the first journey starts, and is not refreshed
 `env` maps a variable name to its value. A value can be or contain a `${{secret:name/key}}` or `${{token:<name>}}` reference. A value that is a `${{totp:name/key}}` reference holds an authenticator code instead: the secret is the authenticator key, in base32 or as an `otpauth://` URI, and the code is set again before every journey with at least 5 seconds left to use it. Names starting with `SPEEDSCALE_`, `PLAYWRIGHT_` or `PW_`, and `PATH`, `HOME`, `NODE_OPTIONS`, `NODE_PATH` and `FORCE_COLOR`, are reserved.
 
 Values that come from a secret or a token are replaced with `[redacted]` in the journeys' steps, errors and recorded requests. The authenticator keys are written to a file only the generator can read and removed after the run. [Sign in through the login page](../../guides/browser-journeys/write-journeys.md#sign-in-through-the-login-page) has a worked example.
+
+## Recovery
+
+| Field | Description |
+|---|---|
+| `recover.enabled` | When an action's locator finds no element, send the page's accessibility tree to a model and carry on with the first suggested locator that finds exactly one element. A recovered journey passes only if every call it makes is answered from the recording. |
+| `recover.maxSuggestions` | The most model calls in one run. Defaults to 10. |
+
+`proxymock replay` asks the model its `--browser-recover-model` flag names. A cluster or cloud replay asks your Speedscale tenant's configured model; a replay without Speedscale cloud runs without recovery. Each journey's results list its recovered steps with the old and new locator. [Recover during the run](../../guides/browser-journeys/explore-and-heal.md#recover-during-the-run) explains the rules.
 
 ## Roles
 

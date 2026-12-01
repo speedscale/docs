@@ -106,6 +106,7 @@ Run settings override the config for one run. They are flags on both `proxymock 
 | `--browser-a11y-tags wcag2aa,best-practice` | `accessibility.tags` | axe rule tags to scan for. |
 | `--browser-a11y-disable-rules color-contrast` | `accessibility.disableRules` | axe rules to leave out. |
 | `--browser-a11y-fail-on serious` | `accessibility.failImpact` | Fail a journey with a violation of at least this impact. |
+| `--browser-recover` | `recover.enabled` | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recover during the run](./explore-and-heal.md#recover-during-the-run). |
 | `--browser-workers <n>` | `workers` | Run this many journeys at once. Defaults to the config's `workers`, else `1`. `proxymock replay` only; in a cluster set the field. |
 | `--browser-update-snapshots <mode>` | none | `proxymock replay` only. Write the baselines the run produced into the journeys folder: `missing`, `changed` or `all`. See [Screenshots and ARIA snapshots](#screenshots-and-aria-snapshots). |
 
