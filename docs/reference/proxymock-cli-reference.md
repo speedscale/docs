@@ -1253,6 +1253,32 @@ proxymock journeys explore --in recorded-api --url http://localhost:5173 --api-h
 - `--start string` - Page the user starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to explore, such as `http://localhost:5173`
 
+### `journeys history`
+
+Read the journey results the workspace's recent `proxymock replay --browser` runs kept and show, for each journey, its last outcomes, pass and flaky rates, duration and most recent failure. The journeys that pass least often come first.
+
+**Usage**
+
+```bash
+proxymock journeys history [flags]
+```
+
+**Examples**
+
+```bash
+# the last 20 runs in the workspace's results
+proxymock journeys history
+
+# the last 50, as JSON
+proxymock journeys history --limit 50 --json
+```
+
+**Flags**
+
+- `--dir strings` - Replay output to read, searched recursively (default the workspace's results)
+- `--json` - Write the history as JSON
+- `--limit int` - Most recent runs to include, at most 50 (default `20`)
+
 ### `journeys heal`
 
 Run the journeys with the API answered from the recording and, for each that fails because an action's locator lost its element, propose a replacement that lets the journey pass with the same API calls as the newest replay where it passed. The heals are written to `journey-heal.diff` beside the journeys folder.

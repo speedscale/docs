@@ -62,6 +62,10 @@ Above the table, the tab shows each vital's p95 across all journeys.
 
 A replay that [scans for accessibility violations](./playwright-config.md#accessibility-scans) shows, under each journey's steps, the violations its pages had, worst first. Each names the axe rule, linked to its explanation, its impact, the page and how many elements break it, with selectors for the first few. A journey whose pages had none says how many pages were scanned. Above the table, the tab shows the run's totals: violations, critical, serious and pages scanned. A journey that failed because of a violation at or above `failImpact` has an error that starts with `accessibility:`.
 
+## History
+
+When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, and how often it passed and flaked over them. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys.
+
 ## A failed journey's files
 
 Playwright keeps a screenshot, a trace and an error context for each failed journey, and the expanded journey shows them. When the journeys' config or the run asks for them, it also keeps videos, and traces of journeys that passed. Files of failed attempts are kept first, so videos of passing runs never crowd them out. The files are not redacted: they show what the page showed.

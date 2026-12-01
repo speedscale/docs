@@ -320,6 +320,7 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 - action=sessions lists the recording's users, longest first.
 - action=explore follows one recorded user's API calls in order and finds the link, button or form fill that makes each, filling forms with the values the call was recorded with. It writes a spec whose steps wait for those calls and says which calls no action made. Secret fields are read from JOURNEY_&lt;FIELD&gt; environment variables. Takes a minute or two.
 - action=heal runs the journeys and, for each that failed because an action's locator lost its element, tries the elements that most resemble it. A replacement is accepted only when the journey passes and makes the same API calls as the newest replay where it passed. It returns a patch and never writes the journeys: show the user the diff and let them apply it. It never changes an assertion.
+- action=history reads the journey results recent replays kept (the workspace's results, or 'baseline') and returns, per journey, its outcomes in each run, pass and flaky rates, p50 and p95 duration and its most recent failure, the journeys that pass least often first. Use it to tell a new failure from a journey that has been failing or flaking for a while.
 
 Replay the journeys with replay_traffic (browser) through mock_server_start.
 
@@ -327,10 +328,11 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | --- | --- | --- | --- |
 | `action` | string | **yes** |  |
 | `api-host` | string | no | The host the frontend calls, when the recording names another (host or host:port). |
-| `baseline` | array | no | heal: replay output to find the newest run where each journey passed. Default: the workspace's results. |
+| `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
 | `in-directory` | array | no | Recording of the browser or of the backend. Default: the proxymock workspace in the working directory. |
 | `journey` | string | no | heal: only journeys whose title contains this. |
 | `journeys-directory` | string | no | explore: where to write the spec (default proxymock/journeys). heal: the journeys to heal (required). |
+| `limit` | number | no | history: most recent runs to include (default 20, at most 50). |
 | `session` | string | no | explore: the recorded session to follow, or a prefix of it. Default: the longest. |
 | `start` | string | no | explore: the page the user starts on, relative to the URL. Default: /. |
 | `url` | string | no | The running frontend, such as http://localhost:5173. Required for explore and heal. |

@@ -84,6 +84,26 @@ The run also writes `browser-journey-results.json` into the replay's output fold
 
 ![proxymock web's Journeys view for a run with two failed journeys: "shopper sees a checkout button" fails on an expect step with the error, locator and call log, and Playwright kept a screenshot, error context and trace for it](./images/proxymock-web-journeys.png)
 
+## Compare runs
+
+Each run's results stay in its output folder, so proxymock can show how every journey did across recent runs:
+
+```bash
+proxymock journeys history
+```
+
+```text
+3 run(s), oldest first in each strip
+
+JOURNEY                                RUNS  PASS  FLAKY  P50    P95    RECENT
+[webkit] shopper checks out (pay.spec.ts)  3   67%   33%    640ms  910ms  ✓~✗
+[chromium] shopper checks out (pay.spec.ts) 3  100%  0%     520ms  560ms  ✓✓✓
+
+[webkit] shopper checks out last failed in results/replayed-3: Error: expect(locator).toBeVisible() failed
+```
+
+The journeys that pass least often come first. A journey is one test in one Playwright project, so the same test in two browsers is two rows. `~` marks a run where the journey passed only on a retry. `--limit` picks how many recent runs to include (20 by default, at most 50), `--dir` reads other output folders, and `--json` writes the history as JSON. proxymock web's **Journeys** view shows the same recent runs as a strip beside each journey, and the MCP `browser_journeys` tool's `history` action gives it to a coding agent.
+
 ## Flags
 
 | Flag | Default | What it does |
