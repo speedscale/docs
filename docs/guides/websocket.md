@@ -48,7 +48,7 @@ The generator pairs the next live server message with the next recorded server m
 
 ### Assertions
 
-Inspect the upgrade outcome and the server payload comparisons in the replay results. Fields that differ between recorded messages on the same path are treated as volatile and left out of the comparison. Plain-text messages that differ from each other, such as a welcome and an echo, can hide a change entirely, so prefer messages with a stable shape, such as a `type` field, and keep the values you want checked in their own fields. Use the expected message type, body comparison, and timeout result to diagnose where the exchange first diverged.
+Inspect the upgrade outcome and the server payload comparisons in the replay results. Each server message is compared with the same message in the recording, so plain-text and JSON messages are both checked, even though every message in a connection shares the upgrade's path. Values that look generated, such as UUIDs and timestamps, are left out of the comparison. A field that takes different values in the same message across repeated sessions or replay passes, such as a greeting that names each connection, is treated as volatile and left out too. Use the expected message type, body comparison, and timeout result to diagnose where the exchange first diverged.
 
 With proxymock, the built-in regression config checks status codes, headers, and schemas. Add `--fail-if 'requests.response-match-pct < 100'` to fail the run when a message body changes, and read the changed field from `bodyChanges` in `replay-verdict.json`. See the [local walkthrough](./websocket/proxymock.md#replay-against-the-service).
 

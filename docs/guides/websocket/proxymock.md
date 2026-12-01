@@ -67,7 +67,7 @@ jq '.pairs[] | select(.bodyMatch == "fail") | .bodyChanges' socket-regression/re
    "location": "http.res.bodyBase64.text", "baseline": "check", "candidate": "changed" }]
 ```
 
-The comparison ignores fields that already differ between recorded messages on the same path, so give messages a stable shape, such as a `type` field, and keep the values you want checked in their own fields.
+Plain-text messages are checked the same way. If the server sent `welcome` and echoed `check` as plain text, the changed echo would fail with the location `http.res.bodyBase64`, the whole message body.
 
 For a short load run, restart the unchanged server and run:
 
