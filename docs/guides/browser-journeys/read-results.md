@@ -64,7 +64,17 @@ A replay that [scans for accessibility violations](./playwright-config.md#access
 
 ## History
 
-When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, and how often it passed and flaked over them. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys.
+When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, how often it passed, and its flake rate over them. The flake rate counts the runs the journey passed only on a retry plus the times it went from passing to failing or back. A journey that passed on a retry, or flipped at least twice, is marked **Flaky**. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys.
+
+## Quarantine
+
+A quarantined journey still runs in every browser replay your team starts and is reported, but it cannot fail the replay, its goals or CI. Quarantine a flaky or broken journey that cannot be fixed right away, so it stops failing everyone's replays while it is fixed.
+
+Expand a journey that failed, flaked or is marked **Flaky**, and select **Quarantine**. Give a reason, such as a ticket or the flake rate, and when the quarantine ends: after 7, 14 or 30 days, or when released. A quarantine applies to the journey in that Playwright project, in every replay of every snapshot from then on. Quarantines are logged in the activity feed.
+
+A journey that ran quarantined is marked **Quarantined**, with the reason, and counted apart in the summary: it is in neither the passed nor the failed journeys. When the journey is fixed, expand it and select **Release quarantine**, so it can fail replays again.
+
+A replay started from proxymock also carries the workspace's own quarantine file; see [Quarantine flaky journeys](./run-locally.md#quarantine-flaky-journeys).
 
 ## A failed journey's files
 
@@ -96,8 +106,9 @@ A replay passes or fails on its goals, like any other replay. These metrics are 
 
 | Metric | Value |
 |---|---|
-| `browserJourneyPassPct` | The percentage of journeys that passed, skipped journeys left out. A flaky journey counts as passed unless the run sets `failOnFlaky`. |
-| `browserJourneyPassCount`, `browserJourneyFailCount`, `browserJourneyTotalCount` | The number of journeys that passed, failed and ran. |
+| `browserJourneyPassPct` | The percentage of journeys that passed, skipped and quarantined journeys left out. A flaky journey counts as passed unless the run sets `failOnFlaky`. |
+| `browserJourneyPassCount`, `browserJourneyFailCount`, `browserJourneyTotalCount` | The number of journeys that passed, failed and ran, quarantined journeys left out. |
+| `browserJourneyQuarantinedCount` | The number of journeys that ran quarantined. |
 | `browserLcpP50`, `browserLcpP95`, `browserLcpMax` | Largest Contentful Paint across journeys, in milliseconds. |
 | `browserFcpP50`, `browserFcpP95`, `browserFcpMax` | First Contentful Paint across journeys, in milliseconds. |
 | `browserTtfbP50`, `browserTtfbP95`, `browserTtfbMax` | Time to First Byte across journeys, in milliseconds. |

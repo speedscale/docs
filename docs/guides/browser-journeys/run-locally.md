@@ -93,16 +93,49 @@ proxymock journeys history
 ```
 
 ```text
-3 run(s), oldest first in each strip
+4 run(s), oldest first in each strip
 
-JOURNEY                                RUNS  PASS  FLAKY  P50    P95    RECENT
-[webkit] shopper checks out (pay.spec.ts)  3   67%   33%    640ms  910ms  ✓~✗
-[chromium] shopper checks out (pay.spec.ts) 3  100%  0%     520ms  560ms  ✓✓✓
+JOURNEY                                      RUNS  PASS  FLAKE RATE  P50    P95    RECENT
+[webkit] shopper checks out (pay.spec.ts)    4     75%   75%         640ms  910ms  ✓✗~✓    flaky
+[chromium] shopper checks out (pay.spec.ts)  4     100%  0%          520ms  560ms  ✓✓✓✓
 
-[webkit] shopper checks out last failed in results/replayed-3: Error: expect(locator).toBeVisible() failed
+[webkit] shopper checks out last failed in results/replayed-2: Error: expect(locator).toBeVisible() failed
+
+1 flaky journey(s) are not quarantined. To keep one from failing replays while it is fixed:
+  proxymock journeys quarantine add 'shopper checks out' --file pay.spec.ts --project webkit --reason 'flake rate 75% over 4 runs'
 ```
 
 The journeys that pass least often come first. A journey is one test in one Playwright project, so the same test in two browsers is two rows. `~` marks a run where the journey passed only on a retry. `--limit` picks how many recent runs to include (20 by default, at most 50), `--dir` reads other output folders, and `--json` writes the history as JSON. proxymock web's **Journeys** view shows the same recent runs as a strip beside each journey, and the MCP `browser_journeys` tool's `history` action gives it to a coding agent.
+
+The flake rate counts the runs a journey passed only on a retry, plus the times it went from passing to failing or back between runs. A journey is marked **flaky** when it passed on a retry in any run, or flipped at least twice: it broke and recovered with nothing changed for it. A journey that broke once and stayed broken flipped once, which is a regression, not a flake.
+
+## Quarantine flaky journeys
+
+A quarantined journey still runs in every replay and is reported, marked quarantined, but it cannot fail the replay, its goals or CI. Quarantine a journey you cannot fix right away, so it stops blocking everyone while it is fixed:
+
+```bash
+proxymock journeys quarantine add "shopper checks out" --file pay.spec.ts --project webkit --reason "TICKET-123 payment iframe times out" --ttl 336h
+```
+
+The title is the journey's title as `proxymock journeys history` shows it, with `describe` blocks joined by ` > `. `--file` is the spec file relative to the journeys directory. Leave out `--project` to quarantine the journey in every project. `--ttl` ends the quarantine by itself, and without it the quarantine lasts until you release it.
+
+Quarantines live in the workspace's `proxymock/browser-quarantine.json`. Commit the file next to your journeys, so everyone, CI included, runs with the same list. Every `proxymock replay --browser` in the workspace reads it, as do `proxymock cluster replay start --browser` and `proxymock cloud replay --browser`.
+
+```text
+  Q shopper checks out (pay.spec.ts:3) 1.2s quarantined, cannot fail the replay (TICKET-123 payment iframe times out)
+
+Browser journeys: 4 passed, 0 failed, 0 skipped, 1 quarantined (1 would have failed)
+```
+
+A quarantined journey is counted in neither the passed nor the failed journeys, nor in `browserJourneyPassPct`. The replay summary and its pull request comment list the quarantined journeys that failed, with their errors, so the quarantine never hides what is broken. In the JUnit report they are skipped cases whose message carries the error.
+
+To check whether a quarantined journey is fixed, run the replay with `--browser-no-quarantine`, which lets every journey fail it. Then release the quarantine:
+
+```bash
+proxymock journeys quarantine release "shopper checks out"
+```
+
+`proxymock journeys quarantine list` shows the quarantines in effect, with who added each and when it ends. proxymock web's **Journeys** view has **Quarantine** and **Release quarantine** buttons on each journey, and the MCP `browser_journeys` tool's `quarantine` action manages the same file for a coding agent.
 
 ## Flags
 

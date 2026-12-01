@@ -150,6 +150,7 @@ Set 'test_config' to run a test config authored in this workspace as the base co
 | `browser-geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
 | `browser-ignore-https-errors` | boolean | no | With 'browser': accept any TLS certificate in the browser, needed when 'browser-proxy' intercepts HTTPS. |
 | `browser-locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser-no-quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
 | `browser-permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser-project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
 | `browser-proxy` | string | no | With 'browser': send the browser's traffic through this HTTP proxy, for example a running mock server at http://localhost:4140, so the frontend's API calls are answered by mocks. |
@@ -278,6 +279,7 @@ Run:
 | `browser_fail_on_flaky` | boolean | no | With browser: count a journey that passed only on a retry as failed. |
 | `browser_geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
 | `browser_locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
 | `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
 | `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
@@ -320,7 +322,8 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 - action=sessions lists the recording's users, longest first.
 - action=explore follows one recorded user's API calls in order and finds the link, button or form fill that makes each, filling forms with the values the call was recorded with. It writes a spec whose steps wait for those calls and says which calls no action made. Secret fields are read from JOURNEY_&lt;FIELD&gt; environment variables. Takes a minute or two.
 - action=heal runs the journeys and, for each that failed because an action's locator lost its element, tries the elements that most resemble it. A replacement is accepted only when the journey passes and makes the same API calls as the newest replay where it passed. It returns a patch and never writes the journeys: show the user the diff and let them apply it. It never changes an assertion.
-- action=history reads the journey results recent replays kept (the workspace's results, or 'baseline') and returns, per journey, its outcomes in each run, pass and flaky rates, p50 and p95 duration and its most recent failure, the journeys that pass least often first. Use it to tell a new failure from a journey that has been failing or flaking for a while.
+- action=history reads the journey results recent replays kept (the workspace's results, or 'baseline') and returns, per journey, its outcomes in each run, pass and flaky rates, p50 and p95 duration and its most recent failure, the journeys that pass least often first. Use it to tell a new failure from a journey that has been failing or flaking for a while. Each journey has a flake rate (runs passed only on a retry plus flips between passing and failing) and is marked flaky when it passed on a retry or flipped at least twice, and quarantined when a quarantine covers it.
+- action=quarantine manages the workspace's browser-quarantine.json: journeys that still run and are reported in every browser replay but cannot fail it, its goals or CI. quarantine-action=list (default), add (journey title, file, optional project, reason, ttl) or release (journey title or quarantine id). Quarantine only when the user agrees, with a reason such as a ticket, and suggest committing the file; a replay with browser no_quarantine checks whether a quarantined journey is fixed.
 
 Replay the journeys with replay_traffic (browser) through mock_server_start.
 
@@ -329,12 +332,17 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | `action` | string | **yes** |  |
 | `api-host` | string | no | The host the frontend calls, when the recording names another (host or host:port). |
 | `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
+| `file` | string | no | quarantine add: the journey's spec file relative to the journeys root. |
 | `in-directory` | array | no | Recording of the browser or of the backend. Default: the proxymock workspace in the working directory. |
-| `journey` | string | no | heal: only journeys whose title contains this. |
+| `journey` | string | no | heal: only journeys whose title contains this. quarantine add: the journey's title as history shows it (describe blocks and test title joined with " &gt; "). quarantine release: the title or the quarantine id. |
 | `journeys-directory` | string | no | explore: where to write the spec (default proxymock/journeys). heal: the journeys to heal (required). |
 | `limit` | number | no | history: most recent runs to include (default 20, at most 50). |
+| `project` | string | no | quarantine add: only in this Playwright project. Default: every project. |
+| `quarantine-action` | string | no | quarantine: list (default), add or release. |
+| `reason` | string | no | quarantine add: why, such as a ticket or the flake rate seen. |
 | `session` | string | no | explore: the recorded session to follow, or a prefix of it. Default: the longest. |
 | `start` | string | no | explore: the page the user starts on, relative to the URL. Default: /. |
+| `ttl` | string | no | quarantine add: end it by itself after this Go duration, such as 336h. Default: until released. |
 | `url` | string | no | The running frontend, such as http://localhost:5173. Required for explore and heal. |
 
 ### Analyze
@@ -965,6 +973,7 @@ Everything here needs only a kubeconfig. The inspect and replay actions are serv
 | `browser_fail_on_flaky` | boolean | no | With browser: count a journey that passed only on a retry as failed. |
 | `browser_geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
 | `browser_locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
 | `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
 | `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
 | `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |

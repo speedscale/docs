@@ -1255,7 +1255,7 @@ proxymock journeys explore --in recorded-api --url http://localhost:5173 --api-h
 
 ### `journeys history`
 
-Read the journey results the workspace's recent `proxymock replay --browser` runs kept and show, for each journey, its last outcomes, pass and flaky rates, duration and most recent failure. The journeys that pass least often come first.
+Read the journey results the workspace's recent `proxymock replay --browser` runs kept and show, for each journey, its last outcomes, pass rate, flake rate, duration and most recent failure. The journeys that pass least often come first. The flaky journeys not yet quarantined are listed with the command that quarantines them.
 
 **Usage**
 
@@ -1278,6 +1278,43 @@ proxymock journeys history --limit 50 --json
 - `--dir strings` - Replay output to read, searched recursively (default the workspace's results)
 - `--json` - Write the history as JSON
 - `--limit int` - Most recent runs to include, at most 50 (default `20`)
+
+### `journeys quarantine`
+
+Keep flaky browser journeys from failing replays. A quarantined journey still runs in every `proxymock replay --browser` and is reported, marked quarantined, but cannot fail the replay, its goals or CI. Quarantines live in the workspace's `browser-quarantine.json`; commit it beside the journeys. `proxymock replay --browser-no-quarantine` lets every journey fail the replay, to check a fix.
+
+**Usage**
+
+```bash
+proxymock journeys quarantine list [--all] [--json]
+proxymock journeys quarantine add <journey title> --file <spec> [flags]
+proxymock journeys quarantine release <id or journey title>
+```
+
+**Examples**
+
+```bash
+# list the quarantines in effect
+proxymock journeys quarantine list
+
+# quarantine a journey in every project, for two weeks
+proxymock journeys quarantine add "checkout > pays by card" --file checkout.spec.ts --reason "TICKET-123 payment iframe times out" --ttl 336h
+
+# release it once fixed
+proxymock journeys quarantine release "checkout > pays by card"
+```
+
+**Flags (add)**
+
+- `--file string` - The journey's spec file, relative to the journeys root (required)
+- `--project string` - Quarantine it in this Playwright project only (default every project)
+- `--reason string` - Why, such as a ticket or the flake rate seen
+- `--ttl duration` - End the quarantine by itself after this long, for example `336h` (default until released)
+
+**Flags (list)**
+
+- `--all` - Include expired quarantines
+- `--json` - Write the list as JSON
 
 ### `journeys heal`
 
