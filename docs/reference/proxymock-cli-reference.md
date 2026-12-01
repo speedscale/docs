@@ -1426,6 +1426,7 @@ proxymock ci init gitlab --dry-run
 - `--dry-run` - Print the files instead of writing them
 - `--force` - Replace an existing pipeline file
 - `--heal` - With `--browser`, open a pull or merge request with `proxymock journeys heal --pr` when a journey fails because its element moved
+- `--preview` - Test each pull request's preview deployment instead of starting the application: when a GitHub deployment succeeds, or after GitLab's review app deploy job
 - `--screenshots-pr` - With `--browser`, open a pull or merge request with the new images when journeys fail on a screenshot comparison
 - `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)
 - `--no-mock` - Do not start `proxymock mock`; the application calls its real dependencies
@@ -1455,6 +1456,33 @@ proxymock ci comment proxymock/results/ci --dry-run
 - `--provider string` - `github` or `gitlab`; detected from the job's environment by default
 
 GitHub Actions needs `GITHUB_TOKEN` and `permissions: pull-requests: write`. GitLab CI needs a project access token with the `api` scope in `PROXYMOCK_GITLAB_TOKEN`.
+
+In a run started by a GitHub `deployment_status` event, the comment goes on the open pull request that has the deployed commit.
+
+### `ci check`
+
+Report the result of a finished replay on the commit the pipeline tested: a GitHub check run, with the replay summary on its page, or a GitLab commit status linking to the job. It passes when the replay passed. A run for a pull request reports on its head commit, and a run started by a `deployment_status` event on the deployed commit.
+
+**Usage**
+
+```bash
+proxymock ci check <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+proxymock ci check proxymock/results/ci
+proxymock ci check proxymock/results/ci --name "proxymock journeys (preview)"
+```
+
+**Flags**
+
+- `--dry-run` - Print the check instead of reporting it
+- `--name string` - Name of the check (default `proxymock`)
+- `--provider string` - `github` or `gitlab`; detected from the job's environment by default
+
+GitHub Actions needs `GITHUB_TOKEN` and `permissions: checks: write`. GitLab CI needs a project access token with the `api` scope in `PROXYMOCK_GITLAB_TOKEN`.
 
 ### `ci notify`
 
