@@ -101,7 +101,17 @@ Open it in proxymock web:
 proxymock web
 ```
 
-Select a call in **Requests**: **Info** shows its command and location, and **Request** and **Response** show the decoded call as JSON. The filter `(tech IS Kafka) AND (command IS "Fetch") AND (location IS "orders")` lists what your consumer read from `orders`, and `(command IS "Produce")` what your producer sent.
+Select a call in **Requests**: **Info** shows its command and location, and **Request** and **Response** show the decoded call as JSON.
+
+A `Produce` call's **Request** tab and a `Fetch` call's **Response** tab open on a **Kafka** sub-tab that lays out the records:
+
+- **Configuration** at the top: acks, timeout and transactional ID for a produce request, or the error, throttle time and correlation ID for a fetch response.
+- **Topic**, a picker over the topics that hold records, and one tab per partition. Each partition shows the record batch fields that were set, such as the base offset, timestamps, producer ID and attributes, and for a fetch response the partition's high watermark, last stable offset and log start offset.
+- **Record**, a picker over the partition's records. A fetched record shows its offset. Each record shows its timestamp, key, value and headers.
+
+A key or value is shown decoded, with JSON pretty-printed, text as sent and binary as base64, or as hex with the **Hex** toggle. A null value is marked as a tombstone. Compare views keep the **Body** diff and have no **Kafka** sub-tab.
+
+The filter `(tech IS Kafka) AND (command IS "Fetch") AND (location IS "orders")` lists what your consumer read from `orders`, and `(command IS "Produce")` what your producer sent.
 
 To see how the app's consumer groups behaved, run [`proxymock kafka-report`](../consumer-group-health.md) on the recording.
 

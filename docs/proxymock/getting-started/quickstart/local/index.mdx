@@ -57,6 +57,20 @@ Screenshot placeholders:
 - ./images/proxymock-web-run-selector.png
 - ./images/proxymock-web-request-detail.png
 
+Each row's **⋮** menu copies the request as cURL, downloads its file, resends it, or shows it in context. See [Resend RRPair](/guides/resend-rrpair.md#in-proxymock-web).
+
+### Filter the Requests list
+
+Click **Filters** to narrow the list. Click **+ Add filter** for each condition, such as service is `checkout`. With two or more, the line at the top says whether requests must match **all** or **any** of them.
+
+To mix the two, add a group. The add button offers the opposite of the top line, an any-of group under **all** or an all-of group under **any**, and each group has its own **all** or **any** switch. For example, under **all**, a filter on service `checkout` and an any-of group with status `500` and status `503` keeps checkout requests that failed with either status. The line under the filters reads the whole expression back in words, such as "Requests where service is checkout and (status is 500 or status is 503)."
+
+### Narrow to a time window
+
+The **Throughput** bar above the inbound and outbound throughput charts has a time picker. It starts at **Whole recording**. Pick a preset, such as **Last 15 minutes**, to see that much time up to the recording's latest request, so a recording made yesterday still shows its last 15 minutes. Pick **Custom range…** to enter a start and end, or drag across either chart to select a range.
+
+The window narrows the charts and the **Requests** list together, on top of your filters. Click **Whole recording** to clear it. The window is not kept when you reload the page or change runs. If your filters use **any** at the top together with an any-of group or a Pub/Sub **is** filter, the window cannot be combined with them; the bar says it is not applied, and switching the top line to **all** applies it.
+
 ## Next steps
 - Run in Cluster: /proxymock/getting-started/quickstart/in-cluster/
 - Live Tail (Web): /proxymock/getting-started/quickstart/live-tail/
