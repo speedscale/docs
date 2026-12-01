@@ -66,6 +66,7 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `failOnFlaky` | boolean | `false` | Count a journey that passed only on a retry as failed. |
 | `video` | string | the config's, else `off` | Playwright's video mode: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `shardIndex`, `shardTotal` | integer | none | Run share `shardIndex` of `shardTotal` of the journeys, counting from 1, to split them across CI jobs. |
+| `shards` | integer | 1 | Run the journeys in this many generator pods at once, each one shard, merged into one report. Needs a replay whose report Speedscale cloud keeps; cannot be combined with `shardIndex`. |
 | `emulation` | object | none | Browser settings for every journey. See [Emulation](#emulation). |
 | `accessibility` | object | none | Scan every page each journey shows for accessibility violations. See [Accessibility](#accessibility). |
 | `updateSnapshots` | string | none | With `journeysDir`, write the screenshot and ARIA baselines the run produced back into it: `missing`, `changed` or `all`. `proxymock replay --browser-update-snapshots` sets it. Journeys stored with a snapshot are never changed this way. |

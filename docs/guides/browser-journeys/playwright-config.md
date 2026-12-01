@@ -96,6 +96,7 @@ Run settings override the config for one run. They are flags on both `proxymock 
 | `--browser-fail-on-flaky` | `failOnFlaky` | Count a journey that passed only on a retry as failed. |
 | `--browser-video <mode>` | `video` | Record video: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `--browser-shard <i>/<n>` | `shardIndex`, `shardTotal` | Run share `i` of `n` of the journeys. |
+| `--browser-shards <n>` | `shards` | Run the journeys in `n` generator pods at once, merged into one report. `proxymock cloud replay` only. |
 | `--browser-viewport 1280x720` | `emulation.viewportWidth`, `emulation.viewportHeight` | Set the viewport. |
 | `--browser-locale de-DE` | `emulation.locale` | Set the browser's locale. |
 | `--browser-timezone Europe/Berlin` | `emulation.timezoneId` | Set the browser's time zone. |
@@ -174,7 +175,7 @@ Videos are kept with the report beside the screenshots and traces, and play on t
 
 ## Split journeys across CI jobs
 
-`--browser-shard <i>/<n>` runs one share of the journeys, the way Playwright's `--shard` does. Each job runs its share as its own replay, with its own result and report. One cluster replay does not fan out across pods by itself: start one replay per share.
+`--browser-shard <i>/<n>` runs one share of the journeys, the way Playwright's `--shard` does. Each job runs its share as its own replay, with its own result and report. To split one replay across pods with one report instead, see [Split one replay across generator pods](#split-one-replay-across-generator-pods).
 
 Four GitHub Actions jobs, each running a quarter of the journeys in the cluster:
 
@@ -196,6 +197,21 @@ jobs:
 ```
 
 Each job exits nonzero when its share misses its goals. The flag works the same way on `proxymock replay --browser` in a job that runs the frontend itself.
+
+## Split one replay across generator pods
+
+`--browser-shards <n>` on `proxymock cloud replay` runs one replay's journeys in `n` generator pods at once, each running one Playwright shard:
+
+```bash
+proxymock cloud replay --in proxymock/recorded --browser ./journeys \
+  --target http://shop-frontend.web:80 --browser-shards 4 --wait
+```
+
+- **One job, one pod per shard.** The operator starts the generator as an indexed Kubernetes Job with four pods, spread across nodes where it can. Each pod has its own browser and, when mocks are on, its own responder beside it.
+- **One report.** Each pod keeps its share's results with the report. The last pod to finish merges them, so the report's **Journeys** tab, its goals and the journey history read one run. Pass rates, Web Vitals percentiles and accessibility counts are computed over every shard's journeys, not averaged.
+- **The replay finishes when every shard has.** If one pod fails to run, the replay fails.
+
+The test config field is `shards`. Sharding needs a replay whose report Speedscale cloud keeps, such as one from the dashboard or `proxymock cloud replay`. A cloud-free cluster replay runs in one pod, and a generator that is not part of a sharded job, such as `proxymock replay` on your machine, runs every journey.
 
 ## Screenshots and ARIA snapshots
 

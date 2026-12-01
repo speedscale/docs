@@ -31,7 +31,7 @@ proxymock cluster replay start --in <recording> --browser ./journeys \
 - **The frontend's API calls are mocked.** The responder beside the browser answers calls to the hosts the recording knows from the recording, and reaches every other host directly. Add `--no-mocks` to send every call to the real APIs instead; see [Mocks and real APIs](./mocks-and-real-apis.md).
 - **Only the generator runs.** The replay defaults to `generator-only` mode, because the responder it needs runs inside the generator pod.
 - **The test config is the built-in one with journeys turned on.** Pass `--test-config` to use your own; its other [browser settings](../../reference/configuration/browser.md) and goals apply.
-- **The journeys' Playwright config comes along.** A `playwright.config.*` at the root of the journeys folder is packed with them and honored in the cluster. The [run settings](./playwright-config.md#run-settings) flags, such as `--browser-engines firefox,webkit`, `--browser-retries 2` or `--browser-shard 1/4`, override it for the run.
+- **The journeys' Playwright config comes along.** A `playwright.config.*` at the root of the journeys folder is packed with them and honored in the cluster. The [run settings](./playwright-config.md#run-settings) flags, such as `--browser-engines firefox,webkit`, `--browser-retries 2` or `--browser-shard 1/4`, override it for the run. `proxymock cloud replay --browser-shards 4` splits one replay across four generator pods with one report.
 
 With `--wait`, the command follows the replay to the end. A cloud-free run then prints its result, exits nonzero if it missed its goals, and downloads the files Playwright kept, such as each failed journey's screenshot, trace and error context:
 

@@ -290,6 +290,7 @@ Run:
 | `browser_recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
 | `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
 | `browser_shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
+| `browser_shards` | number | no | With browser: run the journeys in this many generator pods at once, each one Playwright shard, merged into one report. Default one pod. |
 | `browser_timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
 | `browser_video` | string | no | With browser: Playwright's video mode. Omit to keep the journeys' config (else off). |
 | `browser_viewport` | string | no | With browser: browser viewport as WIDTHxHEIGHT, for example 1280x720. |
