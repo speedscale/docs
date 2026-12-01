@@ -223,7 +223,26 @@ Playwright names a screenshot baseline after the project and the platform, such 
 1. Run the journeys in the cluster. The comparison fails because the cluster's baseline is missing, and the report keeps the image the run took.
 2. On the report's **Journeys** tab, expand the journey and select **Accept as baseline** on the image the run took.
 
-The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys. Journeys run from a folder on your machine take new baselines with `--browser-update-snapshots` instead.
+The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys.
+
+### Review changed screenshots
+
+When a comparison fails on your machine or in CI, `proxymock replay` keeps the expected, actual and diff images in the replay output under `browser-artifacts/`, and lists each changed screenshot in `screenshot-review.json` and in the summary's **Screenshots to review** table. The pull request comment shows the same table; in GitLab CI its images link to the job's artifact files. Each changed screenshot stays a failure until someone decides:
+
+- **Accept** makes the image the journey took the new baseline in the journeys folder, so the journey passes when it runs again.
+- **Reject** records that the image shows a change to fix. The baseline stays, and the journey keeps failing until the page is fixed.
+
+Decide from the command line:
+
+```bash
+proxymock journeys screenshots proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01
+proxymock journeys screenshots reject proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --reason "the banner lost its padding"
+```
+
+Without `--baseline`, `accept` and `reject` take every screenshot no one has decided on. In proxymock web, the run's **Journeys** view shows the three images side by side with **Accept as baseline** and **Reject**.
+
+To review a new baseline like code, `accept --pr` proposes it instead of writing it: it commits the images to the branch `proxymock/screenshots/<base>` through the GitHub or GitLab API and opens a pull request or merge request into the base branch, where the changed files show the old and new image. Merging it accepts them; closing it rejects them. The repository, base branch and token are found as for [`journeys heal --pr`](./explore-and-heal.md#propose-the-fix-as-a-pull-request). In CI, the GitHub Action's `screenshots-pr` input and the GitLab component's `screenshots-mr` input do this after a failed replay.
 
 ## Accessibility scans
 

@@ -1350,6 +1350,37 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 - `--url string` - Frontend the journeys run against, such as `http://localhost:5173`
 - `--write` - Apply each accepted heal to its journey file
 
+### `journeys screenshots`
+
+List the image comparisons (`toHaveScreenshot`, `toMatchSnapshot`) that failed in a `proxymock replay --browser` run, with the expected, actual and diff images the replay kept under `browser-artifacts/` in its output. Each stays a failure until it is reviewed: `accept` makes the image the journey took the new baseline, and `reject` records that it shows a change to fix. The decisions are kept in `screenshot-review.json` in the replay output.
+
+**Usage**
+
+```bash
+proxymock journeys screenshots <replay-dir> [flags]
+proxymock journeys screenshots accept <replay-dir> [flags]
+proxymock journeys screenshots reject <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys screenshots proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --pr
+proxymock journeys screenshots reject proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --reason "the banner lost its padding"
+```
+
+**Flags**
+
+- `--json` - Write the review as JSON (list only)
+- `--baseline strings` - Accept or reject only this screenshot, by its baseline path relative to the journeys (repeatable)
+- `--browser string` - Journeys directory to write the baselines into (accept; default the one the replay ran)
+- `--pr` - Propose the new baselines as a GitHub pull request or GitLab merge request instead of writing them (accept)
+- `--pr-base string` - Branch the `--pr` baselines merge into (default the CI job's pull request branch, else the current branch)
+- `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
+- `--reason string` - What is wrong in the new image, shown in the review (reject)
+
 ### `ci`
 
 Run replays in a CI pipeline and report them on the pull request. See [CI/CD](../proxymock/guides/cicd.md).
@@ -1395,6 +1426,7 @@ proxymock ci init gitlab --dry-run
 - `--dry-run` - Print the files instead of writing them
 - `--force` - Replace an existing pipeline file
 - `--heal` - With `--browser`, open a pull or merge request with `proxymock journeys heal --pr` when a journey fails because its element moved
+- `--screenshots-pr` - With `--browser`, open a pull or merge request with the new images when journeys fail on a screenshot comparison
 - `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)
 - `--no-mock` - Do not start `proxymock mock`; the application calls its real dependencies
 

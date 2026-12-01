@@ -76,6 +76,7 @@ The command prints what is left to do by hand: adding your API key as the secret
 | `--no-mock` | Leave out the mock server, so the application calls its real dependencies. |
 | `--browser <dir>` | Run the Playwright journeys in this directory against the application, your frontend, instead of the recorded requests. See [Browser journeys](#browser-journeys). |
 | `--heal` | With `--browser`, open a pull request or merge request with healed locators when a journey fails because its element moved. See [Heal journeys as a pull request](#heal-journeys-as-a-pull-request). |
+| `--screenshots-pr` | With `--browser`, open a pull request or merge request with the new images when journeys fail on a screenshot comparison. See [Review changed screenshots in the pull request](#review-changed-screenshots-in-the-pull-request). |
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
@@ -508,6 +509,7 @@ The job installs the journeys' npm dependencies and the Playwright browsers the 
 | `browser-shard` | One share of the journeys as `INDEX/TOTAL`, to split them across jobs. |
 | `browser-args` | More `proxymock replay` flags, such as `--browser-viewport 1280x720`. |
 | `heal` | Open a pull request or merge request with healed locators when a journey fails because its element moved. |
+| `screenshots-pr` (GitHub), `screenshots-mr` (GitLab) | Open a pull request or merge request with the new images when journeys fail on a screenshot comparison. |
 
 `proxymock ci init github --browser e2e/journeys` writes a pipeline with `browser` set. The [run settings](../../guides/browser-journeys/playwright-config.md#run-settings) page explains each setting.
 
@@ -518,6 +520,10 @@ When a redesign moves a button or link, journeys fail on a locator that no longe
 Heal compares a failure with the newest passing run, which the job keeps in the Actions cache or the GitLab job cache. A new branch heals against the default branch's passing runs, so run the pipeline on the default branch too. The token that opens the request needs write access: on GitHub, `contents: write` and `pull-requests: write`; on GitLab, `PROXYMOCK_GITLAB_TOKEN` with the Developer role as well as the api scope. Pull requests opened with a workflow's `GITHUB_TOKEN` do not start workflows; push to the branch to run checks on it.
 
 `proxymock ci init github --browser e2e/journeys --heal` writes the GitHub workflow with `heal` on, the permissions, and a run on the default branch.
+
+### Review changed screenshots in the pull request
+
+Journeys that call `toHaveScreenshot` fail when the page no longer matches the baseline image. The pull request comment lists each changed screenshot, and the job's artifacts keep the expected, actual and diff images. With `screenshots-pr: true` on the GitHub Action, or `screenshots-mr: true` on the GitLab component, the job also opens a pull request or merge request with the images the journeys took as the new baselines. Merge it to accept them; close it to reject them, and the journeys keep failing until the page is fixed. The token needs the same write access as heal. `proxymock ci init --browser e2e/journeys --screenshots-pr` sets the input. See [Review changed screenshots](../../guides/browser-journeys/playwright-config.md#review-changed-screenshots).
 
 ## Gate on application results
 
