@@ -542,7 +542,11 @@ permissions:
 
 jobs:
   journeys:
-    if: github.event.deployment_status.state == 'success'
+    # previews only, once they are up: never production
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.production_environment != true &&
+      !startsWith(github.event.deployment.environment, 'production')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -554,7 +558,7 @@ jobs:
           check: true
 ```
 
-The `if` waits until the deployment is ready. With no `test-against` and no `app-command`, the action tests the deployment's URL. A deployment event names a commit, not a pull request, so the comment goes on the open pull request that has that commit. `check: true` also reports a check named proxymock on that commit, with the summary on its page; see [Check](#check). `mock: false` lets the preview's own backend answer; leave it on to answer the frontend's API calls from the recording.
+The `if` waits until the deployment is ready and skips production deployments: with mocks off, a replay sends the recorded requests, writes included, to whatever it tests. Adjust it if your host names production differently. The action also refuses a deployment marked production unless `test-against` names it. With no `test-against` and no `app-command`, the action tests the deployment's URL. A deployment event names a commit, not a pull request, so the comment goes on the open pull request that has that commit. `check: true` also reports a check named proxymock on that commit, with the summary on its page; see [Check](#check). `mock: false` lets the preview's own backend answer; leave it on to answer the frontend's API calls from the recording.
 
 A preview behind deployment protection, such as Vercel's, needs its bypass header on every request. Set it in the journeys' `playwright.config` from a secret in the job's environment:
 
