@@ -20,4 +20,26 @@ Choose the workflow by what you want to verify. You can start on your machine wi
 - [Test WebSockets with proxymock](./websocket/proxymock.md). Replay a captured session against a service and serve the same exchange as a dependency mock.
 - [Test WebSockets in Speedscale Cloud](./websocket/cloud.md). Capture a snapshot, run replays, and inspect the handshake and messages.
 
+## What browser journeys can do
+
+| Task | What you get | Read more |
+| --- | --- | --- |
+| Write journeys | Record a journey with `proxymock record --browser`, explore a recorded user session into a spec, or describe a journey in plain language with `proxymock journeys create`. | [Write journeys](./browser-journeys/write-journeys.md), [Explore and heal journeys](./browser-journeys/explore-and-heal.md) |
+| Sign in | Storage state, fresh tokens per run, several roles and users, authenticator codes, passkeys, and single sign-on. | [Start signed in](./browser-journeys/write-journeys.md#start-signed-in) |
+| Isolate the frontend | Answer the frontend's API calls from the recording, including calls to its own origin, or send them to the real APIs and name the calls that changed. | [Mocks and real APIs](./browser-journeys/mocks-and-real-apis.md) |
+| Run anywhere | Your machine, a cluster from your kubeconfig, a registered cluster through Speedscale Cloud, the dashboard, CI, preview deployments, and coding agents over MCP. | [Where journeys run](./browser-journeys/index.md#where-journeys-run) |
+| Cover more browsers | Your own `playwright.config`, Chromium, Firefox and WebKit, devices, retries, video, and sharding across CI jobs. | [Playwright config and run settings](./browser-journeys/playwright-config.md) |
+| Check more than clicks | Web vitals goals, screenshot and ARIA snapshot baselines, and axe accessibility scans. | [Screenshots and ARIA snapshots](./browser-journeys/playwright-config.md#screenshots-and-aria-snapshots), [Accessibility scans](./browser-journeys/playwright-config.md#accessibility-scans) |
+| Find the cause | Each step tied to the API calls it made, the likely cause of a failure, screenshots, videos, and traces in Playwright's trace viewer. | [Read the results](./browser-journeys/read-results.md) |
+| Keep journeys healthy | Pass history, flaky detection and quarantine, locator heal with a pull request, model-assisted recovery during a run, and screenshot review in a pull request. | [Run journeys on your machine](./browser-journeys/run-locally.md#compare-runs), [Explore and heal journeys](./browser-journeys/explore-and-heal.md) |
+
+## What WebSocket testing can do
+
+| Task | What you get | Read more |
+| --- | --- | --- |
+| Capture | The upgrade and every text, binary, and control message in both directions, linked to its connection. | [How Speedscale captures WebSocket traffic](./websocket.md#how-speedscale-captures-websocket-traffic) |
+| Regression test | A fresh handshake per virtual user, recorded client messages sent in order, and each live server message compared with the recording. | [Replaying WebSocket sessions](./websocket.md#replaying-websocket-sessions) |
+| Load test | Many virtual users, each with its own connections, through proxymock or a Speedscale Cloud load config. | [Load testing](./websocket.md#load-testing) |
+| Mock a dependency | The responder accepts the client's upgrade, checks its messages, and sends the recorded server messages, including pushes. | [Mocking WebSocket endpoints](./websocket.md#mocking-websocket-endpoints) |
+
 Playwright journeys check what the browser renders and how it behaves. WebSocket traffic replays check the upgrade and message exchange against a service. Start with the corresponding workflow, then add the other when you need both kinds of evidence.

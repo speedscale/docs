@@ -5,7 +5,7 @@ description: Capture a complete WebSocket session, replay it in a registered Kub
 
 # Test WebSockets in Speedscale Cloud
 
-Capture a short WebSocket exchange from a Kubernetes workload and save it as a snapshot. Use that snapshot to check a new version of the service or to replay many concurrent connections. The demo sends a welcome message, echoes a client message, and ends with a clean close.
+Capture a short WebSocket exchange from a Kubernetes workload and save it as a snapshot. Use that snapshot to check a new version of the service or to replay many concurrent connections. The demo sends a welcome message, echoes a client message as JSON, and ends with a clean close.
 
 Use a Kubernetes cluster registered with Speedscale Cloud, with [traffic capture](../capture/kubernetes.md) configured for your test namespace. You can also [push the inbound recording from the proxymock guide](#bring-a-local-recording).
 
@@ -60,26 +60,27 @@ proxymock cloud push snapshot --in ./socket-inbound --name websocket-stock-demo
 
 ## Run a regression replay
 
-1. Open the snapshot in the dashboard and choose **Replay**. Select a regression test, choose the registered cluster and namespace, and route the recorded inbound traffic to the demo service at `http://browser-ws-demo.<namespace>:8080`. If the snapshot came from a local recording, explicitly set this target in the launcher.
-2. Start the replay and open its report. In **Accuracy**, inspect the handshake and server messages. Use the details to compare the recorded response with the live one.
-3. Change the demo's reply, leaving the original snapshot in place:
+1. Open the snapshot in the dashboard and select **Replay**. On the replay page, pick the registered cluster and the demo's namespace in step 1, and a regression test under **API Contract and Correctness** in step 2.
+2. In step 3, check that the inbound traffic goes to the demo service at `http://browser-ws-demo.<namespace>:8080`. If the snapshot came from a local recording, use the pencil to set this target.
+3. Select **Start Replay** and open the report. In **Accuracy**, inspect the handshake and server messages. Use the details to compare the recorded response with the live one.
+4. Change the demo's reply, leaving the original snapshot in place:
 
    ```bash
    kubectl -n "$DEMO_NAMESPACE" set env deployment/browser-ws-demo REGRESSION=1
    kubectl -n "$DEMO_NAMESPACE" rollout status deployment/browser-ws-demo
    ```
 
-4. Run the same replay. The handshake can still succeed and the welcome can still match. The recorded echo is `check`; the changed service replies `changed`. Inspect that response difference in the report.
+5. Run the same replay. The handshake still succeeds and the welcome still matches. The recorded echo's `text` is `check`; the changed service replies `changed`. Inspect that response difference in the report.
 
-See [replay routing](../replay/multi-service-replay.md#replay) and [readiness and report details](../reports/README.md) for the launcher and report views.
+See [the replay page](../replay/README.md#run-your-first-dashboard-replay) and [readiness and report details](../reports/README.md) for each step and the report views.
 
 ## Run under load
 
-Restore the original reply with `kubectl -n "$DEMO_NAMESPACE" set env deployment/browser-ws-demo REGRESSION-` and wait for the rollout. Create or choose a [load test config](../replay/load-test.md) with a short, low-concurrency stage against the same test service. Each virtual user maintains its own connections. Start the replay with the original snapshot and compare upgrade latency, message failures, and timeouts with the single-user regression run. One virtual user can open multiple recorded sessions, so interpret connection counts in the context of what the snapshot contains.
+Restore the original reply with `kubectl -n "$DEMO_NAMESPACE" set env deployment/browser-ws-demo REGRESSION-` and wait for the rollout. On the replay page, pick a test under **Performance and Stress** in step 2, or a [load test config](../replay/load-test.md) with a short, low-concurrency stage, against the same test service. Use virtual-user stages, so each virtual user opens its own connection and replays whole sessions, handshake first. A message replayed without its handshake fails with no open WebSocket session. Start the replay with the original snapshot and compare upgrade latency, message failures, and timeouts with the single-user regression run. Each message counts as a request and there is no separate connection count, so read request rates against the number of messages in a recorded session.
 
 ## Mock a downstream WebSocket
 
-When the workload under test is the WebSocket client, capture that workload's complete **outbound** exchange. Include it in the replay snapshot, then keep the dependency selected in the launcher's **Mocks** settings. The responder accepts the client's upgrade, sends the recorded server messages, and checks the client's messages in session order. See [replay with mocks](../replay/via-speedctl.md#controlling-outbound-mocks) for workload-level mock selection.
+When the workload under test is the WebSocket client, capture that workload's complete **outbound** exchange. Include it in the replay snapshot, then keep the dependency attached in step 4 of the replay page, **Attach mock services**. The responder accepts the client's upgrade, sends the recorded server messages, and checks the client's messages in session order. See [replay with mocks](../replay/via-speedctl.md#controlling-outbound-mocks) for workload-level mock selection.
 
 > **Coding agent prompt**
 >

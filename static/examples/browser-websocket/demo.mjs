@@ -3,13 +3,14 @@ import { WebSocketServer } from 'ws';
 
 const port = Number(process.env.PORT || 8080);
 const regression = process.env.REGRESSION === '1';
+const label = process.env.RENAME === '1' ? 'Check availability' : 'Check stock';
 
 const page = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Stock demo</title></head>
 <body>
   <h1>Stock demo</h1>
-  <button type="button">Check stock</button>
+  <button type="button">${label}</button>
   <p role="status"></p>
   <script>
     document.querySelector('button').addEventListener('click', async () => {
@@ -38,9 +39,9 @@ const server = createServer((request, response) => {
 
 const sockets = new WebSocketServer({ server, path: '/ws' });
 sockets.on('connection', (socket) => {
-  socket.send('welcome');
-  socket.on('message', (message, isBinary) => {
-    socket.send(regression ? 'changed' : message, { binary: isBinary });
+  socket.send(JSON.stringify({ type: 'welcome' }));
+  socket.on('message', (message) => {
+    socket.send(JSON.stringify({ type: 'echo', text: regression ? 'changed' : message.toString() }));
   });
 });
 

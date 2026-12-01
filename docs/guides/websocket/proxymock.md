@@ -5,7 +5,7 @@ description: Record an inbound WebSocket session, replay it against a service, a
 
 # Test WebSockets with proxymock
 
-Use one short session to test both sides of a WebSocket connection. The demo server sends `welcome`, the client sends `check`, the server echoes `check`, and the client closes with code `1000`.
+Use one short session to test both sides of a WebSocket connection. The demo server sends `{"type":"welcome"}`, the client sends `check`, the server replies `{"type":"echo","text":"check"}`, and the client closes with code `1000`.
 
 ## Start the demo
 
@@ -35,7 +35,7 @@ Run the sample client through the inbound proxy:
 node socket-client.mjs ws://localhost:4143/ws
 ```
 
-Wait for the client to report `welcome`, `check`, and close code `1000`, then stop the recorder. Open `proxymock web --in ./socket-inbound` and find the upgrade and its client and server messages. Keep the whole connection together when preparing the replay.
+Wait for the client to print `Received welcome and echo, closed with 1000`, then stop the recorder. Open `proxymock web --in ./socket-inbound` and find the upgrade and its client and server messages. Keep the whole connection together when preparing the replay.
 
 ## Replay against the service
 
@@ -43,19 +43,40 @@ Replay the inbound recording against the server on its application port:
 
 ```bash
 proxymock replay --in ./socket-inbound --test-against http://localhost:8080 \
-  --test-config regression --out ./socket-baseline
+  --test-config regression --out ./socket-baseline \
+  --fail-if 'requests.response-match-pct < 100'
 ```
 
-Restart the server with `REGRESSION=1 node demo.mjs` and repeat the replay with `--out ./socket-regression`. The upgrade still succeeds and the server still sends `welcome`. The next expected server message changes from `check` to `changed`. Compare the recorded and live message bodies in the replay results.
+The regression test config checks status codes, headers, and schemas. `--fail-if` also fails the run when a message body differs from the recording. The baseline passes.
+
+Restart the server with `REGRESSION=1 node demo.mjs` and repeat the replay with `--out ./socket-regression`. The upgrade still succeeds and the server still sends the welcome, but the echo's `text` changes from `check` to `changed`. The run exits with code 1:
+
+```text
+requests.response-match-pct: 83.33
+ ✘ failed eval "requests.response-match-pct < 100.00" - observed requests.response-match-pct was 83.33
+```
+
+`socket-regression/replay-verdict.json` names the message and the field:
+
+```bash
+jq '.pairs[] | select(.bodyMatch == "fail") | .bodyChanges' socket-regression/replay-verdict.json
+```
+
+```json
+[{ "severity": "regression", "kind": "value_changed", "endpoint": "SERVER /ws",
+   "location": "http.res.bodyBase64.text", "baseline": "check", "candidate": "changed" }]
+```
+
+The comparison ignores fields that already differ between recorded messages on the same path, so give messages a stable shape, such as a `type` field, and keep the values you want checked in their own fields.
 
 For a short load run, restart the unchanged server and run:
 
 ```bash
 proxymock replay --in ./socket-inbound --test-against http://localhost:8080 \
-  --vus 5 --for 30s
+  --vus 5 --for 30s --out ./socket-load
 ```
 
-Each virtual user opens its own connections to replay the session. Use `https://` as the replay target when the service uses `wss://`.
+Each virtual user opens its own connection and replays the whole session, handshake first, as many times as the run allows. Each message counts as a request in the latency and throughput table. Use `https://` as the replay target when the service uses `wss://`.
 
 > **Coding agent prompt**
 >
@@ -81,7 +102,7 @@ Stop the recorder and the demo server. Start the mock with the same mapping so t
 proxymock mock --in ./socket-outbound --map 8081=http://localhost:8080 --no-passthrough
 ```
 
-Run the same client command on port `8081`. It should receive the recorded welcome and reply, then close normally. The live server is stopped, so the successful exchange verifies that the mock served it. If the handshake fails, confirm that the recording is outbound and contains the upgrade and messages for `/ws`.
+Run the same client command on port `8081`. It should print `Received welcome and echo, closed with 1000`. The live server is stopped, so the successful exchange verifies that the mock served it. If the handshake fails, confirm that the recording is outbound and contains the upgrade and messages for `/ws`.
 
 > **Coding agent prompt**
 >
