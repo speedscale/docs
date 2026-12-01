@@ -155,6 +155,7 @@ const sidebars = {
             "guides/capture/bodies",
             "guides/cluster-map",
             "guides/compare-rrpairs",
+            "guides/compare-for-drift",
             "proxymock/getting-started/quickstart/live-tail/index",
             "proxymock/guides/observability",
             "proxymock/guides/trace-without-traces"
