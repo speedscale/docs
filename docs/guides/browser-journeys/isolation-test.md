@@ -56,7 +56,7 @@ A replay passes only when every call the frontend makes is one the recording has
 - **Randomness.** `Math.random()`, `crypto.randomUUID()` and `crypto.getRandomValues()` return the same sequence on every page load, so request IDs the app makes match.
 - **The frontend's address.** Calls the page makes to its own origin, such as `/api` behind a dev server, are recorded under the frontend's host. A replay against the frontend at another address, such as a cluster service, sends them as if to the recorded one.
 
-A dev server's hot reload socket (Vite, webpack dev server, Next.js, Angular CLI) belongs to the frontend, so an isolated run lets it through.
+A dev server's hot reload socket belongs to the frontend, so an isolated run lets it through: Vite's, Next.js's, the Angular CLI's and sockjs-node's are recognized. Name any other in `generator.browser.isolation.frontendSockets`, such as webpack-dev-server's default `/ws`, which is not assumed because apps use that path for their own sockets too.
 
 The journeys' own code runs in Node and is not pinned. Keep their test data fixed: a spec that types a random name sends a request the recording never saw.
 
