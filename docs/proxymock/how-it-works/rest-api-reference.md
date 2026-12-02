@@ -155,6 +155,7 @@ Replays recorded traffic against the application under test and scores the resul
 | `loadTest` | boolean |  | Load-test mode: skip response comparison to drive more load. |
 | `baseline` | string |  | Output directory of an earlier replay to compare with. |
 | `failOnNewMismatch` | boolean |  | Fail when a response differs that matched in the baseline. |
+| `minDependencyAnswered` | number |  | Percent of its calls each dependency must have answered, by a mock hit or a passthrough; below it the verdict is not-covered. |
 | `verifyFix` | boolean |  | Fail unless the responses that differed now match. |
 | `expect` | string |  | With verifyFix: a pattern the fixed requests must match. |
 | `ignoreBodyChanges` | boolean |  | Compare status codes only, not bodies. |
@@ -353,7 +354,7 @@ The results of the operations above and the types they use. New fields can appea
 
 | Field | Type | Description |
 |---|---|---|
-| `exitCode` | integer | Exit code of proxymock replay. 0 passed; 1 means a test config goal was missed, a fail-if condition triggered, or the replay failed. |
+| `exitCode` | integer | Exit code of proxymock replay. 0 passed; 1 means a test config goal was missed, a fail-if condition triggered, or the replay failed; 2 a verify-fix bug still reproduces; 3 a new mismatch or collateral failure; 4 a dependency the app called was not answered (verdict not-covered). |
 | `logs` | [ProcessLogs](#processlogs) |  |
 | `outDirectory` (optional) | string | Directory the observed traffic and replay-verdict.json were written to. |
 | `passed` | boolean | True when exitCode is 0. Fail the CI job when this is false. |
@@ -501,6 +502,7 @@ The results of the operations above and the types they use. New fields can appea
 | Field | Type | Description |
 |---|---|---|
 | `analysis` (optional) | [ScoreMatchRateAnalysis](#scorematchrateanalysis) |  |
+| `handshake` (optional) | integer |  |
 | `matched` | integer |  |
 | `mockRun` (optional) | string |  |
 | `mockRunSelection` (optional) | string |  |
@@ -509,6 +511,7 @@ The results of the operations above and the types they use. New fields can appea
 | `passthrough` | integer |  |
 | `passthroughRate` | number |  |
 | `rate` | number |  |
+| `throughFix` (optional) | integer |  |
 | `topMissingHosts` | array of [ScoreHostCount](#scorehostcount) |  |
 | `topMissingSignatures` | array of [ScoreMissingSignature](#scoremissingsignature) |  |
 | `total` | integer |  |

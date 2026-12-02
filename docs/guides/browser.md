@@ -110,6 +110,8 @@ This mode is useful for checking whether a flow is fully covered by the recordin
 
 ## About proxymock Replay
 
+To record the browser's actions as well as its API calls, start with the [Browser Journeys tutorial](./browser-journeys/local-to-cloud.md). To replay WebSocket messages at the protocol level, see [WebSocket Testing](./websocket.md).
+
 `proxymock replay` sends recorded inbound requests back to an application. A browser-only recording is outbound browser traffic, so the browser workflow above usually uses `proxymock mock` rather than `proxymock replay`.
 
 If you want generated tests for your own application, record the app itself instead:

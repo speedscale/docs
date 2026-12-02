@@ -28,7 +28,7 @@ The replay always sets these, whatever the config says:
 
 When the config does not set them, the replay uses `fullyParallel: true`, `retries: 0`, `workers: 1`, `trace: 'retain-on-failure'` and `screenshot: 'only-on-failure'`. Without a config, every journey runs once in Chromium.
 
-Setup projects run first, and their requests go through the proxy like any journey's, so a login in a setup project is answered from the recording when mocks are on. `globalSetup` and `globalTeardown` run in Node outside the proxy, so they reach the real backends. Use a setup project, or a [storage state](./write-journeys.md#start-signed-in), when the login should stay off the real APIs.
+Setup projects run first, and their requests go through the proxy like any journey's, so a login in a setup project is answered from the recording when mocks are on. `globalSetup` and `globalTeardown` run in Node outside the proxy, so they reach the real backends. Use a setup project, a [storage state](./write-journeys.md#start-signed-in), or [roles](./write-journeys.md#sign-in-as-several-users) for several users, when the login should stay off the real APIs.
 
 ### An example config
 
@@ -73,15 +73,15 @@ import { test as setup, expect } from '@playwright/test';
 
 setup('sign in as the test shopper', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('test-shopper@example.com');
-  await page.getByLabel('Password').fill('test-only-password');
+  await page.getByLabel('Email').fill(process.env.SHOP_USER!);
+  await page.getByLabel('Password').fill(process.env.SHOP_PASSWORD!);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByTestId('account-menu')).toBeVisible();
   await page.context().storageState({ path: path.join(os.tmpdir(), 'shopper.json') });
 });
 ```
 
-The setup project signs in once and saves the session in the temp folder, outside the journeys folder, so it is never packed with the journeys. A session saved under a `.auth` folder, as Playwright's own examples do (`playwright/.auth/user.json`), is also left out when the journeys are packed for a cluster or cloud run. Each journey then runs twice, once in Chromium and once in Firefox, starting signed in. There is no `baseURL` and no `webServer`, because the replay sets the first and drops the second. Use a test account made for the purpose: a journey runs in a cluster and its trace shows what it typed.
+The setup project signs in once and saves the session in the temp folder, outside the journeys folder, so it is never packed with the journeys. A session saved under a `.auth` folder, as Playwright's own examples do (`playwright/.auth/user.json`), is also left out when the journeys are packed for a cluster or cloud run. Each journey then runs twice, once in Chromium and once in Firefox, starting signed in. There is no `baseURL` and no `webServer`, because the replay sets the first and drops the second. Use a test account made for the purpose: a journey runs in a cluster and its trace shows what it typed. The email and password come from variables the test config sets from secrets; see [Sign in through the login page](./write-journeys.md#sign-in-through-the-login-page), which also covers authenticator codes, single sign-on and passkeys.
 
 ## Run settings
 
@@ -98,12 +98,18 @@ In the dashboard, the Replay form shows the browsers, devices, retries, flaky ha
 | `--browser-fail-on-flaky` | `failOnFlaky` | Count a journey that passed only on a retry as failed. |
 | `--browser-video <mode>` | `video` | Record video: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `--browser-shard <i>/<n>` | `shardIndex`, `shardTotal` | Run share `i` of `n` of the journeys. |
+| `--browser-shards <n>` | `shards` | Run the journeys in `n` generator pods at once, merged into one report. `proxymock cloud replay` only. |
 | `--browser-viewport 1280x720` | `emulation.viewportWidth`, `emulation.viewportHeight` | Set the viewport. |
 | `--browser-locale de-DE` | `emulation.locale` | Set the browser's locale. |
 | `--browser-timezone Europe/Berlin` | `emulation.timezoneId` | Set the browser's time zone. |
 | `--browser-color-scheme dark` | `emulation.colorScheme` | `light`, `dark` or `no-preference`. |
 | `--browser-permissions geolocation` | `emulation.permissions` | Grant these browser permissions up front. |
 | `--browser-geolocation 52.52,13.40` | `emulation.geolocation.latitude`, `emulation.geolocation.longitude` | Set the browser's location. |
+| `--browser-a11y` | `accessibility.scan` | Scan every page for accessibility violations. See [Accessibility scans](#accessibility-scans). |
+| `--browser-a11y-tags wcag2aa,best-practice` | `accessibility.tags` | axe rule tags to scan for. |
+| `--browser-a11y-disable-rules color-contrast` | `accessibility.disableRules` | axe rules to leave out. |
+| `--browser-a11y-fail-on serious` | `accessibility.failImpact` | Fail a journey with a violation of at least this impact. |
+| `--browser-recover` | `recover.enabled` | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recover during the run](./explore-and-heal.md#recover-during-the-run). |
 | `--browser-workers <n>` | `workers` | Run this many journeys at once. Defaults to the config's `workers`, else `1`. `proxymock replay` only; in a cluster set the field. |
 | `--browser-update-snapshots <mode>` | none | `proxymock replay` only. Write the baselines the run produced into the journeys folder: `missing`, `changed` or `all`. See [Screenshots and ARIA snapshots](#screenshots-and-aria-snapshots). |
 
@@ -132,7 +138,7 @@ proxymock replay --in <recording> --browser ./journeys \
   --browser-engines chromium,webkit --browser-devices "iPhone 15"
 ```
 
-With `--browser-engines` or `--browser-devices` set, the config's projects are replaced by one project per browser and device. With both, every device runs in every browser, named like `iPhone 15 (webkit)`. Projects that other projects depend on, such as a login setup project, still run first. The first project that is not a setup project is the template: its storage state, `testMatch` and other filters carry over to the new projects.
+With `--browser-engines` or `--browser-devices` set, the config's projects are replaced by one project per browser and device. With both, every device runs in every browser, named like `iPhone 15 (webkit)`. Projects that other projects depend on, such as a login setup project, still run first. The first project that is not a setup project is the template: its storage state, `testMatch` and other filters carry over to the new projects. A [role](./write-journeys.md#sign-in-as-several-users) names these generated projects, such as `webkit`, in its `projects`.
 
 To keep the config's projects and run only some of them, use `--browser-project` instead:
 
@@ -171,7 +177,7 @@ Videos are kept with the report beside the screenshots and traces, and play on t
 
 ## Split journeys across CI jobs
 
-`--browser-shard <i>/<n>` runs one share of the journeys, the way Playwright's `--shard` does. Each job runs its share as its own replay, with its own result and report. One cluster replay does not fan out across pods by itself: start one replay per share.
+`--browser-shard <i>/<n>` runs one share of the journeys, the way Playwright's `--shard` does. Each job runs its share as its own replay, with its own result and report. To split one replay across pods with one report instead, see [Split one replay across generator pods](#split-one-replay-across-generator-pods).
 
 Four GitHub Actions jobs, each running a quarter of the journeys in the cluster:
 
@@ -193,6 +199,21 @@ jobs:
 ```
 
 Each job exits nonzero when its share misses its goals. The flag works the same way on `proxymock replay --browser` in a job that runs the frontend itself.
+
+## Split one replay across generator pods
+
+`--browser-shards <n>` on `proxymock cloud replay` runs one replay's journeys in `n` generator pods at once, each running one Playwright shard:
+
+```bash
+proxymock cloud replay --in proxymock/recorded --browser ./journeys \
+  --target http://shop-frontend.web:80 --browser-shards 4 --wait
+```
+
+- **One job, one pod per shard.** The operator starts the generator as an indexed Kubernetes Job with four pods, spread across nodes where it can. Each pod has its own browser and, when mocks are on, its own responder beside it.
+- **One report.** Each pod keeps its share's results with the report. The last pod to finish merges them, so the report's **Journeys** tab, its goals and the journey history read one run. Pass rates, Web Vitals percentiles and accessibility counts are computed over every shard's journeys, not averaged.
+- **The replay finishes when every shard has.** If one pod fails to run, the replay fails.
+
+The test config field is `shards`. Sharding needs a replay whose report Speedscale cloud keeps, such as one from the dashboard or `proxymock cloud replay`. A cloud-free cluster replay runs in one pod, and a generator that is not part of a sharded job, such as `proxymock replay` on your machine, runs every journey.
 
 ## Screenshots and ARIA snapshots
 
@@ -221,11 +242,52 @@ Playwright names a screenshot baseline after the project and the platform, such 
 1. Run the journeys in the cluster. The comparison fails because the cluster's baseline is missing, and the report keeps the image the run took.
 2. On the report's **Journeys** tab, expand the journey and select **Accept as baseline** on the image the run took.
 
-The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys. Journeys run from a folder on your machine take new baselines with `--browser-update-snapshots` instead.
+The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys.
 
-## Accessibility scans with axe
+### Review changed screenshots
 
-`@axe-core/playwright` runs an accessibility scan inside a journey:
+When a comparison fails on your machine or in CI, `proxymock replay` keeps the expected, actual and diff images in the replay output under `browser-artifacts/`, and lists each changed screenshot in `screenshot-review.json` and in the summary's **Screenshots to review** table. The pull request comment shows the same table; in GitLab CI its images link to the job's artifact files. Each changed screenshot stays a failure until someone decides:
+
+- **Accept** makes the image the journey took the new baseline in the journeys folder, so the journey passes when it runs again.
+- **Reject** records that the image shows a change to fix. The baseline stays, and the journey keeps failing until the page is fixed.
+
+Decide from the command line:
+
+```bash
+proxymock journeys screenshots proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01
+proxymock journeys screenshots reject proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --reason "the banner lost its padding"
+```
+
+Without `--baseline`, `accept` and `reject` take every screenshot no one has decided on. In proxymock web, the run's **Journeys** view shows the three images side by side with **Accept as baseline** and **Reject**.
+
+To review a new baseline like code, `accept --pr` proposes it instead of writing it: it commits the images to the branch `proxymock/screenshots/<base>` through the GitHub or GitLab API and opens a pull request or merge request into the base branch, where the changed files show the old and new image. Merging it accepts them; closing it rejects them. The repository, base branch and token are found as for [`journeys heal --pr`](./explore-and-heal.md#propose-the-fix-as-a-pull-request). In CI, the GitHub Action's `screenshots-pr` input and the GitLab component's `screenshots-mr` input do this after a failed replay.
+
+## Accessibility scans
+
+`--browser-a11y` scans every page each journey shows with [axe-core](https://github.com/dequelabs/axe-core), when the page loads and again when the journey ends, so a single-page app's final state is covered too. You write nothing in the journeys:
+
+```bash
+proxymock replay --in <recording> --browser ./journeys --test-against http://localhost:3000 \
+  --browser-proxy http://localhost:4140 --browser-a11y --browser-a11y-fail-on serious
+```
+
+```text
+  ✗ shopper checks out (checkout.spec.ts:3) 2.104s
+      accessibility: 1 serious or worse violation(s): color-contrast (serious) on http://localhost:3000/checkout
+      accessibility (serious): color-contrast on http://localhost:3000/checkout, 3 element(s): Elements must meet minimum color contrast ratio thresholds
+
+Browser journeys: 0 passed, 1 failed, 0 skipped
+Accessibility: 4 violation(s) on 3 page(s), 0 critical, 1 serious
+```
+
+The scan checks the WCAG 2.0 and 2.1 A and AA rules unless `--browser-a11y-tags` names others, such as `best-practice`. Without `--browser-a11y-fail-on`, violations are reported and do not fail a journey; a [goal](./read-results.md#goals) such as `browserA11yCriticalCount` at most `0` can gate the replay instead. The report's **Journeys** tab lists each journey's violations; see [Read the results](./read-results.md#accessibility).
+
+The scan needs axe-core. On your machine, install it next to the journeys with `npm install -D @axe-core/playwright`; without it the replay says so and reports no accessibility metrics. In a cluster the generator image provides it.
+
+### Scans inside a journey
+
+To check one element or one state yourself, call `@axe-core/playwright` in the journey:
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -233,9 +295,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('checkout has no accessibility violations', async ({ page }) => {
   await page.goto('/checkout');
-  const results = await new AxeBuilder({ page }).analyze();
+  const results = await new AxeBuilder({ page }).include('#payment').analyze();
   expect(results.violations).toEqual([]);
 });
 ```
-
-On your machine, install it next to the journeys with `npm install -D @axe-core/playwright`. In a cluster the generator image provides it.

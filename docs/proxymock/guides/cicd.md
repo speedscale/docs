@@ -27,6 +27,8 @@ Adding anything to your CI/CD pipeline generally involves the same 3 steps:
 1. Executing the right **script** to perform a desired action (see [#2. The Script](#2-the-script))
 1. Authentication (see [#3. The API Key](#3-the-api-key))
 
+For Playwright and WebSocket examples, see [Browser and WebSocket](../../guides/browser-and-websocket.md).
+
 ## Prerequisites
 
 In order to integrate **proxymock** into your CI/CD you will need:
@@ -115,6 +117,10 @@ Store your API key as the `SPEEDSCALE_API_KEY` repository secret on GitHub or as
 | `--app-command <command>` | Say how the application starts. Without it the pipeline holds a placeholder to replace. |
 | `--app-port <port>` | Say which port the application listens on. The default is `8080`. |
 | `--no-mock` | Leave out the mock server, so the application calls its real dependencies. |
+| `--browser <dir>` | Run the Playwright journeys in this directory against the application, your frontend, instead of the recorded requests. See [Browser journeys](#browser-journeys). |
+| `--heal` | With `--browser`, open a pull request or merge request with healed locators when a journey fails because its element moved. See [Heal journeys as a pull request](#heal-journeys-as-a-pull-request). |
+| `--preview` | Test each pull request's preview deployment instead of starting the application: on GitHub when a deployment succeeds, on GitLab after the review app's deploy job. See [Run against preview deployments](#run-against-preview-deployments). |
+| `--screenshots-pr` | With `--browser`, open a pull request or merge request with the new images when journeys fail on a screenshot comparison. See [Review changed screenshots in the pull request](#review-changed-screenshots-in-the-pull-request). |
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
@@ -490,6 +496,145 @@ instructions for your deploy system are not included here.
 
 To script the steps with HTTP and JSON instead of CLI flags, run `proxymock mcp run --http` in the job and call its [REST API](./rest-api.md). Each operation answers with a structured result, and a replay answers with its exit code and score, so a step can fail the build with one `jq` check.
 
+## Browser journeys
+
+The GitHub Action and the GitLab component run [browser journeys](../../guides/browser-journeys/index.md) when `browser` names a directory of Playwright journeys. The application is then your frontend, and the journeys run against it instead of the recorded requests. With `mock` on, the browser's traffic goes through `proxymock mock`, so the frontend's API calls are answered from the recording:
+
+<Tabs>
+
+<TabItem value="github" label="GitHub">
+
+```yaml
+      - uses: speedscale/proxymock-action@v1
+        with:
+          api-key: ${{ secrets.SPEEDSCALE_API_KEY }}
+          in: proxymock/recorded-frontend
+          app-command: npm run preview -- --port 4173
+          app-port: 4173
+          browser: e2e/journeys
+          browser-engines: chromium,webkit
+          browser-retries: 1
+```
+
+</TabItem>
+
+<TabItem value="gitlab" label="GitLab">
+
+```yaml
+include:
+  - component: gitlab.com/proxymock/ci/replay@1
+    inputs:
+      image: node:22
+      in: proxymock/recorded-frontend
+      app-command: npm run preview -- --port 4173
+      app-port: 4173
+      browser: e2e/journeys
+      browser-engines: chromium,webkit
+      browser-retries: 1
+```
+
+The image needs node.
+
+</TabItem>
+
+</Tabs>
+
+The job installs the journeys' npm dependencies and the Playwright browsers the run needs before the replay; set `browser-install` to `false` when an earlier step or the image already has them. A failed journey fails the job, a journey that passed only on a retry is reported flaky, and the traces, screenshots and videos Playwright kept are kept with the job's artifacts.
+
+| Input | Does |
+| --- | --- |
+| `browser` | Directory of Playwright journeys to run against the application. |
+| `browser-install` | Install the journeys' dependencies and browsers first. On by default. |
+| `browser-engines` | Browsers to run every journey in, comma separated. |
+| `browser-devices` | Playwright devices to run every journey on, comma separated. |
+| `browser-retries` | Retries for a failed journey. |
+| `browser-fail-on-flaky` | Count a journey that passed only on a retry as failed. |
+| `browser-video` | `off`, `on`, `retain-on-failure` or `on-first-retry`. |
+| `browser-shard` | One share of the journeys as `INDEX/TOTAL`, to split them across jobs. |
+| `browser-args` | More `proxymock replay` flags, such as `--browser-viewport 1280x720`. |
+| `heal` | Open a pull request or merge request with healed locators when a journey fails because its element moved. |
+| `check` (GitHub) | Report the result as a check run named proxymock on the tested commit. |
+| `screenshots-pr` (GitHub), `screenshots-mr` (GitLab) | Open a pull request or merge request with the new images when journeys fail on a screenshot comparison. |
+
+`proxymock ci init github --browser e2e/journeys` writes a pipeline with `browser` set. The [run settings](../../guides/browser-journeys/playwright-config.md#run-settings) page explains each setting.
+
+### Heal journeys as a pull request
+
+When a redesign moves a button or link, journeys fail on a locator that no longer finds its element. With `heal: true`, the job runs [`proxymock journeys heal --pr`](../../guides/browser-journeys/explore-and-heal.md#propose-the-fix-as-a-pull-request) after a failed browser replay. Heal accepts a new locator only when the journey then passes and makes the same API calls as in the newest run where it passed, and opens a pull request or merge request with the fix into the branch that failed.
+
+Heal compares a failure with the newest passing run, which the job keeps in the Actions cache or the GitLab job cache. A new branch heals against the default branch's passing runs, so run the pipeline on the default branch too. The token that opens the request needs write access: on GitHub, `contents: write` and `pull-requests: write`; on GitLab, `PROXYMOCK_GITLAB_TOKEN` with the Developer role as well as the api scope. Pull requests opened with a workflow's `GITHUB_TOKEN` do not start workflows; push to the branch to run checks on it.
+
+`proxymock ci init github --browser e2e/journeys --heal` writes the GitHub workflow with `heal` on, the permissions, and a run on the default branch.
+
+### Review changed screenshots in the pull request
+
+Journeys that call `toHaveScreenshot` fail when the page no longer matches the baseline image. The pull request comment lists each changed screenshot, and the job's artifacts keep the expected, actual and diff images. With `screenshots-pr: true` on the GitHub Action, or `screenshots-mr: true` on the GitLab component, the job also opens a pull request or merge request with the images the journeys took as the new baselines. Merge it to accept them; close it to reject them, and the journeys keep failing until the page is fixed. The token needs the same write access as heal. `proxymock ci init --browser e2e/journeys --screenshots-pr` sets the input. See [Review changed screenshots](../../guides/browser-journeys/playwright-config.md#review-changed-screenshots).
+
+### Run against preview deployments
+
+Hosts such as Vercel and Netlify deploy every pull request to a preview URL and report it to GitHub as a deployment. Run the journeys against that deployment instead of starting the app in the job:
+
+```yaml
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  journeys:
+    # previews only, once they are up: never production
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.production_environment != true &&
+      !startsWith(github.event.deployment.environment, 'production')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: speedscale/proxymock-action@v1
+        with:
+          api-key: ${{ secrets.SPEEDSCALE_API_KEY }}
+          browser: e2e/journeys
+          mock: false
+          check: true
+```
+
+The `if` waits until the deployment is ready and skips production deployments: with mocks off, a replay sends the recorded requests, writes included, to whatever it tests. Adjust it if your host names production differently. The action also refuses a deployment marked production unless `test-against` names it. With no `test-against` and no `app-command`, the action tests the deployment's URL. A deployment event names a commit, not a pull request, so the comment goes on the open pull request that has that commit. `check: true` also reports a check named proxymock on that commit, with the summary on its page; see [Check](#check). `mock: false` lets the preview's own backend answer; leave it on to answer the frontend's API calls from the recording.
+
+A preview behind deployment protection, such as Vercel's, needs its bypass header on every request. Set it in the journeys' `playwright.config` from a secret in the job's environment:
+
+```ts
+use: { extraHTTPHeaders: { 'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? '' } },
+```
+
+On GitLab, run the component after the job that deploys the review app. That job writes the app's URL to a dotenv report, and the replay reads it through `needs`:
+
+```yaml
+deploy-review:
+  # ... deploys the review app ...
+  script:
+    - ./deploy.sh
+    - echo "PREVIEW_URL=https://$CI_COMMIT_REF_SLUG.review.example.com" >> preview.env
+  artifacts:
+    reports:
+      dotenv: preview.env
+
+include:
+  - component: gitlab.com/proxymock/ci/replay@1
+    inputs:
+      image: node:22
+      test-against: $PREVIEW_URL
+      mock: false
+      browser: e2e/journeys
+
+proxymock-replay:
+  needs: [deploy-review]
+```
+
+`proxymock ci init github --browser e2e/journeys --preview` writes the GitHub workflow, and `proxymock ci init gitlab ... --preview` the GitLab job with a `deploy-review` placeholder to rename.
+
 ## Gate on application results
 
 Use [replay verdicts](./replay-verdicts.md) to distinguish request completion from correct application behavior. Save a baseline replay, then use `--baseline <directory> --fail-on-new-mismatch` to fail on new per-request regressions. For incident recordings, `--verify-fix` checks that recorded failures are fixed without collateral regressions.
@@ -554,6 +699,18 @@ The request and the credentials come from the job's environment:
 The command exits `0` only when the comment was posted. Run it as a step that may fail without failing the job: a pull request from a fork gets a read-only token and cannot be commented on. In GitHub Actions that is `continue-on-error: true` with `if: always()`, so a failed replay is still commented on.
 
 Add `--dry-run` to print the comment without posting it. Add `--provider github` or `--provider gitlab` when the job runs somewhere that does not set `GITHUB_ACTIONS` or `GITLAB_CI`.
+
+In a run started by a GitHub `deployment_status` event, such as a preview deployment finishing, the comment goes on the open pull request that has the deployed commit.
+
+### Check
+
+`proxymock ci check` reports the result on the commit the job tested: a GitHub check run named proxymock, with the summary on its page, or a GitLab commit status that links to the job. It passes when the replay passed.
+
+```bash
+proxymock ci check proxymock/results/ci
+```
+
+A run for a pull request reports on the pull request's head commit, and a deployment run on the deployed commit, so the check shows on the pull request either way. GitHub Actions needs `GITHUB_TOKEN` and `permissions: checks: write`; GitLab CI needs `PROXYMOCK_GITLAB_TOKEN`. Add `--name` to name the check, for example per environment. The GitHub Action runs it with `check: true`.
 
 ## Post to Slack or a webhook
 

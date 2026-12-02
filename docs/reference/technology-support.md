@@ -44,7 +44,7 @@ Speedscale replays involve three distinct steps that are supported separately: *
 | Protobuf          | Protocol | Full         |                                                                                    |
 | RabbitMQ          | Protocol | Full         | AMQP 0.9.1. See [Record RabbitMQ traffic](../proxymock/message-brokers/record/rabbitmq.md), [Test a consumer](../proxymock/message-brokers/test-a-consumer.md#rabbitmq) and [RabbitMQ](../guides/message-brokers/rabbitmq.md) |
 | SOAP              | Protocol | Full         |                                                                                    |
-| WebSocket         | Protocol | Full         | Capture, replay and mock, over `ws://` and `wss://`. See [WebSocket Testing](../guides/websocket.md) |
+| WebSocket         | Protocol | Full         | Capture, replay and mock, over `ws://` and `wss://`. See [WebSocket Testing](../guides/websocket.md) for local and Cloud workflows |
 | XML               | Protocol | Full         |                                                                                    |
 | YAML              | Protocol | Full         |                                                                                    |
 

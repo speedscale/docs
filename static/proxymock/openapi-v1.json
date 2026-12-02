@@ -460,7 +460,7 @@
       "ReplayRunResult": {
         "properties": {
           "exitCode": {
-            "description": "Exit code of proxymock replay. 0 passed; 1 means a test config goal was missed, a fail-if condition triggered, or the replay failed.",
+            "description": "Exit code of proxymock replay. 0 passed; 1 means a test config goal was missed, a fail-if condition triggered, or the replay failed; 2 a verify-fix bug still reproduces; 3 a new mismatch or collateral failure; 4 a dependency the app called was not answered (verdict not-covered).",
             "type": "integer"
           },
           "logs": {
@@ -867,6 +867,9 @@
           "analysis": {
             "$ref": "#/components/schemas/ScoreMatchRateAnalysis"
           },
+          "handshake": {
+            "type": "integer"
+          },
           "matched": {
             "type": "integer"
           },
@@ -890,6 +893,9 @@
           },
           "rate": {
             "type": "number"
+          },
+          "throughFix": {
+            "type": "integer"
           },
           "topMissingHosts": {
             "items": {
@@ -1745,6 +1751,10 @@
                     "description": "Load-test mode: skip response comparison to drive more load.",
                     "type": "boolean"
                   },
+                  "minDependencyAnswered": {
+                    "description": "Percent of its calls each dependency must have answered, by a mock hit or a passthrough; below it the verdict is not-covered.",
+                    "type": "number"
+                  },
                   "mocksOut": {
                     "description": "The mock server's outDirectory while it served this replay: evaluates the outbound HTTP assertion and the Mock fidelity and Data layer readiness families. Requires testConfig.",
                     "type": "string"
@@ -1845,6 +1855,7 @@
                   "loadTest",
                   "baseline",
                   "failOnNewMismatch",
+                  "minDependencyAnswered",
                   "verifyFix",
                   "expect",
                   "ignoreBodyChanges",
