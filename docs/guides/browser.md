@@ -22,6 +22,8 @@ Use a private Firefox window or a separate Firefox profile for recording. Browse
 
 ## Prepare TLS Certificates
 
+HTTPS encrypts traffic and uses certificates to establish the server's identity. The recording proxy makes its own TLS connection to the server and presents a proxymock-issued certificate to Firefox. Firefox needs to trust the proxymock certificate authority so the browser can make the requests you want to capture. [How TLS protects HTTPS on MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security)
+
 Create the proxymock root certificate if it does not already exist:
 
 ```shell
@@ -52,7 +54,7 @@ Leave this command running. It starts the outbound proxy on `localhost:4140` and
 
 ## Route Firefox Through proxymock
 
-Configure Firefox to send HTTP and HTTPS requests through the proxymock proxy.
+Configure Firefox to send HTTP and HTTPS requests through the proxymock proxy. This changes the network route Firefox uses, so the proxy can record each outgoing request and its response. [Firefox connection settings](https://support.mozilla.org/en-US/kb/connection-settings-firefox)
 
 1. Open Firefox settings.
 1. Search for `proxy`.
@@ -64,7 +66,7 @@ Configure Firefox to send HTTP and HTTPS requests through the proxymock proxy.
 
 ### Clear Browser Cache
 
-Clear the browser cache before browsing so Firefox makes fresh requests through proxymock.
+A browser can reuse a previous response from its cache without making a new request. Clear the cache before recording so the recorder sees the calls for the flow you exercise. [HTTP caching on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
 
 1. Open Firefox settings.
 1. Search for `cache`.

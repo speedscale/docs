@@ -10,6 +10,8 @@ In a cluster, the Speedscale operator runs your journeys in a generator pod agai
 
 ## Before you start
 
+Use an address the browser pod can resolve and reach. `localhost` in a browser pod refers to that pod. A Kubernetes Service address such as `shop-frontend.web` identifies the `shop-frontend` Service in the `web` namespace. Use your frontend's ingress URL if that's the route you want the test to exercise. [DNS for Kubernetes Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+
 - The [Speedscale operator](../../getting-started/installation/install/README.md) installed in the cluster, on a release that includes browser journeys.
 - The frontend's URL as the cluster sees it, such as `http://shop-frontend.web:80`.
 - Journeys that follow [what a replay expects](./write-journeys.md#what-a-replay-expects).
@@ -47,6 +49,8 @@ A run with `--snapshot-source cloud` keeps the same files with its report instea
 [Run a replay in your cluster](../../proxymock/guides/cluster.md) covers the rest of `proxymock cluster replay`: choosing a cluster and namespace, `status`, and `stop`.
 
 ## Through Speedscale cloud
+
+The Cloud API starts the replay and stores the report. The Playwright browser runs in the registered cluster. Choose the Cloud path when teammates or a CI job need to open the same report and the frontend is reachable from that cluster. [Choose where a replay runs](../../proxymock/guides/replay-paths.md)
 
 `proxymock cloud replay --browser` runs journeys in a cluster registered with Speedscale cloud. It needs a Speedscale cloud login, not a kubeconfig:
 

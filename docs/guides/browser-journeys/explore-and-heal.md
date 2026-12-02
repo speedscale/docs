@@ -19,6 +19,8 @@ All need `node` and `@playwright/test` with Chromium, found the same way as for 
 
 ## Explore a recorded session
 
+Use this when you know the API path a user took, such as signing in and opening an order, and want a Playwright spec for the UI path. The recording shows which calls happened. The tool tries actions on the current page to find the sequence that makes those calls. Review the resulting spec and add assertions for the outcome the user should see. [Writing Playwright assertions](https://playwright.dev/docs/writing-tests)
+
 A recording holds what real users did, as API calls in order. `proxymock journeys explore` turns one user's calls back into the clicks that make them:
 
 ```bash
@@ -133,7 +135,7 @@ It reads JOURNEY_PASSWORD from the environment.
 
 Describe the journey in the words the page uses, such as the link text a user would click. A model writes what it can do on the page as it is now, so it cannot open a record by an id the page never shows.
 
-The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
+The accessibility tree represents the page in terms of elements such as buttons, headings, and text fields, along with their accessible names. It gives the model information it can use to choose an action. The tree goes to the model you configure, so choose one that may process your app's page content. A local model keeps it on your machine. [How Playwright represents the accessibility tree](https://playwright.dev/docs/aria-snapshots)
 
 ## Discover journeys without a recording
 
@@ -205,6 +207,8 @@ With `--author` the model clicks buttons and submits forms on the live backend, 
 The model flags are the same as for create. The pages' accessibility trees go to the model with passwords masked, and the recording holds the calls as made, sign-in included, like any `proxymock record` recording.
 
 ## Heal a journey whose element moved
+
+A locator is the rule Playwright uses to find the element it will click or fill. A locator using the accessible name `Sign in` can stop finding a button after a copy change to `Log in`. If a user can still complete the same task, review a locator repair. Start with the failure evidence when the action worked and the result on the page changed. [Playwright locators](https://playwright.dev/docs/locators)
 
 A journey that fails because a locator no longer finds its element, after a button was renamed or a link moved, can often be repaired without reading the trace:
 

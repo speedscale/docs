@@ -10,7 +10,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 A browser journey is a Playwright test that clicks through your frontend the way a user does: open the shop, add an item, check out. Speedscale runs your journeys as a replay, in Chromium, Firefox or WebKit, against the frontend you name, and reports how each one went.
 
-Running journeys as a replay gives you what a plain Playwright run does not:
+A Playwright spec describes the user's actions and what the page should show afterward. An API recording supplies the request and response pairs behind those actions. In a mocked checkout journey, for example, Chromium loads the frontend build you want to test. When the shopper clicks **Checkout**, the proxy can return a recorded order response, and Playwright checks that the page displays the confirmation. [How Playwright tests work](https://playwright.dev/docs/writing-tests)
+
+Use recorded responses when you want to isolate a frontend change or make a test repeatable without deploying the API tier. Use live responses when you want to test the frontend and API together. You can use the same spec in both modes and compare the results. [How mocks and live API comparisons work](./mocks-and-real-apis.md)
+
+Browser journey replays give you:
 
 - **No API tier to deploy.** The browser's calls to your APIs can be answered from a recording, so the frontend runs on its own with realistic data.
 - **Each step tied to the calls it made.** The report credits every request the browser sent to the Playwright action or step that caused it, and flags the calls the recording could not answer.
@@ -36,6 +40,8 @@ See how a Playwright journey runs against live APIs or recorded responses. Then 
 4. Each journey passes or fails as Playwright decides. The replay's goals decide whether the replay as a whole passes.
 
 ## Where journeys run
+
+Start locally while you write or debug a journey. Move it into CI to check changes on each pull request, or run it in Kubernetes when the frontend is reachable from that cluster. A Cloud replay still runs the browser in your registered cluster and saves a report your team can open in Speedscale. [How Playwright runs in CI](https://playwright.dev/docs/ci)
 
 | Where | How | Use it to |
 |---|---|---|

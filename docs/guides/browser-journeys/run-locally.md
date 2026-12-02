@@ -10,6 +10,8 @@ sidebar_position: 2
 
 ## Before you start
 
+Playwright has two pieces to install. `@playwright/test` runs the specs and assertions. The Chromium, Firefox, or WebKit binaries render the frontend. Install the browsers with your project's Playwright version so the runner can find the binaries it expects. [Playwright browser installation](https://playwright.dev/docs/browsers)
+
 - [proxymock](../../proxymock/getting-started/quickstart/quickstart-cli.md) installed.
 - `node` on your `PATH`.
 - `@playwright/test` and Chromium installed in the journeys folder or a folder above it:

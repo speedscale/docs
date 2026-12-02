@@ -10,6 +10,8 @@ A replay runs your journeys with your own Playwright config, under a few setting
 
 ## Your Playwright config
 
+Think of the config as the definition of your suite. A Playwright project is a named group of tests with its own settings. One project might run the checkout specs in Chromium, another might run them in WebKit, and a setup project can sign in before either runs. Use replay settings when you want to change the target or run a subset for one investigation. [Playwright projects](https://playwright.dev/docs/test-projects)
+
 Put a `playwright.config.ts` at the root of the journeys folder, the folder you pass to `--browser`. Any of `.ts`, `.js`, `.mts`, `.mjs`, `.cts` and `.cjs` works. A config anywhere else, such as one level up next to `package.json`, is not read: move it, or copy the settings you need into one at the journeys root.
 
 The replay keeps the config's projects (browsers, devices and setup projects), `retries`, `workers`, `use` options such as `locale`, `viewport` and `testIdAttribute`, and its `expect` and snapshot settings. A cluster or cloud run carries the config with the journeys.
@@ -132,6 +134,8 @@ The same settings in a test config:
 
 ## Browsers and devices
 
+A browser engine and a device profile test different things. The engine renders the page and runs its code. A profile changes browser settings such as the viewport, touch input, and user agent. For example, Chromium at a mobile viewport can reveal a layout issue, while a WebKit project can reveal an engine-specific behavior. [Playwright device emulation](https://playwright.dev/docs/emulation)
+
 ```bash
 proxymock replay --in <recording> --browser ./journeys \
   --test-against http://localhost:3000 --browser-proxy http://localhost:4140 \
@@ -151,6 +155,8 @@ On your machine, install the browsers the run needs next to `@playwright/test`, 
 Each journey is reported once per project, as `[project] title`, such as `[firefox] shopper checks out`.
 
 ## Retries and flaky journeys
+
+A retry gives a failed journey another attempt. If checkout passes on retry, the successful attempt shows the flow can work and the failed attempt still gives you evidence to investigate, such as a request timeout or state shared across tests. Choose whether that instability should fail CI with `failOnFlaky`. [Playwright retries and outcomes](https://playwright.dev/docs/test-retries)
 
 With retries, a journey that fails and then passes on a retry is **flaky**. A flaky journey counts as passed, and the terminal summary counts it separately:
 
@@ -176,6 +182,8 @@ Add `--browser-fail-on-flaky`, or set `failOnFlaky`, to count a flaky journey as
 Videos are kept with the report beside the screenshots and traces, and play on the report's **Journeys** tab. When space runs short, the files of failed attempts are kept first.
 
 ## Split journeys across CI jobs
+
+Workers let tests run concurrently inside a job. Sharding divides the suite into separate portions that independent jobs can run at the same time. For example, four CI jobs can each run one portion of a browser suite and keep their own failure artifacts. [Playwright sharding](https://playwright.dev/docs/test-sharding)
 
 `--browser-shard <i>/<n>` runs one share of the journeys, the way Playwright's `--shard` does. Each job runs its share as its own replay, with its own result and report. To split one replay across pods with one report instead, see [Split one replay across generator pods](#split-one-replay-across-generator-pods).
 
@@ -216,6 +224,8 @@ proxymock cloud replay --in proxymock/recorded --browser ./journeys \
 The test config field is `shards`. Sharding needs a replay whose report Speedscale cloud keeps, such as one from the dashboard or `proxymock cloud replay`. A cloud-free cluster replay runs in one pod, and a generator that is not part of a sharded job, such as `proxymock replay` on your machine, runs every journey.
 
 ## Screenshots and ARIA snapshots
+
+A baseline is an approved expected result checked into the suite. A screenshot baseline captures visual details such as spacing and alignment. An ARIA snapshot captures the accessible structure, including roles and names, so it can catch a navigation item that lost its name even if the page looks the same. Use each where that kind of change matters. [Playwright visual comparisons](https://playwright.dev/docs/test-snapshots) · [Playwright ARIA snapshots](https://playwright.dev/docs/aria-snapshots)
 
 `toHaveScreenshot`, `toMatchSnapshot` and `toMatchAriaSnapshot` work as they do in Playwright, against baselines beside the specs:
 
@@ -264,6 +274,8 @@ Without `--baseline`, `accept` and `reject` take every screenshot no one has dec
 To review a new baseline like code, `accept --pr` proposes it instead of writing it: it commits the images to the branch `proxymock/screenshots/<base>` through the GitHub or GitLab API and opens a pull request or merge request into the base branch, where the changed files show the old and new image. Merging it accepts them; closing it rejects them. The repository, base branch and token are found as for [`journeys heal --pr`](./explore-and-heal.md#propose-the-fix-as-a-pull-request). In CI, the GitHub Action's `screenshots-pr` input and the GitLab component's `screenshots-mr` input do this after a failed replay.
 
 ## Accessibility scans
+
+A scan checks the page against automated rules, such as whether a form field has an accessible name. A scan after an interaction can catch issues in UI that only appears after a click, such as a checkout dialog. Include manual checks for experiences that need human judgment, such as whether the page makes sense with a screen reader. [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing) · [W3C accessibility guidelines](https://www.w3.org/WAI/standards-guidelines/wcag/)
 
 `--browser-a11y` scans every page each journey shows with [axe-core](https://github.com/dequelabs/axe-core), when the page loads and again when the journey ends, so a single-page app's final state is covered too. You write nothing in the journeys:
 
