@@ -170,6 +170,7 @@ const sidebars = {
             "guides/creating-a-snapshot",
             "guides/creating-filters",
             "guides/advanced-filters",
+            "guides/edit-snapshot-traffic",
             "guides/locking-a-snapshot"
           ],
           "collapsed": true
@@ -220,6 +221,7 @@ const sidebars = {
             "guides/recommendations",
             "guides/resend-rrpair",
             "proxymock/guides/cloud-snapshot-local",
+            "proxymock/guides/import-traffic",
             "proxymock/guides/bootstrap-regression-test",
             "proxymock/guides/recommendations",
             "proxymock/guides/blueprints",
