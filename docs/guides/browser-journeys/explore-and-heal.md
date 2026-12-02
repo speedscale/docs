@@ -31,7 +31,11 @@ The frontend runs as it is now, with its current code. For each recorded call in
 - **A click that makes no call is found too.** When a form sits behind a link, such as a "New order" page, proxymock tries a click followed by the next action.
 - **Every attempt starts from a fresh page.** proxymock repeats the steps found so far before each attempt, so a click that changed the page cannot leak into the next one.
 
-It writes `proxymock/journeys/explored-<session>.spec.ts`, prints each step with the calls it makes, and lists the recorded calls no action made, such as a call made on a timer. Write those steps by hand.
+It prints each step as it finds it, then writes `proxymock/journeys/explored-<session>.spec.ts` with the calls each step makes, and lists the recorded calls no action made, such as a call made on a timer. Write those steps by hand.
+
+On a page with many controls exploring takes minutes, because each candidate runs in a fresh page. A call no action makes is skipped together with the same calls right after it, and exploring ends after three such calls in a row.
+
+When the steps found stop replaying, exploring stops early and still writes them, saying why. A call the page repeats with different recorded answers, such as a list that grew during the session, can cause this: record one session per path, or explore again with `--start` at the later page.
 
 ```text
 Wrote proxymock/journeys/explored-tok-alice.spec.ts: 6 step(s) making 7 of the session's 7 recorded call(s).
@@ -82,6 +86,7 @@ A visit usually starts with a sign-in that has no session yet, so proxymock puts
 - **A recording of the browser**, from `proxymock record --browser` or a browser sent through `proxymock record`, has the frontend's calls as it made them.
 - **A recording of the backend**, such as a snapshot of the API service, has the same calls inbound. proxymock answers them as outbound calls for the browser, and leaves out the page, its scripts and its images so the frontend loads as it is now.
 - **A recording made under another host**, such as an API recorded in a cluster as `orders.shop.svc`, needs `--api-host` set to the host the frontend calls, such as `--api-host localhost:8080`.
+- **A frontend on the recorded host.** Calls are matched by host, so explore at the address the recording saw: a session recorded at `http://127.0.0.1:8080` does not match one explored at `http://localhost:8080`.
 
 - **An API on the frontend's own origin works too.** The frontend loads straight from its own server, so proxymock sends the page's fetch and XHR calls to that host and port, such as `/api` behind a dev server, to the mock from inside the browser. They never reach the real backend.
 
@@ -293,6 +298,27 @@ Each recovered step is in the results with the old and new locator. The replay o
 A run asks the model at most 10 times. The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine. What was typed into a password field, and the run's secrets, are masked before the tree is sent.
 
 In a cluster or cloud replay, `--browser-recover` on `proxymock cluster replay start` or `proxymock cloud replay`, or `recover.enabled` in the [test config](../../reference/configuration/browser.md#recovery), asks your Speedscale tenant's configured model instead. A replay that runs without Speedscale cloud has no model to ask, and runs without recovery.
+
+## In proxymock web
+
+Open **Requests** and switch to the **Journeys** view. It first checks that node, `@playwright/test` and the proxymock binary are there, and says what to install when one is missing.
+
+**Explore** takes the recording, a recorded session (the longest by default), the frontend URL, a start path, a step limit and an optional API host. It runs as a job you can watch and cancel, and writes the journey to `proxymock/journeys`.
+
+To give heal a passing run, turn on **Browser journeys** in the **Replay** tab with the journeys folder and the frontend URL. The report counts the journeys that passed and failed, and **See each journey** opens them in the **Journeys** view.
+
+**Heal** takes the frontend URL and, optionally, the title of one journey. Each heal shows the failed step, every locator it tried and why, and the change as a diff. **Apply** writes one heal to its journey file, and refuses when the file changed since heal read it. The patch is also kept as `proxymock/journey-heal.diff`.
+
+## In the dashboard
+
+Explore and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls.
+
+- **Explore.** Open a snapshot and choose **More actions → Inspect data → Browser journeys**, then **Explore journeys**. **Replay** opens with **Explore journeys** chosen under **Request variations and browser journeys**, which you can also pick for any snapshot. Set the start path, session, step limit and API host in the explore panel below it, and the frontend URL under **Choose where to send traffic**. The frontend is the only target: the recording answers its API calls, so there are no mocks to attach. The report's **Journeys** tab shows the steps the explorer found, the calls it could not reach and the journey it wrote. **Add to snapshot** keeps the journey with the snapshot.
+- **Heal.** On a browser journeys report, a failed journey has a **Heal** button. Pick a report where the journey passed as the baseline, or paste the ID of one from another snapshot of the same app when the snapshot has no other report, and **Replay** opens a heal of that journey with the report's cluster, namespace and test settings, the baseline and journey in its heal panel. The heal report shows each heal and its diff, and **Apply to snapshot** changes the snapshot's journey file.
+
+For an explore or a heal, the replay's command panel prints `proxymock cloud pull snapshot` and the `proxymock journeys explore` or `proxymock journeys heal` command with the same settings, to run against a frontend on your machine. `proxymock cloud pull snapshot` writes the snapshot's traffic to `proxymock/snapshot-<id>` and its journeys to `proxymock/snapshot-<id>/journeys`, so the heal and run commands point `--in` and `--browser` there.
+
+The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
 
 ## From a coding agent
 

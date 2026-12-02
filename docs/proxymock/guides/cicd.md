@@ -34,8 +34,7 @@ For Playwright and WebSocket examples, see [Browser and WebSocket](../../guides/
 In order to integrate **proxymock** into your CI/CD you will need:
 
 - Access to modify your CI/CD pipeline
-- Your **proxymock** API key
-- A paid **proxymock** account (see [proxymock.io](https://proxymock.io/pricing) for pricing details)
+- A **proxymock** API key. A [free account](https://app.speedscale.com/proxymock/signup) provides one.
 - Pre-recorded traffic files (see [recording](/proxymock/getting-started/quickstart/quickstart-cli.md#recording) to record from your app)
 
 ## Let proxymock write the pipeline
@@ -68,7 +67,49 @@ This writes `.gitlab/proxymock.gitlab-ci.yml`. A project with no pipeline yet al
 
 The pipeline runs on every pull request or merge request. It installs proxymock, starts `proxymock mock` to answer the application's dependencies from the recording, replays the recorded requests against the application, and [reports the result](#report-the-result-on-the-pull-request) on the request.
 
-The command prints what is left to do by hand: adding your API key as the secret `SPEEDSCALE_API_KEY`, and adding the steps that build your application.
+On GitHub the workflow runs the [`speedscale/proxymock-action`](https://github.com/speedscale/proxymock-action) action, and on GitLab it includes the [`proxymock/ci`](https://gitlab.com/proxymock/ci) CI/CD catalog component, which do those steps. Change the pipeline through their inputs, such as `fail-if` to fail on a changed response body too:
+
+<Tabs>
+
+<TabItem value="github" label="GitHub">
+
+```yaml
+      - uses: speedscale/proxymock-action@v1
+        with:
+          api-key: ${{ secrets.SPEEDSCALE_API_KEY }}
+          app-command: npm start
+          app-port: 3000
+          fail-if: |
+            requests.response-match-pct < 100
+```
+
+</TabItem>
+
+<TabItem value="gitlab" label="GitLab">
+
+```yaml
+include:
+  - component: gitlab.com/proxymock/ci/replay@1
+    inputs:
+      image: node:22
+      app-command: npm start
+      app-port: "3000"
+      fail-if: requests.response-match-pct < 100
+```
+
+</TabItem>
+
+</Tabs>
+
+Each README lists every input, such as the proxymock `version` to pin and, on GitHub, a `webhook-url` to post failures to Slack.
+
+Build the application before the replay starts, because the replay gives `app-command` 30 seconds to start listening. On GitHub, build in an earlier step. On GitLab, set the component's `build-command`.
+
+Most database drivers ignore proxy environment variables, so record and mock a database on a mapped port. Record with `proxymock record --map 65432=postgres://localhost:5432`, point the application at port 65432, and pass the same map to the mock with `mock-args: --map 65432=postgres://localhost:5432`.
+
+The replay also grades the run on the [readiness scorecard](../../guides/readiness/index.md#local-replays): Regression, Performance, Security, Mock fidelity and Data layer from a local run, plus Resilience with chaos rules and Spec adherence with an OpenAPI document. The verdict is in the replay summary and in `replay-verdict.json` under `goals.readiness`.
+
+Store your API key as the `SPEEDSCALE_API_KEY` repository secret on GitHub or as a masked CI/CD variable on GitLab. Add any build steps your application needs. For GitHub pull request comments, grant the workflow `pull-requests: write`. For GitLab merge request comments, add `PROXYMOCK_GITLAB_TOKEN` as a masked CI/CD variable using a project access token with the `api` scope.
 
 | Flag | Use it to |
 | --- | --- |
@@ -83,7 +124,7 @@ The command prints what is left to do by hand: adding your API key as the secret
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
-The replay in the pipeline names the built-in test config with `--test-config regression`. A replay holds a test config's goals as gates only when the config is named, so this is what makes a changed response fail the job. See [Test configs](./test-configs.md) to hold the run to your own goals instead.
+Both packages use the built-in `regression` test config by default. The job fails when a request's status code changes or the replay misses a goal set by the config. Use `fail-if` to gate on response body changes or latency. Give each GitHub condition its own line and separate GitLab conditions with semicolons. Open the [failure bundle](./replay-verdicts.md#failure-bundles) in the replay artifact to compare the exchanges, see dependency calls, and read the likely cause. See [Test configs](./test-configs.md) to define your own goals.
 
 For any other CI system, or to build the pipeline yourself, follow the three steps below.
 
@@ -718,6 +759,20 @@ The credentials come from the job's environment:
 | Jira Cloud | `JIRA_BASE_URL` (`https://<site>.atlassian.net`), `JIRA_EMAIL` and an API token in `JIRA_API_TOKEN`, and `--project` with the project key. Tickets are labelled `proxymock` and `proxymock-<key>`. |
 
 Run it on the default branch, after a merge or nightly, not on every pull request. A pull request's failures belong on the pull request, in its [comment](#pull-request-comment).
+
+## Notify and file tickets outside CI
+
+### In proxymock web
+
+**Settings → Integrations** holds the webhook, Linear and Jira settings `proxymock ci notify` and `proxymock ci tickets` use. Secrets are write-only: the page shows that one is stored, never its value, and an empty field keeps it. They are kept in `proxymock/secrets/integrations`, which carries its own `.gitignore` so they are never committed. A value from the environment variables above wins and is shown as coming from the environment.
+
+A replay report has **Notify** and **File tickets** buttons. Each shows a preview first, the body that would be posted or the tickets that would be filed and commented, and sends nothing until you confirm.
+
+### In the dashboard
+
+An admin connects the tenant under **Settings → Integrations**: a webhook for Slack or a JSON endpoint with an optional signing secret, a Linear team, or a Jira Cloud project. Speedscale tests each one before it saves it, and keeps the webhook URL, signing secret and API tokens in AWS Secrets Manager, never in the settings it shows. Each integration has a ticket policy, the likely causes that get tickets and the most filed per report, and an **Auto** switch.
+
+With **Auto** on, Speedscale posts and files tickets once when a report finishes analysis, and not again when the report is reanalyzed. Without it, choose **More actions → Notify and file tickets** on a report: it previews what would be sent, then sends it. Tickets from the dashboard and from `proxymock ci tickets` share failure keys, so one failure gets one ticket whichever filed it.
 
 ## Gate on a cloud replay
 

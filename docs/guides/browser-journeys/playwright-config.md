@@ -87,6 +87,8 @@ The setup project signs in once and saves the session in the temp folder, outsid
 
 Run settings override the config for one run. They are flags on both `proxymock replay --browser <dir>` and `proxymock cluster replay start --browser <dir>`, and fields of `generator.browser` in the [test config](../../reference/configuration/browser.md).
 
+In the dashboard, the Replay form shows the browsers, devices, retries, flaky handling and video of a browser replay in its Configuration step, and the command panel prints them as these flags.
+
 | Flag | Test config field | What it does |
 |---|---|---|
 | `--browser-engines chromium,firefox,webkit` | `browsers` | Run every journey in each browser. Branded `chrome` and `msedge` also work where they are installed, so not in a cluster. |

@@ -113,3 +113,19 @@ The results go in four places:
 The plan does not change the exit code: a failed requirement already failed its requests. Use `proxymock plan check --fail-on-gaps` before the replay to fail on requirements nothing tests.
 
 A requirement is judged on the recording. After a change that meets a new requirement, a case recorded from the old behavior fails. Record it again and replay.
+
+A test config can carry a plan too, in its `requirementPlan` field. `proxymock replay --test-config <config>` judges the run against that plan unless `--plan` names another.
+
+## In proxymock web
+
+**Config → Requirements** lists the plans in `proxymock/plans`. Name a new plan to start it from the template, edit it, and press **Validate** to see every problem at once. **Save** refuses a plan that does not parse.
+
+**Check coverage** runs `proxymock plan check` against the recordings you tick, with an optional OpenAPI spec, and shows each case as covered, contradicted, spec-only or uncovered with the next step.
+
+Pick a plan in the **Requirements** row of the **Replay** tab. The report then has a **Requirements** section with a result per requirement and case, and failing requests link to their rows in Requests. A failure bundle names the requirements its request breaks.
+
+## In the dashboard
+
+Open a test config, or **All test settings** in the replay launcher, and go to the **Requirements** tab. Write the plan in the editor or start from the template, then use **Check against a snapshot** to see which cases the snapshot's recorded traffic covers.
+
+The plan is saved with the test config. A report replayed with it gets a **Requirements** tab, with a result per requirement and case and links from failing cases to their requests on the **Accuracy** tab, and a line on the **Overview** under the goals.
