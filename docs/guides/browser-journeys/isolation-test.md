@@ -23,7 +23,7 @@ proxymock journeys record --browser e2e/journeys --url http://localhost:5173 --o
 
 The command:
 
-1. Runs the journeys once against the live frontend and backend, with the browser sent through a recorder. The browser's clock is pinned to the time the run starts and its randomness is seeded. A journey that fails here stops the command, because a recording of a failing run would fail forever.
+1. Runs the journeys once against the live frontend and backend, with the browser sent through a recorder. The browser's clock starts at the time the run starts and its randomness is seeded. Each journey waits for the calls its last steps started, so a detail page's calls are recorded too. A journey that fails here stops the command, because a recording of a failing run would fail forever.
 2. Keeps only the API calls in `proxymock/recorded-shop`. The frontend's own pages and scripts are left out, since every replay loads them from the frontend you test.
 3. Copies the journeys to `proxymock/recorded-shop/journeys`.
 4. Writes the workspace test config `recorded-shop-isolation` with [isolation](../../reference/configuration/browser.md#isolation) on and two goals: `browserJourneyPassPct` at 100 and `browserMockMissCount` at 0.
@@ -52,9 +52,11 @@ When your journeys sign in, pass the test config that holds their sign-in with `
 
 A replay passes only when every call the frontend makes is one the recording has. Three things a frontend does would change its calls from run to run, and the isolation test config pins each one in every browser context before the page loads:
 
-- **Time.** `Date.now()` and `new Date()` return the recorded time, so a "last 15 minutes" query asks for the window the recording answered. Timers still run in real time. `--clock-running` lets the clock run on from the recorded time instead, for an app that needs time to pass, at the cost of timestamps that differ by milliseconds.
+- **Time.** `Date.now()` and `new Date()` start at the recorded time when each journey starts and run on from there, so a "last 15 minutes" query asks for nearly the window the recording answered. The mock counts times within 5 minutes of the recorded ones as equal, so the few seconds a replay runs faster or slower never cause a miss. `--clock-fixed` stops the clock at the recorded time instead, for an app whose requests must carry identical times; most apps need a running clock, since debounce and scheduling code stalls on one that never moves.
 - **Randomness.** `Math.random()`, `crypto.randomUUID()` and `crypto.getRandomValues()` return the same sequence on every page load, so request IDs the app makes match.
 - **The frontend's address.** Calls the page makes to its own origin, such as `/api` behind a dev server, are recorded under the frontend's host. A replay against the frontend at another address, such as a cluster service, sends them as if to the recorded one.
+
+A dev server's hot reload socket (Vite, webpack dev server, Next.js, Angular CLI) belongs to the frontend, so an isolated run lets it through.
 
 The journeys' own code runs in Node and is not pinned. Keep their test data fixed: a spec that types a random name sends a request the recording never saw.
 

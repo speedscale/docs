@@ -162,6 +162,7 @@ proxymock mock --map 65432=localhost:5432
 - `--no-out` - Do not write observed mock requests or responses to disk
 - `--no-passthrough` - Return a 404 when no mock matches instead of forwarding the request to the real resource
 - `--observe-real-apis` - Send every request to the real resource, even when a mock matches, and name the recorded request it matched
+- `--time-tolerant-match` - Answer a request that misses only because its JSON body carries times within 5 minutes of the recorded ones, such as a browser asking for the last 15 minutes a few seconds later
 - `--out string` - Directory to write observed `MATCH`, `NO_MATCH`, and `PASSTHROUGH` traffic to (default `proxymock/results/mocked-<timestamp>`)
 - `--out-format string` - Output format for files, one of `markdown` or `json` (default `markdown`)
 - `--proxy-out-port int` - Port where proxymock listens for outbound connections from your app (default `4140`)
@@ -1448,7 +1449,7 @@ proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --o
 - `--browser string` - Directory of Playwright journeys to run, honoring a `playwright.config` at its root
 - `--browser-project strings` - Run only these projects of the journeys' `playwright.config` (repeatable)
 - `--clock string` - Time to pin the browser's clock to, RFC 3339 or epoch milliseconds (default now)
-- `--clock-running` - Let the clock run on in replays instead of staying at the recorded time
+- `--clock-fixed` - Keep the browser's clock at `--clock` instead of letting it run on from there
 - `--force` - Replace an existing recording and test config of the same names
 - `--from string` - Test config the journeys sign in with, and the new one is copied from (default the built-in regression config)
 - `--no-random-seed` - Leave the browser's randomness alone

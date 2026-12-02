@@ -171,9 +171,9 @@ Every role and identity is resolved and its tokens minted before the first journ
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | boolean | `false` | Fail closed. A call the recording cannot answer gets an error instead of reaching a real host, and fails the journey that made it. Same-origin event streams and WebSockets are refused. In a cluster, the browser's responder answers every host itself, one the recording does not have included, and passes nothing through whatever `responder.passthroughMode` says. `proxymock replay` starts a mock server on the recording that passes nothing through when no `proxy` is set. |
-| `clockTime` | timestamp | none | The time the browser's `Date` reports. Unset leaves the real clock. |
-| `clockRunning` | boolean | `false` | Let the clock run on from `clockTime` instead of staying at it. Timestamps then differ by however long each step takes. |
+| `enabled` | boolean | `false` | Fail closed. A call the recording cannot answer gets an error instead of reaching a real host, and fails the journey that made it. Same-origin event streams and WebSockets are refused, except a dev server's hot reload socket. A request whose body differs from a recorded one only in times within 5 minutes is answered by it. In a cluster, the browser's responder answers every host itself, one the recording does not have included, and passes nothing through whatever `responder.passthroughMode` says. `proxymock replay` starts a mock server on the recording that passes nothing through when no `proxy` is set. |
+| `clockTime` | timestamp | none | The time the browser's `Date` reports when each journey starts. Unset leaves the real clock. |
+| `clockRunning` | boolean | `false` | Let the clock run on from `clockTime` instead of staying at it, which most apps need. Times in requests then differ from the recording's by a few seconds; with `enabled`, the mock counts times within 5 minutes of the recorded ones as equal. `proxymock journeys record` sets it unless `--clock-fixed`. |
 | `randomSeed` | string | none | Makes `Math.random`, `crypto.randomUUID` and `crypto.getRandomValues` in the page return the same sequence on every page load. |
 | `recordedBaseUrl` | string | none | The frontend the recording was made against. The page's calls to its own origin are sent as if to it, and it is the base URL when the replay names none. |
 
