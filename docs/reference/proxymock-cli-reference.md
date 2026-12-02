@@ -1221,6 +1221,7 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 - `discover` - Find an app's journeys without a recording and plan its tests
 - `explore` - Write a Playwright journey that makes a recorded user's API calls
 - `heal` - Propose a new locator for a journey step whose element moved
+- `record` - Record a frontend's backend while its journeys run, as an isolation test
 
 ### `journeys create`
 
@@ -1424,6 +1425,40 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 - `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
 - `--url string` - Frontend the journeys run against, such as `http://localhost:5173`
 - `--write` - Apply each accepted heal to its journey file
+
+### `journeys record`
+
+Turn a folder of Playwright journeys into an [isolation test](../guides/browser-journeys/isolation-test.md) of the frontend. The journeys run once against the live frontend and backend through a recorder, with the browser's clock pinned to the time the run starts and its randomness seeded. Only the API calls are kept, in `--out`, and the journeys are copied to `<out>/journeys`. A workspace test config is written with isolation on and goals that every journey passes and no call missed the mocks. Last, the recording is replayed as the isolation test, with nothing but the frontend reachable.
+
+**Usage**
+
+```bash
+proxymock journeys record [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys record --browser e2e/journeys --url http://localhost:5173 --out proxymock/recorded-shop
+proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --out proxymock/recorded-app --from app-sign-in --test-config app-isolation
+```
+
+**Flags**
+
+- `--browser string` - Directory of Playwright journeys to run, honoring a `playwright.config` at its root
+- `--browser-project strings` - Run only these projects of the journeys' `playwright.config` (repeatable)
+- `--clock string` - Time to pin the browser's clock to, RFC 3339 or epoch milliseconds (default now)
+- `--clock-running` - Let the clock run on in replays instead of staying at the recorded time
+- `--force` - Replace an existing recording and test config of the same names
+- `--from string` - Test config the journeys sign in with, and the new one is copied from (default the built-in regression config)
+- `--no-random-seed` - Leave the browser's randomness alone
+- `--no-verify` - Skip replaying the new recording as an isolation test
+- `--out string` - New recording to write, such as `proxymock/recorded-app`
+- `--random-seed string` - Seed for the browser's randomness (default a new one)
+- `--recorder-dir string` - Directory the `--recorder-url` recorder writes to
+- `--recorder-url string` - Proxy of a `proxymock record` already running, to record into instead of starting one
+- `--test-config string` - Workspace test config to write (default `<out's name>-isolation`)
+- `--url string` - The live frontend, such as `http://localhost:5173`
 
 ### `journeys screenshots`
 

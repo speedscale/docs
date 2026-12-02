@@ -1,0 +1,105 @@
+---
+title: Test a frontend in isolation
+description: "Turn Playwright journeys into an isolation test of a frontend: the real frontend runs, every backend call is answered from one recording, and the test replays on a laptop, in CI or in Kubernetes with no backend connected. Covers proxymock journeys record, the pinned clock and random seed, failing closed, and replaying the recording as a snapshot."
+sidebar_position: 6
+---
+
+# Test a frontend in isolation
+
+An isolation test drives your real frontend with Playwright while every call the browser makes beyond the frontend's own pages is answered from a recording. Nothing behind the frontend needs to be running, and nothing the test does can reach it. The finished test is one recording that carries the API calls and the journeys, plus a test config that says how to run them, so the same test replays on a laptop, in CI, in a Kubernetes cluster, or from a Speedscale snapshot.
+
+## Before you start
+
+- [proxymock installed](../../proxymock/getting-started/installation.md).
+- Node.js with `@playwright/test` and Chromium installed in or above your journeys folder (`npx playwright install chromium`).
+- A folder of Playwright journeys that pass against your app. [Write journeys](./write-journeys.md) explains how to port an existing suite or write a first set.
+- Your frontend and a backend you can safely test against, such as a local stack or staging, both running. The recording run sends real calls to that backend.
+
+## Record the test
+
+```bash
+proxymock journeys record --browser e2e/journeys --url http://localhost:5173 --out proxymock/recorded-shop
+```
+
+The command:
+
+1. Runs the journeys once against the live frontend and backend, with the browser sent through a recorder. The browser's clock is pinned to the time the run starts and its randomness is seeded. A journey that fails here stops the command, because a recording of a failing run would fail forever.
+2. Keeps only the API calls in `proxymock/recorded-shop`. The frontend's own pages and scripts are left out, since every replay loads them from the frontend you test.
+3. Copies the journeys to `proxymock/recorded-shop/journeys`.
+4. Writes the workspace test config `recorded-shop-isolation` with [isolation](../../reference/configuration/browser.md#isolation) on and two goals: `browserJourneyPassPct` at 100 and `browserMockMissCount` at 0.
+5. Replays the recording as the isolation test, with a mock server that passes nothing through, and fails if any journey fails or any call was not answered from the recording.
+
+```text
+Recorded 14 API calls into proxymock/recorded-shop, with the journeys in proxymock/recorded-shop/journeys
+Wrote the test config recorded-shop-isolation (proxymock/testconfigs/recorded-shop-isolation.json)
+
+Replaying it as an isolation test, with only the frontend reachable
+  ✓ shopper loads the item list (items.spec.ts:3) 272ms
+ PASS browserJourneyPassPct >= 100 - observed 100
+ PASS browserMockMissCount <= 0 - observed 0
+
+The isolation test passes. Run it again with:
+  proxymock replay --in proxymock/recorded-shop --test-config recorded-shop-isolation
+```
+
+When your journeys sign in, pass the test config that holds their sign-in with `--from`. Its storage state, roles, tokens and variables are used for the recording run and copied into the new test config.
+
+> **Coding agent prompt**
+>
+> Use the browser-isolation-test skill to build an isolation test of this frontend from its Playwright journeys, record it against our local backend, and show me it passes with the backend stopped.
+
+## Why the test repeats
+
+A replay passes only when every call the frontend makes is one the recording has. Three things a frontend does would change its calls from run to run, and the isolation test config pins each one in every browser context before the page loads:
+
+- **Time.** `Date.now()` and `new Date()` return the recorded time, so a "last 15 minutes" query asks for the window the recording answered. Timers still run in real time. `--clock-running` lets the clock run on from the recorded time instead, for an app that needs time to pass, at the cost of timestamps that differ by milliseconds.
+- **Randomness.** `Math.random()`, `crypto.randomUUID()` and `crypto.getRandomValues()` return the same sequence on every page load, so request IDs the app makes match.
+- **The frontend's address.** Calls the page makes to its own origin, such as `/api` behind a dev server, are recorded under the frontend's host. A replay against the frontend at another address, such as a cluster service, sends them as if to the recorded one.
+
+The journeys' own code runs in Node and is not pinned. Keep their test data fixed: a spec that types a random name sends a request the recording never saw.
+
+## What fails the test
+
+With isolation on, a journey fails when any call it makes is not answered from the recording, even when its own assertions pass. The output names each call under the journey:
+
+| Line | Meaning |
+|---|---|
+| `not in the recording: GET https://api.example.com/items?since=...` | The mock had no matching call, often a value that changed since the recording. |
+| `(never reached the mocks)` | The call went straight to a host, such as one listed in `proxyBypass`. |
+| `(an event stream, which a recording cannot answer)` | A same-origin server-sent events stream, refused so it cannot reach the real backend through the frontend. |
+| `(a WebSocket, which a recording cannot answer)` | A same-origin WebSocket, refused for the same reason. |
+
+Streams and WebSockets to another host go through the mocks like any other call.
+
+## Replay it anywhere
+
+The recording and the test config are the whole test. Commit both, or keep them in Speedscale cloud when the recording holds data that must not be committed.
+
+| Where | Command |
+|---|---|
+| Your machine, against the recorded frontend | `proxymock replay --in proxymock/recorded-shop --test-config recorded-shop-isolation` |
+| Your machine or CI, against another address | The same with `--test-against http://localhost:4173` |
+| A cluster, through your kubeconfig | `proxymock cluster replay start --in proxymock/recorded-shop --test-config recorded-shop-isolation --target http://shop-web.shop:80 -n shop --wait` |
+| Speedscale cloud | `proxymock cloud push snapshot --in proxymock/recorded-shop` stores the journeys and the workspace test configs with the snapshot. Replay it from the dashboard's replay launcher with the **Browser journeys** start and the `recorded-shop-isolation` config, or with `proxymock cloud replay`. |
+
+On your machine, `proxymock replay` starts its own mock server on the recording and passes nothing through, so no other process is needed beyond the frontend. In a cluster:
+
+- The frontend must already run in the namespace, from its own image. Its configured API addresses do not matter: the browser's calls go to a responder beside it in the generator pod, which answers every host from the recording and refuses the rest.
+- `--target` is the frontend's address inside the cluster, never `localhost`.
+- The generator and responder need a Speedscale release with isolation support.
+
+## Server-rendered frontends
+
+A frontend built with Next.js, Remix or Nuxt also calls the backend from its own server. Record both in one recording by starting the frontend under a recorder and pointing the journeys at it:
+
+```bash
+proxymock record --out proxymock/recorded-app -- npm run start
+proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --out proxymock/recorded-app-browser \
+  --recorder-url http://localhost:4140 --recorder-dir proxymock/recorded-app
+```
+
+On your machine, replay with the frontend started under `proxymock mock --in proxymock/recorded-app-browser --no-passthrough -- npm run start`, so its server's calls are answered from the same recording. A cluster replay cannot yet mock the frontend server's own calls.
+
+## Sign-in
+
+An identity provider's login (OIDC, SAML, PKCE) carries values that change on every run, so a recording of it never matches again. Sign in once against the live app, save the session as a storage state, and give it to the journeys in the test config you pass with `--from`. The app's own session checks are then recorded and answered like any other call, and the mocks never check a token. [Write journeys](./write-journeys.md) and the [browser configuration reference](../../reference/configuration/browser.md#storage-state) explain storage states, roles and tokens.
