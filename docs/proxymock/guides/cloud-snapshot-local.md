@@ -29,6 +29,8 @@ proxymock cloud pull snapshot "$SNAPSHOT_ID"
 
 The default output directory is `./proxymock/snapshot-<snapshot-id>`. The pull converts the snapshot's traffic into local RRPair files for mocking and replaying. Keep that directory as the input for both commands below so you test this snapshot rather than another recording in the workspace.
 
+A snapshot that carries browser journeys also gets them in `./proxymock/snapshot-<snapshot-id>/journeys`, ready for `proxymock replay --browser` or `proxymock journeys heal --browser`. The RRPair readers skip that folder.
+
 To explore the imported requests, run `proxymock web` and select the snapshot run in the Requests tab. This is optional; you can continue entirely from the CLI.
 
 ## 2. Start mocks and your local app {#mock}

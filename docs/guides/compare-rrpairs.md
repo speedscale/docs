@@ -43,6 +43,10 @@ By default, the comparison shows all RRPairs. Use the filter controls to narrow 
 - **Filter by change type** — show only status code changes, body changes, or header changes
 - **Filter by endpoint** — focus on a specific API path
 
+### Auto-align Two Recordings
+
+Pairing requests by hand works for a few calls. To compare two whole recordings, open the Compare page and select **Auto-align two recordings**. Pick a baseline and a compared recording, each a snapshot or a replay report, and select **Start comparison**. **Swap** changes which one is the baseline. For a replay report, **Include responses changed by chaos** keeps responses a chaos rule changed, which are left out by default. Speedscale pairs every request in one recording with its counterpart in the other, the same pairing `proxymock web` uses, and opens the result when the job finishes. The result counts matched, mismatched, missing and unexpected requests, and lists each pair with its status code, how similar the two responses are and how it was paired. Select **Compare** on a pair to open it side by side in the diff view. Each recording is read up to its first 50,000 requests.
+
 ## Comparing via the CLI
 
 The proxymock CLI includes a `files compare` command for diffing RRPair files locally when they share `refUuid` relationships - for example, traffic recorded with proxymock and the replay results generated from it:

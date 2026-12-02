@@ -155,6 +155,7 @@ const sidebars = {
             "guides/capture/bodies",
             "guides/cluster-map",
             "guides/compare-rrpairs",
+            "guides/compare-for-drift",
             "guides/client-sdk-prompt",
             "proxymock/getting-started/quickstart/live-tail/index",
             "proxymock/guides/observability",
@@ -565,6 +566,10 @@ const sidebars = {
         {
           "type": "category",
           "label": "Browser and WebSocket",
+          "link": {
+            "type": "doc",
+            "id": "guides/browser-and-websocket"
+          },
           "items": [
             {
               "type": "category",
@@ -574,6 +579,7 @@ const sidebars = {
                 "id": "guides/browser-journeys/index"
               },
               "items": [
+                "guides/browser-journeys/local-to-cloud",
                 "guides/browser-journeys/write-journeys",
                 "guides/browser-journeys/playwright-config",
                 "guides/browser-journeys/explore-and-heal",
@@ -585,7 +591,19 @@ const sidebars = {
               "collapsed": true
             },
             "guides/browser",
-            "guides/websocket"
+            {
+              "type": "category",
+              "label": "WebSocket testing",
+              "link": {
+                "type": "doc",
+                "id": "guides/websocket"
+              },
+              "items": [
+                "guides/websocket/proxymock",
+                "guides/websocket/cloud"
+              ],
+              "collapsed": true
+            }
           ],
           "collapsed": true
         },

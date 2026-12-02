@@ -45,6 +45,8 @@ The replay page shows the snapshot's service dependency map above numbered steps
 
 ![Step 6 of the replay page, with the JWT locations, the resigning options, the Start Replay button and the Run In Terminal command](./replay-wizard-start.png)
 
+For a frontend journey or a WebSocket service, start with [Browser and WebSocket](../browser-and-websocket.md).
+
 ## Replay traffic your service sent {#replay-outbound}
 
 By default a replay sends your service's inbound traffic to it and mocks everything it calls. To test a dependency instead, such as the database your service uses, open the snapshot's **Traffic** tab and select **Choose replay tests**. Pick the dependency under **Outbound dependencies** and save. The snapshot is reanalyzed and the dependency becomes a service you can replay against. See [Choose What a Replay Tests](../../proxymock/guides/choose-replay-tests.md) and [Load and Regression Test a Database](../../proxymock/databases/load-and-regression-testing.md).

@@ -1,5 +1,5 @@
 ---
-description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state, tokens, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
+description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state and passkeys, tokens, roles, variables and authenticator codes, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
 sidebar_position: 5
 ---
 
@@ -42,11 +42,14 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `responderProxy` | boolean | `false` | Send the browser's traffic through a responder running beside it, which answers the calls the recording has and passes every other host through. In a cluster the operator adds the responder to the generator pod. See [Mocks and real APIs](../../guides/browser-journeys/mocks-and-real-apis.md). |
 | `observeRealApis` | boolean | `false` | With `responderProxy`, send every call to the real API instead of answering from the recording, and compare each answer with the recorded call it matches. |
 | `proxy` | string | none | Send the browser's traffic through this HTTP proxy instead, such as `proxymock mock` at `http://localhost:4140`. Wins over `responderProxy`. |
-| `proxyBypass` | list of strings | none | Hosts that skip `proxy`, in Playwright's bypass format. |
+| `proxyBypass` | list of strings | none | Hosts that skip `proxy` or the responder, in Playwright's bypass format, such as an identity provider a login setup project signs in at. |
 | `ignoreHttpsErrors` | boolean | `false` | Accept any TLS certificate, needed when a proxy intercepts HTTPS. |
 | `blockPatterns` | list of strings | none | URL globs aborted in the browser, for analytics, chat and error-reporting scripts that make journeys nondeterministic. |
 | `storageState` | object | none | Cookies and local storage every journey starts with. See [Storage state](#storage-state). |
 | `tokens` | list | none | Tokens minted once before the journeys start, for `${{token:<name>}}` in the storage state. See [Tokens](#tokens). |
+| `roles` | list | none | Named sign-ins for journeys that run as different users, each applied to the Playwright projects it names. `storageState` stays the sign-in of every other project. See [Roles](#roles). |
+| `env` | map of string to string | none | Environment variables for Playwright, `globalSetup` and every journey, such as the username and password a login setup project types. See [Variables](#variables). |
+| `recover` | object | none | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recovery](#recovery). |
 
 A journey replay normally runs with `cluster.replayMode` set to `generator-only`: the responder it needs runs inside the generator pod, so a separate responder deployment has nothing to answer.
 
@@ -63,7 +66,9 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `failOnFlaky` | boolean | `false` | Count a journey that passed only on a retry as failed. |
 | `video` | string | the config's, else `off` | Playwright's video mode: `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `shardIndex`, `shardTotal` | integer | none | Run share `shardIndex` of `shardTotal` of the journeys, counting from 1, to split them across CI jobs. |
+| `shards` | integer | 1 | Run the journeys in this many generator pods at once, each one shard, merged into one report. Needs a replay whose report Speedscale cloud keeps; cannot be combined with `shardIndex`. |
 | `emulation` | object | none | Browser settings for every journey. See [Emulation](#emulation). |
+| `accessibility` | object | none | Scan every page each journey shows for accessibility violations. See [Accessibility](#accessibility). |
 | `updateSnapshots` | string | none | With `journeysDir`, write the screenshot and ARIA baselines the run produced back into it: `missing`, `changed` or `all`. `proxymock replay --browser-update-snapshots` sets it. Journeys stored with a snapshot are never changed this way. |
 
 ### Emulation
@@ -77,6 +82,15 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `emulation.permissions` | Browser permissions granted up front, such as `geolocation`. |
 | `emulation.geolocation.latitude`, `emulation.geolocation.longitude` | The browser's location. |
 
+### Accessibility
+
+| Field | Description |
+|---|---|
+| `accessibility.scan` | Scan every page with axe-core, on each page load and when the journey ends. |
+| `accessibility.tags` | axe rule tags to run, such as `wcag2aa` or `best-practice`. The default is `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa`. |
+| `accessibility.disableRules` | axe rule ids to leave out, such as `color-contrast`. |
+| `accessibility.failImpact` | Fail a journey that has a violation of at least this impact: `minor`, `moderate`, `serious` or `critical`. Without it, violations are reported and only [goals](#goals) can fail the replay. |
+
 ## Storage state
 
 | Field | Description |
@@ -88,6 +102,11 @@ These fields override the journeys' own `playwright.config` for the run. Unset f
 | `cookies[].sameSite` | `Strict`, `Lax` or `None`. Defaults to `Lax`. |
 | `origins[].origin` | `scheme://host[:port]`, such as `https://shop.example.com`. |
 | `origins[].localStorage` | Local storage keys and values for that origin. Values can contain references like cookie values. |
+| `passkeys[].rpId` | The relying party id of a passkey, usually the site's domain. |
+| `passkeys[].id`, `passkeys[].userHandle` | The base64url credential id and user handle. |
+| `passkeys[].privateKey`, `passkeys[].publicKey` | The base64url PKCS#8 private key and SPKI public key. Every passkey field can be or contain a `${{secret:name/key}}` reference, and the private key should be one. |
+
+Passkeys are loaded into Playwright's virtual WebAuthn authenticator, which answers the site's passkey prompts with them. They need `@playwright/test` 1.61 or later.
 
 In a cluster the operator mounts the Kubernetes secrets the references name, and the generator fills the values in before the first journey starts. It writes the resolved state to a file only it can read and removes it after the run.
 
@@ -100,6 +119,34 @@ In a cluster the operator mounts the Kubernetes secrets the references name, and
 
 Each token is minted once, before the first journey starts, and is not refreshed during the run. [Start signed in](../../guides/browser-journeys/write-journeys.md#start-signed-in) has a worked example.
 
+## Variables
+
+`env` maps a variable name to its value. A value can be or contain a `${{secret:name/key}}` or `${{token:<name>}}` reference. A value that is a `${{totp:name/key}}` reference holds an authenticator code instead: the secret is the authenticator key, in base32 or as an `otpauth://` URI, and the code is set again before every journey with at least 5 seconds left to use it. Names starting with `SPEEDSCALE_`, `PLAYWRIGHT_` or `PW_`, and `PATH`, `HOME`, `NODE_OPTIONS`, `NODE_PATH` and `FORCE_COLOR`, are reserved.
+
+Values that come from a secret or a token are replaced with `[redacted]` in the journeys' steps, errors and recorded requests. The authenticator keys are written to a file only the generator can read and removed after the run. [Sign in through the login page](../../guides/browser-journeys/write-journeys.md#sign-in-through-the-login-page) has a worked example.
+
+## Recovery
+
+| Field | Description |
+|---|---|
+| `recover.enabled` | When an action's locator finds no element, send the page's accessibility tree to a model and carry on with the first suggested locator that finds exactly one element. A recovered journey passes only if every call it makes is answered from the recording. |
+| `recover.maxSuggestions` | The most model calls in one run. Defaults to 10. |
+
+`proxymock replay` asks the model its `--browser-recover-model` flag names. A cluster or cloud replay asks your Speedscale tenant's configured model; a replay without Speedscale cloud runs without recovery. Each journey's results list its recovered steps with the old and new locator. [Recover during the run](../../guides/browser-journeys/explore-and-heal.md#recover-during-the-run) explains the rules.
+
+## Roles
+
+| Field | Description |
+|---|---|
+| `roles[].name` | The role's name: letters, digits, `-` and `_`. The report names the role each journey signed in as. |
+| `roles[].storageState` | The role's cookies and local storage, in the same form as [Storage state](#storage-state). |
+| `roles[].tokens` | Tokens minted for this role, in the same form as [Tokens](#tokens). In the role's storage state, `${{token:<name>}}` finds a role token before a shared one of the same name. |
+| `roles[].projects` | Playwright projects that start signed in as this role, by name: the journeys' own projects, or the ones `browsers` and `devices` generate, such as `webkit` or `iPhone 15`. A name the run has no project for fails the run. Two roles cannot name the same project. |
+| `roles[].file` | Where the role's storage state is written in the run's copy of the journeys, relative to the journeys root. Defaults to `playwright/.auth/<name>.json`, where Playwright's authentication guide saves logins, so a project's `storageState`, `test.use({ storageState })` or `browser.newContext({ storageState })` that names this file loads the role. |
+| `roles[].identities` | A user per parallel worker, each with its own `storageState` and `tokens`. Worker N signs in as identity N modulo the count wherever the role applies. With identities set, the role's own `storageState` is not used. |
+
+Every role and identity is resolved and its tokens minted before the first journey starts. Each sign-in is written to a file only the generator can read and removed after the run. [Sign in as several users](../../guides/browser-journeys/write-journeys.md#sign-in-as-several-users) has worked examples.
+
 ## Goals
 
-A journey replay reports the `browserJourneyPassPct` metric and web vitals metrics such as `browserLcpP95`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.
+A journey replay reports the `browserJourneyPassPct` metric, web vitals metrics such as `browserLcpP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.

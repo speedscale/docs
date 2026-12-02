@@ -65,6 +65,15 @@ These filters pick out the calls that matter:
 | What your app published | `(command IS "Basic.Publish")` |
 | Messages read with `Basic.Get` | `(command IS "Basic.Get")` |
 
+## Read the recording
+
+Open the recording with `proxymock web` and select a `Basic.Deliver` call in **Requests**. The tab that holds the delivery, usually **Request** because the broker sent it, opens on an **AMQP** sub-tab with two views:
+
+- **Delivery**: the consumer tag, delivery tag, whether the message was redelivered, the exchange and the routing key.
+- **Message**: the properties (content type, delivery mode, message ID, correlation ID, reply-to, expiration, timestamp, app ID and the rest), the headers, and the body. The body is shown decoded, with JSON pretty-printed, text as sent and binary as base64, or as hex with the **Hex** toggle.
+
+Compare views keep the **Body** diff and have no **AMQP** sub-tab.
+
 :::caution
 The recording holds the credentials the client logged in with, in clear for the PLAIN mechanism. Record with a local or test account, and do not share a recording made with real credentials.
 :::

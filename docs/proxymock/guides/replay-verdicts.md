@@ -121,6 +121,16 @@ A gate's bundle names the goal or `--fail-if` condition, what it requires and wh
 
 When the replay started the application and wrote its log with `--app-log-to`, the index also holds the last error lines of that log.
 
+### Failures in proxymock web
+
+`proxymock web` shows the bundles of a run under **Failures**: on the Replay tab's report after a replay, and at the top of the Requests tab's Report view when a `results/` run is selected, so a run replayed in CI and copied into the workspace reads the same.
+
+Each failure lists its likely cause and opens to the evidence: what to do, the statuses and changed fields, and the calls to dependencies. **Open recorded request** and **Open replayed request** open the two pairs in the grid, and **Copy prompt for your agent** copies the fix prompt.
+
+A replay started from the Replay tab writes the same `replay-verdict.json`, summaries and bundles that `proxymock replay` does.
+
+Its match rate and each endpoint's **Match %** come from that verdict, as `requests.response-match-pct` does, so a changed body counts as a mismatch. A run started with no output directory has no verdict, so its match rate counts status codes only, and the card says so.
+
 ### Likely cause
 
 Each bundle sorts its failure into one cause, with the evidence for it in `bucketReason` and what to do in `nextStep`:

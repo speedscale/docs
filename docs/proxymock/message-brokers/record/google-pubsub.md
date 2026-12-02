@@ -52,6 +52,24 @@ This filter lists every subscriber call, which is also the filter that picks the
 (location CONTAINS "google.pubsub.v1.Subscriber")
 ```
 
+## Read the recording
+
+Open the recording with `proxymock web` and select a Pub/Sub call in **Requests**. A `Publish`, `Pull`, `StreamingPull`, `Acknowledge` or `ModifyAckDeadline` call has a **Pub/Sub** tab, whether it was made over gRPC or the REST API:
+
+- **The header** names the topic or subscription, with its full name below the short one, and the method. A REST call is marked **REST**. A summary line follows, such as "Delivered 12 messages over 3 stream responses".
+- **The messages**, one entry per message. Each shows its message ID and ordering key, and for a delivered message its publish time, delivery attempt and ack ID. A `StreamingPull` message also shows which stream response carried it. Below them are the attributes and the data, shown decoded, with JSON pretty-printed, text as sent and binary as base64, or as hex with the **Hex** toggle.
+- **The ack IDs** an `Acknowledge` or `ModifyAckDeadline` call sent, or that the client sent on a `StreamingPull` stream.
+
+A stream recorded only in part says so, and the messages after that point are not shown. The tab is not shown in compare views.
+
+### Filter by topic or subscription
+
+The magnifier buttons next to the topic or subscription in the **Pub/Sub** tab add a filter to **Requests**: one keeps only the calls where the topic or subscription is this one, the other hides them.
+
+You can also add these filters yourself. In **Filters**, add a filter and choose **Pub/Sub topic** or **Pub/Sub subscription** with **is** or **is not**. The value is a full name, such as `projects/my-project/topics/orders`, or a short name, such as `orders`. The value box suggests the names in the recording. A short name also matches longer names that start with it, so `orders` matches `orders-dlq`; use the full name to match one topic exactly. A value that is neither a full name nor a short name is outlined in red and not applied.
+
+A Pub/Sub filter is a filter row of its own and cannot be added inside a filter group. It matches calls by the routing header the Google client libraries send with each call, over gRPC or REST, so a REST call from a hand-written client that leaves the header out is not matched.
+
 ## In a cluster
 
 In Kubernetes, the sidecar can decrypt outbound TLS to record Pub/Sub, and the [eBPF collector](/reference/ebpf-traffic-collection/) can read plaintext where the application opens the TLS connection. Both capture `StreamingPull` by default. Look for a `StreamingPull` call containing messages before you create the snapshot. See [Record a subscriber in your cluster](../../../guides/message-brokers/google-pubsub.md#record-a-subscriber-in-your-cluster) for troubleshooting. Java subscribers built on `google-cloud-pubsub` need a current Java agent image. See [gRPC Java and Google Cloud clients](/reference/java/agent#grpc-java).
