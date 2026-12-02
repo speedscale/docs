@@ -76,6 +76,7 @@ Then open the replay launcher for that snapshot at `/replay-launcher?snapshotId=
 3. Pick the cluster under **Where it runs**.
 4. Leave **Answer the frontend's API calls from the recording** on to mock the frontend's APIs, or turn it off to send every call to the real APIs and compare the answers with the recording.
 5. Check the goals under **Test settings**. The template starts with **Browser journeys passing ≥ 100%**.
+   **Test settings** also holds the run settings: browsers, devices, projects, retries, video, flaky handling and the accessibility scan. **Generator pods** splits the journeys across that many pods; see [Split one replay across generator pods](./playwright-config.md#split-one-replay-across-generator-pods).
 6. Select **Start**. When the replay finishes, open its report's **Journeys** tab; see [Read the results](./read-results.md).
 
 ![The replay launcher with the Browser journeys template: the summary reads "Run 2 browser journeys against http://shop-spa.browser-demo:80 in mattintosh / default, answering their API calls from the recording, and pass if Browser journeys passing ≥ 100%", System under test holds the Frontend URL and names the snapshot's specs, and Mocks has the switch Answer the frontend's API calls from the recording turned on](./images/launcher-browser-journeys.png)
