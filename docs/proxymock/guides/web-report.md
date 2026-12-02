@@ -34,7 +34,7 @@ On the command line, pass the folder `proxymock mock` wrote with `--mocks-out`:
 proxymock replay \
   --in ./proxymock/recorded-example \
   --test-against http://localhost:8080 \
-  --test-config standard \
+  --test-config regression \
   --mocks-out ./proxymock/mocked-example
 ```
 
