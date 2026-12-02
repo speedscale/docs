@@ -211,7 +211,7 @@ proxymock cloud replay --in proxymock/recorded --browser ./journeys \
 - **One report.** Each pod keeps its share's results with the report. The last pod to finish merges them, so the report's **Journeys** tab, its goals and the journey history read one run. Pass rates, Web Vitals percentiles and accessibility counts are computed over every shard's journeys, not averaged.
 - **The replay finishes when every shard has.** If one pod fails to run, the replay fails.
 
-The test config field is `shards`. Sharding needs a replay whose report Speedscale cloud keeps, such as one from the dashboard or `proxymock cloud replay`. A cloud-free cluster replay runs in one pod, and a generator that is not part of a sharded job, such as `proxymock replay` on your machine, runs every journey.
+The test config field is `shards`, and the replay launcher's field is **Generator pods** under **Test settings**. Sharding needs a replay whose report Speedscale cloud keeps, such as one from the dashboard or `proxymock cloud replay`. A cloud-free cluster replay runs in one pod, and a generator that is not part of a sharded job, such as `proxymock replay` on your machine, runs every journey.
 
 ## Screenshots and ARIA snapshots
 
