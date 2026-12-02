@@ -120,6 +120,8 @@ Open any streamed response in the traffic viewer or a report and select the **St
 
 ![The Stream tab of a replayed chat completion, with TTFT and the last output marked](./llm-stream-timeline.jpg)
 
+proxymock web has the same **Stream** tab. Run `proxymock web`, select a streamed response in **Requests**, and open **Stream** to see the frame timeline and the list of frames. It marks when the stream ended, and for an LLM stream it also marks TTFT and the last output and shows the format, whether the stream reached its end marker, the output token count and the ITL. A replayed stream shows the values the replay measured. A recorded stream has no such tags, so proxymock web measures it with the same code the replay uses, and the tab says which of the two you are looking at. A stream recorded without frame timing lists its frames with no timeline. The tab is not shown in compare views.
+
 ## Limits
 
 - **Mocked LLMs answer at once.** When the service under test calls an LLM and a replay mocks that call, the mock sends the recorded stream in one write. The metrics above describe the service that streamed the response, so measure a model server by replaying traffic against it, not by mocking it. To stop paying for model calls during tests instead, see [LLM Simulation](../mocking/llm-simulation.md).
