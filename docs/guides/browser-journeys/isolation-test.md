@@ -75,7 +75,7 @@ Streams and WebSockets to another host go through the mocks like any other call.
 
 ## Replay it anywhere
 
-The recording and the test config are the whole test. Commit both, or keep them in Speedscale cloud when the recording holds data that must not be committed.
+The recording and the test config are the whole test. Commit both, or keep them in Speedscale cloud when the recording holds data that must not be committed. Add `proxymock/` to your formatter and linter ignore files, such as `.prettierignore`, so a pre-commit hook leaves the recording as it was written.
 
 | Where | Command |
 |---|---|
