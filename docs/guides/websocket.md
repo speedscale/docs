@@ -1,131 +1,83 @@
 ---
 sidebar_position: 10
 title: WebSocket Testing
-description: Capture, replay, and mock WebSocket connections with Speedscale.
+description: Capture, replay, and mock recorded WebSocket connections with proxymock and Speedscale Cloud.
 ---
 
 # WebSocket Testing
 
-Speedscale supports capturing, replaying, and mocking WebSocket connections alongside standard HTTP traffic. If your services use WebSockets for real-time communication, such as chat, live updates, or streaming data, you can include those interactions in your test workflows.
+Speedscale captures and replays WebSocket connections alongside HTTP traffic. Replay an inbound recording to check a WebSocket service. Mock an outbound recording to test a workload that connects to a WebSocket dependency.
+
+- [Test WebSockets with proxymock](./websocket/proxymock.md) to record, replay, and mock the same exchange on your machine.
+- [Test WebSockets in Speedscale Cloud](./websocket/cloud.md) to capture a snapshot, replay it in a registered cluster, and inspect a regression or load report.
 
 ## How Speedscale captures WebSocket traffic
 
-WebSocket connections start as an HTTP upgrade request. Speedscale captures:
-
-1. **The upgrade handshake:** the initial HTTP request with `Upgrade: websocket` and the server's `101 Switching Protocols` response
-2. **Message frames:** individual messages sent in both directions after the connection is established
-3. **Connection close:** the close frame and status code when the connection terminates
-
-Each WebSocket session is stored as a series of RRPairs: one for the upgrade handshake, and one for each message exchange. This means you can inspect, filter, and transform WebSocket traffic using the same tools you use for HTTP.
+A WebSocket session starts with an HTTP `Upgrade: websocket` request and a `101 Switching Protocols` response. Speedscale stores the handshake and each subsequent recorded message in separate request/response pairs (RRPairs). This includes text, binary, and control frames in both directions. A message split across fragments is stored as one record. The message records identify their connection so you can inspect or filter them with the handshake.
 
 ### Capture methods
 
-WebSocket capture works with both capture methods:
+| Environment | Capture method |
+| --- | --- |
+| proxymock | Record through the inbound proxy for a service you want to replay against. Use an outbound proxy or mapped port to capture a dependency you want to mock. |
+| Kubernetes | [eBPF capture](./capture/kubernetes.md) observes supported socket and TLS traffic. [Sidecar capture](./capture/sidecar-namespaced.md) records the handshake and messages as they pass through the proxy. |
 
-- **Sidecar:** the proxy intercepts the upgrade request and maintains the WebSocket connection, capturing frames as they pass through
-- **eBPF:** nettap observes WebSocket frames at the kernel/TLS level without proxying
+Capture from before the upgrade through the close, and keep those records together when saving or filtering the snapshot. Prefer a short, representative exchange for long-lived connections.
 
 ### Viewing WebSocket traffic
 
-WebSocket traffic appears in the [Traffic Viewer](./capture/filter.md) like any other traffic. You can identify WebSocket connections by:
-
-- The `Upgrade: websocket` request header
-- The `101` status code on the handshake response
-- Subsequent message frames grouped under the same connection
+In the [Traffic Viewer](./capture/filter.md), the upgrade appears as an HTTP request. The subsequent client and server rows with no HTTP status show a neutral **Frame** badge. In proxymock web and replay results, message records keep the upgrade's path and have `CLIENT` or `SERVER` as their method. Open a row to see direction, opcode, and payload. The upgrade status and message contents provide different evidence. Check both when investigating a failure.
 
 ## Replaying WebSocket sessions
 
-When you replay a snapshot that contains WebSocket traffic, each virtual user opens its own WebSocket sessions with the service under test:
+Each virtual user opens its own connection for each recorded session and closes it at the end of each pass. The generator opens a new handshake using the recorded path, query, `Host`, headers, and offered subprotocols. It generates a fresh WebSocket key and uses replay session cookies when the test config honors `Set-Cookie`. Then it sends recorded client messages, keeping the recorded gap between messages, and reads the next live server message for each recorded server message. The live response is used in the replay comparison. Generator transforms apply to message records like any other request, so you can rewrite a client payload or extract a value from a live server message.
 
-1. The upgrade handshake is sent with the recorded path, query string, headers and subprotocols. The client sets a fresh `Sec-WebSocket-Key`, version and extensions. When the test config honors `Set-Cookie`, the handshake sends the cookies the service set earlier in the replay in place of the recorded ones, as HTTP requests do.
-2. Each recorded client message is sent with its recorded type (text, binary or close).
-3. For each recorded server message, the replay reads the next message the service sends and keeps it as that message's response, so the report compares what the service sent now with what it sent when it was recorded.
-4. When the recording closes the session, the replay sends the close and waits for the service's closing reply.
-
-A server message of the wrong type, a close the recording did not have, or no message within the request timeout fails that message. Pings and pongs are not replayed, because the WebSocket client answers them itself.
-
-Server messages are matched to recorded ones in order. A service that sends a message the recording did not have, such as an unprompted status update, shifts every later comparison in that session.
+A wrong message type fails that message. An unexpected close, a read timeout, or a failed write fails the message and ends the connection, so the rest of that session's messages fail with no open WebSocket session. The read timeout is the test config's `generator.requestTimeoutSeconds`, 10 seconds by default, which also limits the handshake and each write. The generator handles close exchanges and skips recorded ping and pong entries. The WebSocket client answers protocol-level pings while it waits for a server message.
 
 ### Replay with proxymock
 
-Record your service's inbound WebSocket traffic, then replay it against the service:
-
-```bash
-proxymock record --app-port 8080
-proxymock replay --in proxymock/recorded-<timestamp> --test-against http://localhost:8080
-```
-
-Use `--test-against https://...` for a service that accepts `wss://` connections.
+Use an inbound recording and retarget it to your service with `proxymock replay --test-against http://...`. Use an `https://` target for `wss://`; the generator accepts self-signed certificates. See the [local walkthrough](./websocket/proxymock.md#replay-against-the-service).
 
 ### Load testing
 
-Each virtual user replays the recorded sessions on its own connections, so `--vus` runs that many sessions at once:
-
-```bash
-proxymock replay --in proxymock/recorded-<timestamp> --test-against http://localhost:8080 --vus 50 --for 5m
-```
-
-Connection count and message fan-out are where real-time services usually fail under load, so watch the handshake latency and the failure column as the virtual users ramp up.
+Increase the number of virtual users to exercise concurrent connections. Each virtual user replays whole sessions, handshake first. Each message counts as a request in the latency and throughput figures, and there is no separate connection count. Watch the upgrade, message failures, and timeouts as concurrency increases. See the [local load example](./websocket/proxymock.md#replay-against-the-service) or [Speedscale Cloud load workflow](./websocket/cloud.md#run-under-load).
 
 ### Timing and ordering
 
-WebSocket messages are replayed in the order they were captured. The replay engine preserves the relative timing between messages. If the original client waited 500ms between messages, the replay will do the same. This is important for services that depend on message ordering or rate-based logic.
+The generator pairs the next live server message with the next recorded server message in that connection. An extra or reordered message can shift subsequent comparisons. The mock does not reproduce recorded timing: it sends recorded server messages back to back as soon as the client message before them arrives. When the precise timing of a push matters, measure it in the application or client alongside the replay.
 
 ### Assertions
 
-Response assertions work the same as HTTP traffic. Each server message is compared against the captured one. Every message in a session shares the session's path, so a field that varies from message to message in the recording, such as an echoed value or a counter, is treated as volatile when comparing, while a change to a field that is the same in every message fails the comparison. You can configure assertions to:
+Inspect the upgrade outcome and the server payload comparisons in the replay results. Each server message is compared with the same message in the recording, so plain-text and JSON messages are both checked, even though every message in a connection shares the upgrade's path. Values that look generated, such as UUIDs and timestamps, are left out of the comparison. A field that takes different values in the same message across repeated sessions or replay passes, such as a greeting that names each connection, is treated as volatile and left out too. Use the expected message type, body comparison, and timeout result to diagnose where the exchange first diverged.
 
-- Ignore fields that change between runs (timestamps, sequence numbers)
-- Compare specific JSON fields in the message payload
-- Assert on message count (expect a certain number of messages per session)
+With proxymock, the built-in regression config checks status codes, headers, and schemas. Add `--fail-if 'requests.response-match-pct < 100'` to fail the run when a message body changes, and read the changed field from `bodyChanges` in `replay-verdict.json`. See the [local walkthrough](./websocket/proxymock.md#replay-against-the-service).
 
 ## Mocking WebSocket endpoints
 
-When your service calls a downstream WebSocket endpoint, Speedscale's responder can mock that connection:
+The responder matches the upgrade to a recording and generates a fresh `Sec-WebSocket-Accept` for the current client. It walks the captured session in order. For recorded client text or binary messages, it waits for a message of the expected type and compares its payload byte for byte. When a recorded server message comes next, it sends that message, including messages initiated by the server. The responder advances according to the sequence and the client's progress.
 
-1. The responder accepts the upgrade handshake from your service
-2. When your service sends a message, the responder matches it against captured traffic and returns the appropriate response
-3. The responder can also push server-initiated messages at the correct timing intervals
-
-This means your service's WebSocket dependencies are mocked just like HTTP dependencies, using real captured traffic patterns.
+A client message with the wrong type or a different payload, or no client message within 30 seconds, ends the mocked session without a close frame. The responder serves the recorded payloads as captured, so responder transforms do not apply to messages. A client message that carries a timestamp or a generated ID will not match. The recorded subprotocol is echoed only when the client offers it.
 
 ### Mocking with proxymock
 
-For local development, record a WebSocket session through proxymock:
-
-```bash
-proxymock record --out ./ws-recording --out-format json
-```
-
-Configure the client to send its HTTP and WebSocket traffic through proxymock, then exercise the connection. Include a server message sent immediately after connection, a text message, and a binary message if your app uses both. Stop the recording after the WebSocket connection closes.
-
-Replay the session with passthrough disabled:
-
-```bash
-proxymock mock --in ./ws-recording --out ./ws-results --no-passthrough
-```
-
-Point the client at the mock proxy and repeat the same interaction. Disabling passthrough makes the test fail if a request is not served from the recording.
-
-Each replayed WebSocket connection performs a fresh upgrade handshake. proxymock calculates `Sec-WebSocket-Accept` from the `Sec-WebSocket-Key` sent by the current client, so a new client can connect without reusing the handshake value from the recording. Verify that the client receives a `101 Switching Protocols` response, then receives the captured server message and responses to its text or binary messages.
+Point the client at a mapped mock port or forward proxy. See [Mock the downstream endpoint](./websocket/proxymock.md#mock-the-downstream-endpoint) for a complete exchange with passthrough disabled.
 
 ## Supported frame types
 
-| Frame Type | Capture | Replay | Mock |
-|---|---|---|---|
-| Text frames | Yes | Yes | Yes |
-| Binary frames | Yes | Yes | Yes |
-| Ping/Pong | Yes | Answered by the client | Yes |
-| Close | Yes | Yes | Yes |
-
-:::caution
-Compression extensions (`permessage-deflate`) are supported for capture but may affect frame-level matching during replay. If you see unexpected mismatches, check whether compression settings differ between the original and replay environments.
-:::
+| Type | Generator replay | Responder mock |
+| --- | --- | --- |
+| Text and binary | Sends client messages and reads live server messages for comparison. | Checks client payloads and sends recorded server payloads. |
+| Ping and pong | Skips recorded entries. The client handles ping responses. | Skips recorded client entries and can send recorded server controls. |
+| Close | Sends or reads the recorded closing exchange. | Handles the close as the recorded exchange ends. |
 
 ## Known limitations
 
-- **Long-lived connections:** WebSocket connections that stay open for hours or days will produce very large RRPair sets. Use time-bounded captures to keep snapshot sizes manageable
-- **Binary protocol payloads:** binary frames are captured and replayed faithfully, but the Traffic Viewer's diff and inspection tools work best with text/JSON payloads
-- **Server-initiated messages:** the mock responder supports server pushes based on captured timing, but dynamic server-push logic (e.g., push when a database row changes) cannot be simulated from captured traffic alone
-- **Connection multiplexing:** if your application multiplexes multiple logical channels over a single WebSocket connection, each message is still captured individually, but Speedscale does not interpret the multiplexing protocol
-- **Variable frame boundaries or order:** replay matches the captured WebSocket frames. If a client batches, splits, or reorders messages differently between runs, the frames may not match even when the combined application payload is equivalent. proxymock does not parse application protocols such as GraphQL over WebSocket to reconstruct stateless request/response exchanges. Replay is most predictable when the client sends the same messages with the same frame boundaries and order.
+- **Missing handshake.** Start capture before connecting. Preserve the handshake and messages together when filtering a recording.
+- **Unexpected status instead of `101`.** Check the target scheme, path, authentication, and offered subprotocol before inspecting message mismatches.
+- **Timeouts or shifted comparisons.** Find the first unexpected or missing message in the same connection. A server push introduced by a new version can shift the comparisons that follow.
+- **Compression and other extensions.** Replay and mock negotiate no extensions, so live messages are uncompressed. A session captured with `permessage-deflate` stores compressed payloads that will not match. Capture with compression turned off.
+- **Binary payloads.** Inspect the binary payload when a text diff is unhelpful.
+- **Volatile client payloads.** The mock compares client messages byte for byte. Keep timestamps and generated IDs out of the client messages of a session you mock, or test that client with a replay instead.
+- **Application protocols.** Replay uses the recorded message sequence. For protocols that multiplex logical channels or send messages in variable order, add application-level checks for the semantics that matter.
+
+For UI behavior, use [Browser Journeys](./browser-journeys/index.md). For the WebSocket handshake and message stream, use the protocol replay described here.

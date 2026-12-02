@@ -27,6 +27,8 @@ Adding anything to your CI/CD pipeline generally involves the same 3 steps:
 1. Executing the right **script** to perform a desired action (see [#2. The Script](#2-the-script))
 1. Authentication (see [#3. The API Key](#3-the-api-key))
 
+For Playwright and WebSocket examples, see [Browser and WebSocket](../../guides/browser-and-websocket.md).
+
 ## Prerequisites
 
 In order to integrate **proxymock** into your CI/CD you will need:
