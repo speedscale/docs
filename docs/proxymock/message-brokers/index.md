@@ -23,7 +23,7 @@ A broker client opens its connection to the broker, so every call on it is outbo
 
 | Broker | Record with proxymock | Record in a cluster | Mock | Test a consumer | Test a producer | TLS |
 |---|---|---|---|---|---|---|
-| [Kafka](./record/kafka.md) | Yes, through a listener that advertises proxymock's port | Yes, sidecar and eBPF | Yes | Yes: recorded `Fetch` responses are produced to the broker | Yes: the `kafkaOutput` assertion compares the records and offset commits, in Speedscale cloud | Mock: yes. Replay: `tlsMode`. Record a plaintext listener with proxymock. |
+| [Kafka](./record/kafka.md) | Yes, through a listener that advertises proxymock's port | Yes, sidecar and eBPF | Yes | Yes: recorded `Fetch` responses are produced to the broker | Yes: the `kafkaOutput` assertion compares the records and offset commits | Mock: yes. Replay: `tlsMode`. Record a plaintext listener with proxymock. |
 | [RabbitMQ (AMQP 0.9.1)](./record/rabbitmq.md) | Yes | Yes, sidecar and eBPF | Yes | Yes: recorded `Basic.Deliver` and `Basic.Get` messages are published | Partly: a publish to a recorded exchange and routing key is a hit; bodies are not compared | Yes, AMQPS |
 | [Amazon MQ for RabbitMQ](./record/rabbitmq.md#amazon-mq) | Yes, AMQPS on 5671 | Yes, with TLS interception | Yes | Yes | As RabbitMQ | Required by the broker |
 | [Google Pub/Sub](./record/google-pubsub.md) | Yes, gRPC and REST | Yes, gRPC and REST | Yes, including redelivery for pull subscribers | Yes, republish mode for pull subscribers; inbound HTTP replay for push | Yes, `httpOutput` compares gRPC publishes per message | Yes. The emulator is plaintext. |
