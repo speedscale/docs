@@ -17,7 +17,7 @@ A [locked snapshot](./locking-a-snapshot.md), or one still being analyzed, canno
 3. Change the headers, one `Name: value` per line, or the body.
 4. Click **Save**.
 
-Only the headers you changed are saved, and a header you delete is removed. When the body changes, its `Content-Length` header changes with it. A body that is not text, such as a compressed or binary one, cannot be edited here, but its headers can. A header recorded with several values is saved as one value, joined with commas.
+Only the headers you changed are saved, and a header you delete is removed. When the body changes, its `Content-Length` header changes with it. For a compressed or binary body, you can edit the headers only. A header recorded with several values is saved as one value, joined with commas.
 
 ## Find and replace
 
