@@ -62,6 +62,10 @@ A few transforms only act during a replay. [`token_fetch`](./transforms/token_fe
 
 A step that fails shows its error on that step, and the steps after it show as not run. A step can also succeed with an empty value, such as a `json_path` whose path is absent when `create` is left on, and the editor flags that too.
 
+## Preview transforms on the whole snapshot
+
+The chain preview runs one chain on one request. To see what your changes do to every request before you save them, open the list menu on the **Prepare** tab and select **Preview transforms on the whole snapshot**. The preview runs as a background job and opens in a new tab, so the changes you have not saved stay on the **Prepare** tab. With unsaved changes, it compares the snapshot under its saved transforms with the snapshot under your changes. With none, it compares the recorded traffic with the saved transforms. The result pairs each request before and after and counts how many changed, with a filter for each status, the same view as an [aligned comparison](../compare-rrpairs.md#auto-align-two-recordings). Each recording is read up to its first 50,000 requests.
+
 ## Extractors and Transforms
 
 Each chain extracts a value, applies its transforms in order, then writes the result back. See [Basic Principles](/concepts/transforms.md#basic-principles) for the execution model and [Where to Transform Traffic](/concepts/transforms.md#where-to-transform-traffic) for generator and responder placement.
