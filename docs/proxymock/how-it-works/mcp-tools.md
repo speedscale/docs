@@ -129,7 +129,7 @@ Regression checks for a code change: pass 'baseline' with an earlier replay's ou
 
 The replay is held to a test config's goals, as a cloud replay is: the built-in regression config by default (assertions must all pass, and no virtual user may fail), or the workspace config named by 'test_config'. Goals with a local source (match rate, response rate, request counts, throughput, latency, failed virtual users, and assertion percentages, computed by running the config's assertion groups) are evaluated; goals on mock match statistics or container CPU and memory are reported by name as not evaluated locally. A missed goal fails the replay with exit code 1, the same code a triggered 'fail-if' condition uses; either one fails the run.
 
-The replay runs in the background: use the list_running tool to see when it finishes and the read_process_logs tool to inspect results, which include the exit code, a TEST CONFIG GOALS section naming each goal as PASS, FAIL or NOT EVALUATED, a READINESS section grading the run A to F per family on the same scale as a Speedscale cloud report with a Ready or Not ready verdict, and whether any 'fail-if' condition triggered. The verdict, including the goal verdict under "goals" and the readiness grade under "goals.readiness", is written to replay-verdict.json in the output directory. The readiness verdict sets the exit code only when the test config's readiness section marks a family as blocking. When a request, journey or gate fails, the output directory also holds replay-failures/index.json: one entry per distinct failure with its likely cause (sut-regression, mock-gap, volatile-data, environment or test-config), a JSON bundle of the evidence (recorded and replayed pair, changed fields, and the calls the application made to its mocked dependencies meanwhile) and a fix prompt in Markdown. Read it before the individual RRPairs: it is the short way from a failed replay to the change that fixes it. After completion, run the generate_report tool on the output directory for latency percentiles and quality scores.
+The replay runs in the background: use the list_running tool to see when it finishes and the read_process_logs tool to inspect results, which include the exit code, a TEST CONFIG GOALS section naming each goal as PASS, FAIL or NOT EVALUATED, a READINESS section grading the run A to F per family on the same scale as a Speedscale cloud report with a Ready or Not ready verdict, and whether any 'fail-if' condition triggered. The verdict, including the goal verdict under "goals" and the readiness grade under "goals.readiness", is written to replay-verdict.json in the output directory. The readiness verdict sets the exit code only when the test config's readiness section marks a family as blocking. When a request, journey or gate fails, the output directory also holds replay-failures/index.json: one entry per distinct failure with its likely cause (sut-regression, mock-gap, credentials, volatile-data, environment or test-config), a JSON bundle of the evidence (recorded and replayed pair, changed fields, and the calls the application made to its mocked dependencies meanwhile) and a fix prompt in Markdown. Read it before the individual RRPairs: it is the short way from a failed replay to the change that fixes it. After completion, run the generate_report tool on the output directory for latency percentiles and quality scores.
 
 Set 'test_config' to run a test config authored in this workspace as the base config for the replay (author one with the test_config tool); the parameters above still override its load settings, and its goals still apply.
 
@@ -137,6 +137,35 @@ Set 'test_config' to run a test config authored in this workspace as the base co
 | --- | --- | --- | --- |
 | `in-directory` | array | **yes** | Directories containing the test RRPair files. Directories are read recursively. Usually these directories end with 'proxymock' and are contained in the current repository. |
 | `baseline` | string | no | Output directory of an earlier replay of the same recording. Pairs are matched by refUuid, so the verdict can tell a mismatch that already existed there from a new one. It also scores response fields that vary across calls to an endpoint, which are otherwise ignored: one that changed in this replay but on no call to that endpoint in the baseline is a mismatch. |
+| `browser` | string | no | A directory of Playwright journeys (spec files) to run instead of replaying the recorded tests. A playwright.config at its root is honored (projects, retries, use); the browser_* settings override it for this run. 'test-against' is then the frontend's base URL. Needs node and @playwright/test with its browsers installed next to the journeys. To answer the frontend's API calls from mocks, start mock_server_start on the recording and pass its proxy as 'browser-proxy' with 'browser-ignore-https-errors'. Each journey's result (per project, with attempts and a flaky outcome) is in browser-journey-results.json in the output directory and in replay-failures/. |
+| `browser-a11y` | boolean | no | With browser: scan every page each journey shows for accessibility violations with axe-core (WCAG 2.0 and 2.1 A and AA by default). Each journey's violations, worst first, are in its results; the browserA11y* goal metrics count them for the run. axe-core comes from @axe-core/playwright next to the journeys, or the browser generator image. |
+| `browser-a11y-disable-rules` | array | no | With browser: axe rule ids to leave out, such as color-contrast. Implies the scan. |
+| `browser-a11y-fail-on` | string | no | With browser: fail a journey with a violation of at least this impact. Implies the scan. |
+| `browser-a11y-tags` | array | no | With browser: axe rule tags to scan for instead, such as wcag2aa or best-practice. Implies the scan. |
+| `browser-block` | array | no | With 'browser': URL globs to abort in the browser, for analytics or chat scripts that make journeys nondeterministic. |
+| `browser-color-scheme` | string | no | With browser: the color scheme pages see. |
+| `browser-devices` | array | no | With browser: run every journey on each Playwright device, such as "iPhone 15" or "Pixel 7" (viewport, user agent, touch and the device's engine). |
+| `browser-engines` | array | no | With browser: run every journey in each browser: chromium, firefox, webkit, or a branded channel such as chrome or msedge (installed separately; not available in a cluster). Replaces the journeys' own projects, keeping projects they depend on such as a login setup. |
+| `browser-fail-on-flaky` | boolean | no | With browser: count a journey that passed only on a retry as failed. |
+| `browser-geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
+| `browser-ignore-https-errors` | boolean | no | With 'browser': accept any TLS certificate in the browser, needed when 'browser-proxy' intercepts HTTPS. |
+| `browser-locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser-no-quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
+| `browser-permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
+| `browser-project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
+| `browser-proxy` | string | no | With 'browser': send the browser's traffic through this HTTP proxy, for example a running mock server at http://localhost:4140, so the frontend's API calls are answered by mocks. |
+| `browser-recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
+| `browser-recover-api-key-env` | string | no | With 'browser-recover-model': name of the environment variable holding the model's API key (openai, anthropic, azure-openai). The key itself is never passed. |
+| `browser-recover-endpoint` | string | no | With 'browser-recover-model': API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
+| `browser-recover-model` | string | no | With 'browser': the model asked for a replacement locator when a step's locator finds nothing, such as qwen3:14b; turns on 'browser-recover'. The page's accessibility tree is sent to it. |
+| `browser-recover-provider` | string | no | With 'browser-recover-model': its provider. Default openai-compatible with 'browser-recover-endpoint', else bedrock. |
+| `browser-retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
+| `browser-shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
+| `browser-timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
+| `browser-update-snapshots` | string | no | With 'browser': write the screenshot and ARIA snapshot baselines the run produced back into the journeys directory (Playwright's --update-snapshots). |
+| `browser-video` | string | no | With browser: Playwright's video mode. Omit to keep the journeys' config (else off). |
+| `browser-viewport` | string | no | With browser: browser viewport as WIDTHxHEIGHT, for example 1280x720. |
+| `browser-workers` | number | no | With 'browser': journeys to run in parallel browser contexts. Omit to keep the journeys' config (else 1). |
 | `expect` | string | no | Regular expression selecting the recorded-error endpoints 'verify-fix' expects to be fixed. Requires 'verify-fix'. |
 | `fail-if` | array | no | Condition expressions that mark the replay as failed (exit code 1) when any is true, e.g. ["latency.p99 &gt; 100", "requests.result-match-pct &lt; 95.5"]. A single string is still accepted. 'requests.result-match-pct' compares status codes only; 'requests.response-match-pct' is the share of replayed pairs whose response matched, body included, as replay-verdict.json scores them, and is not reported in load test mode. Applies in addition to the test config's goals. Check the process logs to see whether a condition triggered. |
 | `fail-on-new-mismatch` | boolean | no | Exit 3 when a pair fails differently than it failed in 'baseline' (a pair that already failed there is exempt only from that same failure). Requires 'baseline'; cannot be combined with 'verify-fix'. |
@@ -149,6 +178,7 @@ Set 'test_config' to run a test config authored in this workspace as the base co
 | `load-plan` | string | no | Path to an experimental JSON load plan (a generator config of independent HTTP load groups), the file 'proxymock replay --load-plan' reads. Cannot be combined with 'vus', 'sessions', 'stages', 'for', 'times' or 'no-out'. |
 | `load-test` | boolean | no | Load test mode only writes a sample of failed or non-matching requests to disk, trading granular data collection for replay speed. Recommended for high-throughput load tests (many vus or long durations). Responses are not scored, so 'requests.result-match-pct' is not reported and cannot be used in 'fail-if', and the verdict checks and 'require-blueprint' are refused with it. When the app runs behind 'proxymock mock', start the mock without an output directory. |
 | `log-to` | string | no | File path to redirect all proxymock output to |
+| `min-dependency-answered` | number | no | Percent (0..100) of its calls each dependency must have answered, by a mock hit or a passthrough. A dependency below it, or one that answered none, makes the verdict not-covered, which exits 4 when 'fail-on-new-mismatch', 'fail-if' or 'test-config' is set (not with 'verify-fix'). Default 0: only a dependency that answered none. |
 | `mocks_out` | string | no | The directory the mock server (mocks or 'proxymock mock --out') wrote while it served this replay's dependencies. Requires 'test_config'. It evaluates the config's httpOutput assertion and grades the Mock fidelity and Data layer readiness families; without it they are not evaluated. |
 | `no-out` | boolean | no | Do not write observed requests/responses to disk. Mutually exclusive with 'out-directory'. Verdict checks ('baseline', 'verify-fix', 'semantic', 'fail-on-new-mismatch') and 'load-plan' need the output, so they are refused with it. |
 | `out-directory` | array | no | The one directory to write observed replay request/response files to, as a single-element array (a replay writes to exactly one output directory; more than one is refused). Required unless 'no-out' is set. Unless otherwise instructed use 'proxymock/results/replayed-&lt;date&gt;' where &lt;date&gt; is the output from the command 'date +%Y-%m-%d_%H-%M-%S', or something similar. Keep it under 'results/': output written next to the recordings is read back as input on the next run. |
@@ -243,6 +273,27 @@ Run:
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `action` | string | **yes** | Which operation to run. Read-only: 'clusters', 'namespaces', 'workloads', 'defaults', 'status'. Mutating: 'start', 'cancel'. |
+| `browser` | string | no | A directory of Playwright journeys (spec files) to run instead of replaying the recorded tests. A playwright.config at its root is honored (projects, retries, use); the browser_* settings override it for this run. action=start: the journeys run in the cluster against 'target', the frontend URL as the cluster reaches it, and are stored with the snapshot. A responder beside the browser answers the frontend's API calls from the recording; no_mocks (or mock_enabled=false) sends them to the real APIs and the report compares them with the recording. 'workload', 'routes', 'mocks' and the mock attachments do not apply. |
+| `browser_a11y` | boolean | no | With browser: scan every page each journey shows for accessibility violations with axe-core (WCAG 2.0 and 2.1 A and AA by default). Each journey's violations, worst first, are in its results; the browserA11y* goal metrics count them for the run. axe-core comes from @axe-core/playwright next to the journeys, or the browser generator image. |
+| `browser_a11y_disable_rules` | array | no | With browser: axe rule ids to leave out, such as color-contrast. Implies the scan. |
+| `browser_a11y_fail_on` | string | no | With browser: fail a journey with a violation of at least this impact. Implies the scan. |
+| `browser_a11y_tags` | array | no | With browser: axe rule tags to scan for instead, such as wcag2aa or best-practice. Implies the scan. |
+| `browser_color_scheme` | string | no | With browser: the color scheme pages see. |
+| `browser_devices` | array | no | With browser: run every journey on each Playwright device, such as "iPhone 15" or "Pixel 7" (viewport, user agent, touch and the device's engine). |
+| `browser_engines` | array | no | With browser: run every journey in each browser: chromium, firefox, webkit, or a branded channel such as chrome or msedge (installed separately; not available in a cluster). Replaces the journeys' own projects, keeping projects they depend on such as a login setup. |
+| `browser_fail_on_flaky` | boolean | no | With browser: count a journey that passed only on a retry as failed. |
+| `browser_geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
+| `browser_locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
+| `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
+| `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
+| `browser_recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
+| `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
+| `browser_shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
+| `browser_shards` | number | no | With browser: run the journeys in this many generator pods at once, each one Playwright shard, merged into one report. Default one pod. |
+| `browser_timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
+| `browser_video` | string | no | With browser: Playwright's video mode. Omit to keep the journeys' config (else off). |
+| `browser_viewport` | string | no | With browser: browser viewport as WIDTHxHEIGHT, for example 1280x720. |
 | `build_tag` | string | no | action=start: build tag recorded on the report. |
 | `cluster` | string | no | action=namespaces, workloads and start: the cluster to use, by the name action='clusters' lists. Pass this or 'inspector_id'. |
 | `debug` | boolean | no | action=start: run the replay as a debug session. The workload and mocks are prepared exactly as for a plain replay, then the generator parks before the first recorded request and sends nothing until the replay_debug tool tells it to (step, run_to, skip, jump, finish, abort); the dashboard's report page can drive the same session. Finishing restores the workload like any replay; a session with no command for 'debug_idle_timeout' finishes itself. |
@@ -276,21 +327,43 @@ Run:
 Write and repair Playwright browser journeys with the frontend's API calls answered from a recording by proxymock mock, so nothing clicked writes to a real system. Needs Node.js, @playwright/test (from the journeys directory or SPEEDSCALE_PLAYWRIGHT_DIR) and its Chromium.
 
 - action=sessions lists the recording's users, longest first.
+- action=create has a model write a journey from a description such as "sign in and open order #2": the model uses the frontend one action at a time, sees which API calls each action made and whether the recording answered them, and the actions that worked become a plain spec ending in the assertions it made. The spec is written to the journeys directory only when it passes a replay against the recording; otherwise the result has the spec and the reason. The page's accessibility tree goes to the model; secrets are filled from JOURNEY_&lt;NAME&gt; environment variables and never sent. Needs model (and model-endpoint for a local server such as Ollama). Takes a few minutes.
+- action=discover is for a frontend with no recording yet. It visits the pages by following links only (no button clicks or form submits), records the live API calls they make with proxymock record, and has a model write a test plan of the journeys a user takes to proxymock/journey-plan.md, each with the create command for it. sign-in (a goal such as "sign in as alice@example.com") is reached first so the crawl sees signed-in pages. author=true also writes each planned journey as create does, but with the model clicking and submitting against the live backend so the journey's calls are recorded; set it only when the user said the backend is one to test against, and allow-writes only when they agreed to journeys that change data. Needs model. Takes several minutes, longer with author.
 - action=explore follows one recorded user's API calls in order and finds the link, button or form fill that makes each, filling forms with the values the call was recorded with. It writes a spec whose steps wait for those calls and says which calls no action made. Secret fields are read from JOURNEY_&lt;FIELD&gt; environment variables. Takes a minute or two.
 - action=heal runs the journeys and, for each that failed because an action's locator lost its element, tries the elements that most resemble it. A replacement is accepted only when the journey passes and makes the same API calls as the newest replay where it passed. It returns a patch and never writes the journeys: show the user the diff and let them apply it. It never changes an assertion.
+- action=history reads the journey results recent replays kept (the workspace's results, or 'baseline') and returns, per journey, its outcomes in each run, pass and flaky rates, p50 and p95 duration and its most recent failure, the journeys that pass least often first. Use it to tell a new failure from a journey that has been failing or flaking for a while. Each journey has a flake rate (runs passed only on a retry plus flips between passing and failing) and is marked flaky when it passed on a retry or flipped at least twice, and quarantined when a quarantine covers it.
+- action=quarantine manages the workspace's browser-quarantine.json: journeys that still run and are reported in every browser replay but cannot fail it, its goals or CI. quarantine-action=list (default), add (journey title, file, optional project, reason, ttl) or release (journey title or quarantine id). Quarantine only when the user agrees, with a reason such as a ticket, and suggest committing the file; a replay with browser no_quarantine checks whether a quarantined journey is fixed.
 
 Replay the journeys with replay_traffic (browser) through mock_server_start.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `action` | string | **yes** |  |
+| `allow-writes` | boolean | no | discover with author: also write the journeys that change data. Only when the user agreed. |
 | `api-host` | string | no | The host the frontend calls, when the recording names another (host or host:port). |
-| `baseline` | array | no | heal: replay output to find the newest run where each journey passed. Default: the workspace's results. |
+| `author` | boolean | no | discover: also write each planned journey against the live backend. Only when the user said that backend is one to test against. |
+| `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
+| `description` | string | no | create: what the journey does, such as "sign in and open order #2". Required for create. |
+| `file` | string | no | quarantine add: the journey's spec file relative to the journeys root. |
+| `hint` | string | no | create and discover: notes such as which account to sign in with or pages to leave alone. Never a secret. |
 | `in-directory` | array | no | Recording of the browser or of the backend. Default: the proxymock workspace in the working directory. |
-| `journey` | string | no | heal: only journeys whose title contains this. |
-| `journeys-directory` | string | no | explore: where to write the spec (default proxymock/journeys). heal: the journeys to heal (required). |
+| `journey` | string | no | heal: only journeys whose title contains this. quarantine add: the journey's title as history shows it (describe blocks and test title joined with " &gt; "). quarantine release: the title or the quarantine id. |
+| `journeys-directory` | string | no | create, discover and explore: where to write specs (default proxymock/journeys). heal: the journeys to heal (required). |
+| `limit` | number | no | history: most recent runs to include (default 20, at most 50). |
+| `max-journeys` | number | no | discover: most journeys the plan proposes (default 5). |
+| `max-pages` | number | no | discover: most pages the crawl visits (default 25). |
+| `model` | string | no | create and discover: the model that plans, such as claude-sonnet-5-5 or qwen3:14b. Required for both. |
+| `model-api-key-env` | string | no | create and discover: the environment variable holding the model's API key (openai, anthropic, azure-openai). |
+| `model-endpoint` | string | no | create and discover: API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
+| `model-provider` | string | no | create and discover: the provider of model. Default: openai-compatible with model-endpoint, else bedrock. |
+| `name` | string | no | create: the spec file name without .spec.ts. Default: from the description. |
+| `project` | string | no | quarantine add: only in this Playwright project. Default: every project. |
+| `quarantine-action` | string | no | quarantine: list (default), add or release. |
+| `reason` | string | no | quarantine add: why, such as a ticket or the flake rate seen. |
 | `session` | string | no | explore: the recorded session to follow, or a prefix of it. Default: the longest. |
-| `start` | string | no | explore: the page the user starts on, relative to the URL. Default: /. |
+| `sign-in` | string | no | discover: a goal reached before the crawl, such as "sign in as alice@example.com". |
+| `start` | string | no | create, discover and explore: the page the user starts on, relative to the URL. Default: /. |
+| `ttl` | string | no | quarantine add: end it by itself after this Go duration, such as 336h. Default: until released. |
 | `url` | string | no | The running frontend, such as http://localhost:5173. Required for explore and heal. |
 
 ### Analyze
@@ -404,7 +477,7 @@ Findings are classified (value change, magnitude/sign shift, null flip, type cha
 
 _Read-only._
 
-Find values that drift (vary) across two or more RRPair directories, e.g. a recording vs. a replay, or several replay runs. Returns a JSON DriftReport listing every field whose value changed between sources, with prefilled transform recommendations for stabilizing mock matching. Covers HTTP and gRPC RRPairs only; other protocols (SQL, Redis, Kafka and the rest) are skipped.
+Find values that drift (vary) across two or more RRPair directories, e.g. a recording vs. a replay, or several replay runs. Returns a JSON DriftReport listing every field whose value changed between sources for the same logical call, with prefilled transform recommendations for stabilizing mock matching. Fields that vary only between requests inside one source (calls served by the same recording, such as per-user headers) are listed separately under withinSetVariation: they do not vary between runs. Covers HTTP and gRPC RRPairs only; other protocols (SQL, Redis, Kafka and the rest) are skipped.
 
 Each source is a directory of RRPair files or a single jsonl file (raw.jsonl from a snapshot, raw_rr.jsonl from a report); the formats can be mixed. Sensitivity controls noise filtering:
 
@@ -423,7 +496,7 @@ Each source is a directory of RRPair files or a single jsonl file (raw.jsonl fro
 
 Analyze the RRPair (request/response pair) files in a local directory and work the general replay-tuning recommendations the analyzer finds. Select the operation with 'action':
 
-- 'list' (read-only): analyze the directory and list recommendations. Two kinds are returned. transform: mechanical fixes needed for the traffic to replay or mock cleanly: JWT re-signing, timestamp shifting, message-id rotation, data redaction; each carries transform chains. traffic: informational findings about the recorded traffic itself. Recommendations the user already rejected are filtered out.
+- 'list' (read-only): analyze the directory and list recommendations. Two kinds are returned. transform: mechanical fixes needed for the traffic to replay or mock cleanly: JWT re-signing, timestamp shifting, message-id rotation, data redaction; each carries transform chains. traffic: informational findings about the recorded traffic itself. Each recommendation has a purpose and the list is grouped by it: replay (rewrites the requests a replay sends: credentials, values carried between requests), mocks (changes how the mock server matches requests or what it returns), load (makes concurrent virtual users send distinct requests; not needed for mock matching), dlp (redacts stored traffic; changes replayed requests and can break mock matching), sessions (observe-only; attributes traffic to users), findings (traffic findings; nothing to accept), other. Recommendations that share kind, title and direction (one per endpoint) are listed as one entry with all their ids. Recommendations the user already rejected are filtered out.
 - 'accept' (writes blueprint): merge one recommendation's transform chains into the workspace's per-service tuning blueprint on disk by 'id'. No RRPair files are rewritten; replay and mock runs in this workspace apply the blueprint automatically.
 - 'reject' (writes state): record the id in the workspace so the recommendation stops appearing in 'list'.
 
@@ -436,6 +509,8 @@ This is a different id space from the mocks tool, which handles the Mocks-view m
 | `action` | string | **yes** | Which recommendations operation to run: 'list' is read-only; 'accept' and 'reject' write workspace state. |
 | `in-directory` | array | **yes** | Directory containing RRPair files to analyze. Exactly one directory; the tuning blueprint and rejection state are stored under it. Usually ends with 'proxymock' and is contained in the current repository. |
 | `id` | string | no | Recommendation id as returned by action=list. Required for accept and reject. |
+| `purpose` | string | no | action=list only. Optional filter: list only recommendations of this purpose. Default is all. |
+| `reason` | string | no | action=reject only. 'not_sensitive' when the field holds no sensitive data: for a DLP field classifier recommendation the classifier then stops proposing that field and fields with the same key. 'no_rule_needed' when the data is sensitive but needs no rule; nothing is learned. Omit when unsure: omitted is the same as 'no_rule_needed'. Ask the user before choosing 'not_sensitive'. |
 | `type` | string | no | action=list only. Optional filter: 'transform' or 'traffic'. Default is both. |
 
 #### `mocks`
@@ -453,7 +528,8 @@ The workspace usually comes from 'proxymock cloud pull report &lt;id&gt;', which
 | --- | --- | --- | --- |
 | `action` | string | **yes** | Which mocks operation to run: 'analyze' and 'similar' are read-only; 'accept' and 'undo' write the tuning blueprint. |
 | `in-directory` | array | **yes** | Exactly one workspace directory holding both analysis sides as run directories (usually snapshot-* and report-*). The tuning blueprint is stored under it. |
-| `all` | boolean | no | action=accept only: accept every open recommendation with its default transform (the web UI's 'Accept all'). |
+| `all` | boolean | no | action=accept only: accept every open recommendation with its default transform (the web UI's 'Accept all'). Recommendations that can give a request that already matches another request's answer (a cause, or an impact that merges recorded answers) are held back and listed. |
+| `force` | boolean | no | With all=true: also accept the recommendations accept-all holds back. |
 | `id` | string | no | A recommendation id (shaped '&lt;service&gt;\|&lt;target&gt;', with a '#&lt;scope&gt;' suffix when several groups recommend the same target) for action=accept/undo, or a projected-miss id for action=similar. Both are returned by action=analyze. Required for accept (unless all=true), undo, and similar. |
 | `max` | number | no | action=similar only: how many nearest candidates to return (default 3). |
 | `mock-source` | string | no | Optional run-directory name (or absolute RRPair directory) supplying the recorded mock signatures. Auto-discovered when omitted: the newest snapshot-*/recorded-*/mocked-* run. |
@@ -907,6 +983,26 @@ Everything here needs only a kubeconfig. The inspect and replay actions are serv
 | --- | --- | --- | --- |
 | `action` | string | **yes** | Which cluster operation to run. Read-only: 'capture-status', 'replay-prepare', 'replay-status', 'replay-logs', 'status', 'topology', 'namespaces', 'nodes', 'workloads', 'pods', 'services', 'dependencies', 'logs', 'events'. Mutating: 'inject', 'uninject', 'replay-start', 'replay-cancel'. |
 | `all` | boolean | no | action=replay-status listing: include replays that are no longer running but are still in the cluster. |
+| `browser` | string | no | A directory of Playwright journeys (spec files) to run instead of replaying the recorded tests. A playwright.config at its root is honored (projects, retries, use); the browser_* settings override it for this run. action=replay-start: the journeys run in the generator pod against 'target', the frontend URL as the cluster reaches it, and ride in the snapshot (staged in the cluster, or pushed with it to Speedscale cloud on snapshot_source=cloud). A responder beside the browser answers the frontend's API calls from the recording; mock_enabled=false sends them to the real APIs instead. 'mocks', 'workload' and 'routes' do not apply. replay_mode defaults to generator-only. |
+| `browser_a11y` | boolean | no | With browser: scan every page each journey shows for accessibility violations with axe-core (WCAG 2.0 and 2.1 A and AA by default). Each journey's violations, worst first, are in its results; the browserA11y* goal metrics count them for the run. axe-core comes from @axe-core/playwright next to the journeys, or the browser generator image. |
+| `browser_a11y_disable_rules` | array | no | With browser: axe rule ids to leave out, such as color-contrast. Implies the scan. |
+| `browser_a11y_fail_on` | string | no | With browser: fail a journey with a violation of at least this impact. Implies the scan. |
+| `browser_a11y_tags` | array | no | With browser: axe rule tags to scan for instead, such as wcag2aa or best-practice. Implies the scan. |
+| `browser_color_scheme` | string | no | With browser: the color scheme pages see. |
+| `browser_devices` | array | no | With browser: run every journey on each Playwright device, such as "iPhone 15" or "Pixel 7" (viewport, user agent, touch and the device's engine). |
+| `browser_engines` | array | no | With browser: run every journey in each browser: chromium, firefox, webkit, or a branded channel such as chrome or msedge (installed separately; not available in a cluster). Replaces the journeys' own projects, keeping projects they depend on such as a login setup. |
+| `browser_fail_on_flaky` | boolean | no | With browser: count a journey that passed only on a retry as failed. |
+| `browser_geolocation` | string | no | With browser: browser location as LATITUDE,LONGITUDE, for example 52.52,13.40. |
+| `browser_locale` | string | no | With browser: browser locale, for example de-DE. |
+| `browser_no_quarantine` | boolean | no | With browser: let quarantined journeys fail the replay too, to check whether one is fixed. By default the workspace's browser-quarantine.json applies (see browser_journeys action=quarantine): those journeys run and are reported but cannot fail the replay. |
+| `browser_permissions` | array | no | With browser: browser permissions to grant up front, for example geolocation. |
+| `browser_project` | array | no | With browser: run only these projects of the journeys' own playwright.config, with the projects they depend on. |
+| `browser_recover` | boolean | no | With browser: let a step whose locator no longer finds its element carry on with a replacement a model suggests from the page's accessibility tree. A journey that recovers passes only if its calls are all answered from the recording, and is reported with the old and new locator. replay_traffic asks the model its browser-recover-model parameter names; a cluster or cloud replay asks the tenant's configured model. |
+| `browser_retries` | number | no | With browser: retry a failed journey up to this many times; one that passes on a retry is reported flaky. Omit to keep the journeys' config (else 0). |
+| `browser_shard` | string | no | With browser: run one share of the journeys as INDEX/TOTAL, for example 2/4. |
+| `browser_timezone` | string | no | With browser: browser time zone, for example Europe/Berlin. |
+| `browser_video` | string | no | With browser: Playwright's video mode. Omit to keep the journeys' config (else off). |
+| `browser_viewport` | string | no | With browser: browser viewport as WIDTHxHEIGHT, for example 1280x720. |
 | `build_tag` | string | no | action=replay-start: build tag recorded on the report (the TrafficReplay spec field the operator copies into the test config's cluster.buildTag, so it wins over a test config's own value). Same as cloud_replay 'build_tag'. |
 | `container` | string | no | action=logs: container to read within each pod. Omit for the pod's first container. |
 | `debug` | boolean | no | action=replay-start: run the replay as a debug session. The operator prepares the workload and mocks exactly as for a plain replay, then the generator parks before the first recorded request and sends nothing until the replay_debug tool tells it to (step, run_to, skip, jump, finish, abort). Finishing restores the workload like any replay; a session with no command for 'debug_idle_timeout' finishes itself. Needs the TrafficReplay operator (not namespaced=true). |
