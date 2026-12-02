@@ -100,10 +100,7 @@ In proxymock web, the **API Contracts** page lists, attaches and removes these c
 Reports pulled with `proxymock cloud pull report <id>`: the report metadata as `reports/<id>.json` and its artifacts under `reports/<id>/`. The report's RRPairs are expanded separately into `proxymock/report-<id>/` unless you pass `--no-out`.
 
 ### `dataframes/`
-Payloads referenced by transforms — for example the CSV a `csv_dataframe`
-transform draws values from, stored at `dataframes/<id>/payload.csv`. Removing a
-dataframe that a blueprint still references will break that transform, so treat
-this directory as configuration, not scratch. **Generate with AI** in proxymock web's Dataframes view saves the CSV it generates here too.
+Payloads referenced by transforms, for example the CSV a `csv_dataframe` transform draws values from, stored at `dataframes/<id>/payload.csv`. Removing a dataframe that a blueprint still references will break that transform, so treat this directory as configuration, not scratch. **Generate with AI** in proxymock web's Dataframes view saves the CSV it generates here too.
 
 ### `secrets/`
 Local credentials that transforms resolve at runtime via the `${{secret:name/key}}` syntax: database passwords, JWT signing keys, AWS access keys, and the like. Each secret is a plain file whose contents are the value, grouped one directory per secret (`secrets/<name>/<key>`). proxymock discovers this directory by walking up from `--in`, so transforms re-sign tokens or re-authenticate connections without hardcoding sensitive values into your recordings or blueprints. **Never commit `secrets/` to version control.** See [Secrets](/proxymock/guides/secrets.md) for the full reference.
