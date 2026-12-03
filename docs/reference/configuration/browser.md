@@ -41,6 +41,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `journeyTimeout` | duration | Playwright's default (30 seconds) | The longest one journey may run, such as `"60s"`. |
 | `responderProxy` | boolean | `false` | Send the browser's traffic through a responder running beside it, which answers the calls the recording has and passes every other host through. In a cluster the operator adds the responder to the generator pod. See [Mocks and real APIs](../../guides/browser-journeys/mocks-and-real-apis.md). |
 | `observeRealApis` | boolean | `false` | With `responderProxy`, send every call to the real API instead of answering from the recording, and compare each answer with the recorded call it matches. |
+| `isolation` | object | none | Run the journeys as an isolation test: pin the browser's clock and randomness to the recording's and fail every call the recording does not answer. See [Isolation](#isolation). |
 | `proxy` | string | none | Send the browser's traffic through this HTTP proxy instead, such as `proxymock mock` at `http://localhost:4140`. Wins over `responderProxy`. |
 | `proxyBypass` | list of strings | none | Hosts that skip `proxy` or the responder, in Playwright's bypass format, such as an identity provider a login setup project signs in at. |
 | `ignoreHttpsErrors` | boolean | `false` | Accept any TLS certificate, needed when a proxy intercepts HTTPS. |
@@ -147,6 +148,38 @@ Values that come from a secret or a token are replaced with `[redacted]` in the 
 
 Every role and identity is resolved and its tokens minted before the first journey starts. Each sign-in is written to a file only the generator can read and removed after the run. [Sign in as several users](../../guides/browser-journeys/write-journeys.md#sign-in-as-several-users) has worked examples.
 
+## Isolation
+
+`isolation` makes a journey replay an [isolation test](../../guides/browser-journeys/isolation-test.md) of the frontend. `proxymock journeys record` writes it, with the time and seed its recording run used.
+
+```json
+{
+  "generator": {
+    "browser": {
+      "enabled": true,
+      "responderProxy": true,
+      "isolation": {
+        "enabled": true,
+        "clockTime": "2026-12-02T15:04:05Z",
+        "randomSeed": "5f1c2a9e0b7d4c33",
+        "recordedBaseUrl": "http://localhost:5173"
+      }
+    }
+  }
+}
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | boolean | `false` | Fail closed. A call the recording cannot answer gets an error instead of reaching a real host, and fails the journey that made it. Same-origin event streams and WebSockets are refused, except a dev server's hot reload socket and the paths in `frontendSockets`. A request whose body differs from a recorded one only in times within 5 minutes is answered by it. In a cluster, the browser's responder answers every host itself, one the recording does not have included, and passes nothing through whatever `responder.passthroughMode` says. `proxymock replay` starts a mock server on the recording that passes nothing through when no `proxy` is set. |
+| `clockTime` | timestamp | none | The time the browser's `Date` reports when each journey starts. Unset leaves the real clock. |
+| `clockRunning` | boolean | `false` | Let the clock run on from `clockTime` instead of staying at it, which most apps need. Times in requests then differ from the recording's by a few seconds; with `enabled`, the mock counts times within 5 minutes of the recorded ones as equal. `proxymock journeys record` sets it unless `--clock-fixed`. |
+| `randomSeed` | string | none | Makes `Math.random`, `crypto.randomUUID` and `crypto.getRandomValues` in the page return the same sequence on every page load. |
+| `frontendSockets` | list of strings | none | Paths of same-origin WebSockets that belong to the frontend, such as webpack-dev-server's `/ws`, which `enabled` connects to the frontend instead of refusing. Vite's, Next.js's, the Angular CLI's and sockjs-node's reload sockets are recognized without being listed. |
+| `recordedBaseUrl` | string | none | The frontend the recording was made against. The page's calls to its own origin are sent as if to it, and it is the base URL when the replay names none. |
+
+`proxymock replay` and `proxymock cluster replay start` set the same fields for one run with `--browser-isolated`, `--browser-clock`, `--browser-clock-running`, `--browser-random-seed` and `--browser-recorded-url`.
+
 ## Goals
 
-A journey replay reports the `browserJourneyPassPct` metric, web vitals metrics such as `browserLcpP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.
+A journey replay reports the `browserJourneyPassPct` and `browserMockMissCount` metrics, web vitals metrics such as `browserLcpP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all.

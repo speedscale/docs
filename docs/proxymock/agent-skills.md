@@ -84,6 +84,8 @@ These skills form the proxymock quality loop. They run locally and need no Speed
 | [proxymock-perf-container](https://github.com/speedscale/skills/tree/main/skills/proxymock-perf-container) | Load-test one service with its dependencies mocked, and tell an app limit from a test harness limit. |
 | [proxymock-compare-results](https://github.com/speedscale/skills/tree/main/skills/proxymock-compare-results) | Compare two replays or recordings and show what regressed, improved, or stayed the same. |
 | [proxymock-summarize-recording](https://github.com/speedscale/skills/tree/main/skills/proxymock-summarize-recording) | Summarize a recording: hosts, endpoints, methods, status codes, and volume. |
+| [browser-journey-tests](https://github.com/speedscale/skills/tree/main/skills/browser-journey-tests) | Port a web app's Playwright tests, or write a first set, and run them as [browser journeys](../guides/browser-journeys/index.md) with a regression gate and web-vitals budgets, on your machine, in a hosted test environment, or in a cluster. |
+| [browser-isolation-test](https://github.com/speedscale/skills/tree/main/skills/browser-isolation-test) | Build an [isolation test](../guides/browser-journeys/isolation-test.md) of a frontend: its Playwright journeys drive the real frontend with every backend call answered from one recording, so the test replays on a laptop, in CI or in Kubernetes with no backend connected. |
 
 ## Removed skills
 
