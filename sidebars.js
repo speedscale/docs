@@ -231,7 +231,8 @@ const sidebars = {
             "proxymock/guides/semantic-comparison",
             "proxymock/guides/drift",
             "proxymock/guides/replay-paths",
-            "proxymock/guides/test-configs"
+            "proxymock/guides/test-configs",
+            "proxymock/guides/web-report"
           ],
           "collapsed": true
         },

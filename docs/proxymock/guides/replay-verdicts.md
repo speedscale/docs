@@ -91,7 +91,7 @@ proxymock replay \
   --mocks-out ./proxymock/results/mocked-1
 ```
 
-A difference from the recorded calls fails the goal verdict and exits `1`, and the differences are written to `http-output-diff.json` in the replay output. `proxymock replay score <replay-dir> --mocks-out <dir>` scores a finished replay the same way.
+A difference from the recorded calls fails the goal verdict and exits `1`, and the differences are written to `http-output-diff.json` in the replay output. The `kafkaOutput` and `sqlOutput` assertions write `kafka-diff.json` and `sql-diff.json` the same way; `kafkaOutput` also needs `--mocks-out`. `proxymock replay score <replay-dir> --mocks-out <dir>` scores a finished replay the same way.
 
 Use the actual blueprint name. A violated `--fail-if` condition exits `1`. These metrics and blueprint checks answer different questions from the per-pair verdict; requiring a blueprint proves that at least one of its chains ran, not that the response was correct.
 
@@ -127,7 +127,7 @@ When the replay started the application and wrote its log with `--app-log-to`, t
 
 Each failure lists its likely cause and opens to the evidence: what to do, the statuses and changed fields, and the calls to dependencies. **Open recorded request** and **Open replayed request** open the two pairs in the grid, and **Copy prompt for your agent** copies the fix prompt.
 
-A replay started from the Replay tab writes the same `replay-verdict.json`, summaries and bundles that `proxymock replay` does.
+A replay started from the Replay tab writes the same `replay-verdict.json`, summaries and bundles that `proxymock replay` does, and is held to its test config the same way. The report around the failures shows the readiness grade, mock accuracy by host, output comparisons and LLM metrics; see [Read a Replay Report in proxymock web](./web-report.md).
 
 Its match rate and each endpoint's **Match %** come from that verdict, as `requests.response-match-pct` does, so a changed body counts as a mismatch. A run started with no output directory has no verdict, so its match rate counts status codes only, and the card says so.
 

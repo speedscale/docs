@@ -88,4 +88,4 @@ A statement is reported as unavailable, and counts as a difference, when:
 
 ### Limits <a href="#limits" id="limits"></a>
 
-- The assertion is scored only in Speedscale Cloud replay reports. A local `proxymock replay` does not evaluate it.
+- A local `proxymock replay` evaluates it too, writes `sql-diff.json` to its output folder, and shows the comparison in [proxymock web's report](/proxymock/guides/web-report.md).
