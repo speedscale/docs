@@ -23,15 +23,17 @@ The Speedscale Traffic Viewer is an essential tool for teams aiming to achieve f
 
 ## Service Map from Real Traffic
 
-The Speedscale Traffic Viewer includes a dynamic Graphical Service Map that visualizes the interactions between services based on actual traffic. This real-time mapping provides a clear and intuitive representation of how components within your application communicate, making it easier to understand dependencies, bottlenecks, and data flow.
+The Traffic Viewer opens with a map of the filtered traffic, laid out the way a replay uses it. Requests from clients are on the left as **Tests**, your service is in the middle, and its calls to dependencies are on the right as **Mocks**.
 
-* Real-Time Traffic Visualization: See live interactions between services, complete with request volumes, response times, and error rates.
-* Dependency Mapping: Identify upstream and downstream dependencies between services, helping to pinpoint potential failure points or performance bottlenecks.
-* Dynamic Filtering: Highlight specific services or interactions using filters to focus on critical areas of your system.
+![The traffic map: Tests on the left, the banking-user service in the middle, and four dependencies on the right as Mocks](./traffic/service-map.png)
 
-The Graphical Service Map transforms raw traffic data into actionable insights, empowering teams to optimize architecture, troubleshoot faster, and maintain resilient systems in production.
+Each side lists its busiest rows with a request count and the detected technology. Select **and N more** to list the rest.
 
-![map](./traffic/service-map.png)
+Select a row to filter the traffic to that address and technology.
+
+When the service was seen in a cluster, right-click a row or the service to set up how that workload is captured. An icon marks a workload captured with eBPF, the Java agent or a sidecar.
+
+The replay wizard shows the same map above its steps. A client or dependency you exclude in the wizard stays on the map, faded, and leaves the counts.
 
 ## Request and Response Payload Inspection
 
