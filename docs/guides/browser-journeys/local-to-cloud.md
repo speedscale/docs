@@ -54,6 +54,8 @@ The generated spec clicks but asserts nothing. `journeys/items.spec.ts` is the s
 
 ## Replay with the API stopped
 
+Can the frontend build render the shop with the API response it previously received? Leaving the API stopped makes that experiment easy to interpret. A successful run depends on the recording for the item data. [How a browser mock answers requests](./mocks-and-real-apis.md#mocks-on)
+
 Start the mock server in a second terminal:
 
 ```bash
@@ -225,6 +227,8 @@ Add `--no-mocks` to send the frontend's calls to the real API. See [Run journeys
 > Run the lab's failing journeys in the cluster with a Speedscale Cloud report, then run them with mocks off after `make change-api`. From each report's Journeys tab, name the step and call behind every failure, and restore the API when you finish.
 
 ## Run the journeys in CI
+
+A pull request can check the same interaction with a clean browser and the same recorded item data each time. If a change breaks the journey, the job artifacts give the author a trace or screenshot from that run. [Playwright in CI](https://playwright.dev/docs/ci)
 
 Copy `labs/browser-journeys` into a repository of its own. The proxymock GitHub Action and GitLab component run browser journeys when `browser` names the journeys directory. They answer the frontend's API calls from the recording, install the browsers, and keep the traces and screenshots with the job's artifacts. Install the lab's Playwright dependency first, so the browsers match it:
 
