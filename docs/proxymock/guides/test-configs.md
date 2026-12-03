@@ -94,7 +94,7 @@ Load groups follow the same rules as the load plan on the **Replay** tab. A fiel
 
 **Edit scope** sets which traffic an assertion group, load group or group goal applies to. A scope is one or more groups of conditions on fields such as **Endpoint**, **Operation**, **Host**, **Service** and **Response Status**. A condition on a field the editor does not offer is kept as written and shown read-only.
 
-A password, keytab or client certificate is best written as a `${{secret:name/key}}` reference, which the replay reads from a Kubernetes secret. A literal value is saved into the config file as plain text, and the editor warns when you type one.
+A password, keytab or client certificate is best written as a `${{secret:name/key}}` reference. A replay on your machine reads it from the workspace file `proxymock/secrets/name/key`, and a replay in a cluster reads key `key` of the Kubernetes Secret `name`; see [Secrets](secrets.md). A literal value is saved into the config file as plain text, and the editor warns when you type one.
 
 Validation runs as you edit and lists problems at the top of the section. It uses the same checks as the replay: a load plan the replay would reject, such as a pool whose shares do not total 100%, and an endpoint pattern that does not compile, are reported before you run it.
 
