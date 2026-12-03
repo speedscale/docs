@@ -49,6 +49,12 @@ A spec pushed with a snapshot by proxymock shows as version 0 with the snapshot 
 
 Pushing a snapshot with `proxymock cloud push snapshot --spec <file> --workload <service>` attaches an OpenAPI document to the service itself, so it replaces the current contract for every later replay of that service, not only for that snapshot. A protobuf schema is attached from the service page.
 
+### In proxymock web
+
+A local replay grades Spec adherence against the OpenAPI contract in the workspace, at `proxymock/applications/<workload>.openapi.yaml`. The **API Contracts** page in proxymock web lists those contracts and attaches or removes one: choose the workload and an OpenAPI 3 document (`.yaml`, `.yml` or `.json`, up to 3 MB). A document the validator cannot read is refused, and the workload's current contract stays.
+
+Under **Check traffic against a contract**, pick a contract and a recording or a replay, then click **Check**. Each inbound request and response is held to the contract, as `proxymock validate` holds it: the page counts the conformant calls, the violating ones and those without a route in the contract, and lists each call outside the contract with what differs.
+
 ## What counts as conforming
 
 Under an OpenAPI document, a call conforms when all four checks hold: its method and path match an operation in the spec, its status code is documented for that operation, its request validates against the operation's request schema and its response validates against the response schema.

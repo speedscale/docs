@@ -91,6 +91,8 @@ A blueprint that ran none is called out as a warning. Pass `--require-blueprint 
 ### `applications/`
 Application contracts are named for the workload recorded in inbound RRPairs. Put an OpenAPI 3 contract at `applications/<workload>.openapi.yaml`, where `<workload>` matches the RRPair service (or resource when service is absent). `proxymock coverage --in <recording>` discovers the contract when the recording contains one inbound workload; pass `--workload <name>` when it contains several. A snapshot push places a versioned contract in the service workspace in Speedscale Cloud or a BYOC bucket and pins its SHA-256 digest in the snapshot. The snapshot also carries a copy for portable pulls; a pull does not overwrite a differing local contract. To add a contract to an existing snapshot, run `proxymock cloud push spec <snapshot-id> --workload <name> --spec <path>`.
 
+In proxymock web, the **API Contracts** page lists, attaches and removes these contracts, and checks a recording or a replay against one.
+
 ### `dlprules/` and `filters/`
 [DLP and filter rules](/proxymock/guides/local-rules.md), one `<id>.json` per rule. The DLP Rules and Filter Rules editors in proxymock web save here, `proxymock cloud pull dlp <id>` and `proxymock cloud pull filter <id>` write here, `proxymock cloud push dlp|filter` reads from here, and a bare rule id passed to `--dlp-config` or `--filter-config` is looked up here.
 
@@ -98,10 +100,7 @@ Application contracts are named for the workload recorded in inbound RRPairs. Pu
 Reports pulled with `proxymock cloud pull report <id>`: the report metadata as `reports/<id>.json` and its artifacts under `reports/<id>/`. The report's RRPairs are expanded separately into `proxymock/report-<id>/` unless you pass `--no-out`.
 
 ### `dataframes/`
-Payloads referenced by transforms — for example the CSV a `csv_dataframe`
-transform draws values from, stored at `dataframes/<id>/payload.csv`. Removing a
-dataframe that a blueprint still references will break that transform, so treat
-this directory as configuration, not scratch.
+Payloads referenced by transforms, for example the CSV a `csv_dataframe` transform draws values from, stored at `dataframes/<id>/payload.csv`. Removing a dataframe that a blueprint still references will break that transform, so treat this directory as configuration, not scratch. **Generate with AI** in proxymock web's Dataframes view saves the CSV it generates here too.
 
 ### `secrets/`
 Local credentials that transforms resolve at runtime via the `${{secret:name/key}}` syntax: database passwords, JWT signing keys, AWS access keys, and the like. Each secret is a plain file whose contents are the value, grouped one directory per secret (`secrets/<name>/<key>`). proxymock discovers this directory by walking up from `--in`, so transforms re-sign tokens or re-authenticate connections without hardcoding sensitive values into your recordings or blueprints. **Never commit `secrets/` to version control.** See [Secrets](/proxymock/guides/secrets.md) for the full reference.

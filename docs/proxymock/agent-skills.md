@@ -45,6 +45,10 @@ The Speedscale dashboard offers ready-made prompts wherever a task starts. Each 
 
 The prompts start in **Fetch skill** style, which tells the agent to download the skill first and works in any agent. If you already installed the skills, switch to **Skill installed** for a shorter prompt. The dashboard remembers your choice in this browser.
 
+## Prompts in proxymock web
+
+proxymock web offers the same catalog for the recording or replay open on the **Requests** page: open **Actions** > **Use with coding agent**. The titles, the skills and the order follow the dashboard's, and the prompts name the directory in your workspace rather than a snapshot or report ID, so no Speedscale account is needed. A recording gets the snapshot prompts, such as turning it into a regression test or tuning the tests; a replay gets the report prompts, such as analyzing it or re-running it. **Fetch skill** and **Skill installed** work as in the dashboard, and proxymock web remembers your choice.
+
 ## Set up
 
 | Skill | Use it to |

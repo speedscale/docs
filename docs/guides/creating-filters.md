@@ -129,6 +129,17 @@ To sample per request/response pair instead of per session, key the value on `rr
 sample[rrpair] IS "1/5"
 ```
 
+## Test a filter rule against a snapshot
+
+Before you save or apply a rule, you can see what it would drop. Open the rule on the **Filter Rules** page; under the filter builder, **Test against a snapshot** runs the rule as edited, saved or not, against a snapshot's traffic.
+
+1. Click **Choose snapshot** and pick a snapshot that holds traffic like the traffic you want to filter.
+2. Click **Test selected snapshot**.
+
+The result reads "Scanned N · K kept · D dropped" and lists the dropped requests with their direction, service and location. A rule with no conditions drops nothing. Each request is judged as the forwarder judges it when the rule is applied, and as proxymock's filter rule test judges workspace traffic. After you change the rule, the result says it is out of date; click **Test** to run it again. A snapshot still being analyzed cannot be tested until analysis finishes, and a test reads at most the first 100,000 requests of a snapshot.
+
+A snapshot holds the traffic that a rule already in force let through, so the test shows what the new rule would drop from that traffic, not from everything your cluster sees.
+
 ## Apply the filter
 
 The filter must be applied to take effect.
