@@ -23,6 +23,12 @@ The cron expression here, `0 15 * * 1-5`, defines a schedule which will run ever
 Visit [crontab.guru](https://crontab.guru/) for help creating and
 understanding cron expressions.
 
+## Run a schedule now
+
+Open a saved schedule and click **Run now** to start it immediately, outside its cron schedule. Run now uses the saved schedule, so save any edits first. Maintainers and admins can run a schedule.
+
+**Run history**, below the schedule form, lists the 25 most recent runs with their start and finish times. Click a run to see the events of each of its actions. A run with no finish time shows as **Not finished**: it is still running, or it stopped without reporting an end.
+
 ## Actions
 
 There are several actions to choose from which can be re-ordered as necessary.

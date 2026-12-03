@@ -104,7 +104,7 @@ You can set or modify your usage threshold in two ways:
 
 ### Using the Speedscale Dashboard
 
-Go to **Settings > [Usage](https://app.speedscale.com/tenant#tenant-tab-usage)** and scroll down to set your monthly usage threshold and alert email.
+Go to **Settings > [Usage](https://app.speedscale.com/tenant#tenant-tab-usage)** and scroll down to set your monthly usage threshold and alert email. Turn on **Send usage alert**, enter the **Email address** and the **Threshold (MB)**, and click **Save**. To change the alert later, edit the fields and click **Save** again. To remove it, click **Delete** and confirm. Only admins can change the usage alert; other roles see it read-only.
 
 ### Using the Command Line (`speedctl`)
 

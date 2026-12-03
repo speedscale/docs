@@ -405,7 +405,7 @@ Modified keys are the most common cause of mismatches and often require signatur
 
 ### 6.4 Using Quick Filter Actions
 
-Click the funnel icon next to a key in the Signature tab to open its menu. The menu offers a filter action for common keys, **View As...** to show the value in another format, and **Remove** to queue removing the key from the signature:
+Click the funnel icon next to a key in the Signature tab to open its menu. The menu offers a filter action for common keys, **View As...** to show the value in another format, and **Remove** to queue removing the key from the signature. **View As...** opens on the format it detects: a JWT, a Unix timestamp, gzip, zlib or Brotli compressed data, or a hex dump for other binary values. You can still pick another format:
 
 #### 6.4.1 Filter for Host
 
