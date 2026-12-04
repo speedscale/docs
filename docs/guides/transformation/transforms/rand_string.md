@@ -96,7 +96,7 @@ res_body() → json_path(path="sessionId") → rand_string(pattern="[A-Z0-9]{32}
 ### Example 3 — Random request ID in a header
 
 ```
-http_req_header(header="X-Request-ID") → rand_string(pattern="req_[0-9]{16}")
+http_req_header(name="X-Request-ID") → rand_string(pattern="req_[0-9]{16}")
 ```
 
 - Before: `req_1234567890123456`

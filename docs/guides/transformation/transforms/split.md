@@ -114,7 +114,7 @@ If the downstream chain rewrites `v1` to `v2`, the field becomes `/api/v2/users/
 ### Example 3 — Take the primary language
 
 ```
-http_req_header(header="Accept-Language") → split(index=0, separator=",")
+http_req_header(name="Accept-Language") → split(index=0, separator=",")
 ```
 
 - Input: `en-US,en;q=0.9,fr;q=0.8`

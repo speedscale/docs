@@ -91,7 +91,7 @@ req_body() → json_path(path="username") → one_of(strategy=sequential, option
 ### Example 2 — Pick a random region code
 
 ```
-http_req_header(header="X-Region") → one_of(strategy=random, options="us-east-1,us-west-2,eu-west-1,ap-southeast-1")
+http_req_header(name="X-Region") → one_of(strategy=random, options="us-east-1,us-west-2,eu-west-1,ap-southeast-1")
 ```
 
 Each request gets one of the four regions selected uniformly at random; consecutive calls may return the same value.

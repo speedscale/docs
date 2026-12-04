@@ -19,8 +19,8 @@ If sensitive data reaches Speedscale cloud by mistake, Enterprise customers can 
 
 A DLP rule masks data in two ways, and one rule can use both:
 
-- **Field names to mask.** A list of field and header names. Each name is masked wherever it appears in HTTP traffic: any depth of a JSON body, form fields, query parameters and headers. One name covers every place the field appears.
-- **Transform chains.** A chain selects one location, such as a field in the body of one endpoint, and replaces its value. Use a chain for a field whose name is too common to mask everywhere, for a replacement other than a hash, or for traffic other than HTTP.
+- **Field names to mask.** A list of field and header names. Each name is masked wherever it appears in HTTP and gRPC traffic: any depth of a JSON body, form fields, query parameters, headers and gRPC message fields. One name covers every place the field appears. Names are matched whole, ignoring case; wildcards and regular expressions are not supported.
+- **Transform chains.** A chain selects one location, such as a field in the body of one endpoint, and replaces its value. Use a chain for a field whose name is too common to mask everywhere, for a replacement other than a hash, or for traffic other than HTTP and gRPC.
 
 Field names, and the `dlp_field` transform at the end of a chain, replace each value with `REDACTED-<hash>`. The same input always produces the same hash, so distinct values stay distinct and replays and mocks can still match on them. See [Creating DLP Rules](./creating-rules.md) for both methods.
 
