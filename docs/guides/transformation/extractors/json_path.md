@@ -18,7 +18,7 @@ The dashboard lists this source as **RRPair field (full record)** under **Advanc
 
 Certain special cases are supported that allow deep inspection inside of certain data types. For example, you can append `.jwt.claims.<name>` to your JSONPath to look "inside" a JWT. See full example below.
 
-In the RRPair JSON, the captured HTTP body is stored base64 encoded under `http.req.bodyBase64` and `http.res.bodyBase64`. A path that enters a body starts there, and the extractor decodes the body and continues into its JSON, for example `http.req.bodyBase64.user.email`. The `http.req.body` and `http.res.body` fields are always empty, so a path that starts with them matches nothing, and the dashboard rejects it.
+In the RRPair JSON, the captured HTTP body is stored base64 encoded under `http.req.bodyBase64` and `http.res.bodyBase64`. A path that enters a body starts there, and the extractor decodes the body and continues into its JSON, for example `http.req.bodyBase64.user.email`. The `http.req.body` and `http.res.body` fields are always empty, so a path that starts with them matches nothing, and the dashboard rejects it. The shorthands `reqBody` and `resBody` mean the same as `http.req.bodyBase64` and `http.res.bodyBase64`, so `reqBody.user.email` also works.
 
 ### Usage
 

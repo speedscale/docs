@@ -100,7 +100,7 @@ req_body() → json_path(path="filter") → regex(pattern="\\d{4}-\\d{2}-\\d{2}"
 ### Example 2 — Capture the Chrome version from User-Agent
 
 ```
-http_req_header(header="User-Agent") → regex(pattern="Chrome/([0-9.]+)", captureGroup=1) → constant(value="120.0.0.0")
+http_req_header(name="User-Agent") → regex(pattern="Chrome/([0-9.]+)", captureGroup=1) → constant(value="120.0.0.0")
 ```
 
 - Input: `Mozilla/5.0 (...) Chrome/91.0.4472.124 Safari/537.36`
@@ -121,7 +121,7 @@ res_body() → json_path(path="url") → regex(pattern="location/(.*)/info", cap
 ### Example 4 — Extract a token for `smart_replace`
 
 ```
-smart_replace() → http_req_header(header="X-Request-ID") → regex(pattern="req_([0-9]+)", captureGroup=1) → rand_string(pattern="[0-9]{8}")
+smart_replace() → http_req_header(name="X-Request-ID") → regex(pattern="req_([0-9]+)", captureGroup=1) → rand_string(pattern="[0-9]{8}")
 ```
 
 - `regex` exposes the numeric portion to `rand_string`.

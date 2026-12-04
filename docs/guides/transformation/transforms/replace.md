@@ -64,7 +64,7 @@ req_body() → json_path(path="environment") → replace(old="production", new="
 ### Example 2 — Substitute a hostname inside a header
 
 ```
-http_req_header(header="Host") → replace(old="api.example.com", new="api-test.example.com")
+http_req_header(name="Host") → replace(old="api.example.com", new="api-test.example.com")
 ```
 
 - Before: `api.example.com`

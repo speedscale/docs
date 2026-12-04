@@ -74,7 +74,7 @@ res_body() → json_path(path="access_token") → var_store(name=access_token)
 A subsequent RRPair can replay the token with:
 
 ```
-http_req_header(header="Authorization") → var_load(name=access_token)
+http_req_header(name="Authorization") → var_load(name=access_token)
 ```
 
 ### Example 2 — Capture a resource ID created by an earlier call
