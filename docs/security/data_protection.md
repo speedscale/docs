@@ -28,6 +28,8 @@ View our [Data Loss Prevention](/guides/dlp/) page for more details.
 ## Encryption
 Customer submitted data is encrypted when it leaves the customer premises and decrypted by Speedscale.
 
+Connections to Speedscale use TLS 1.2 or TLS 1.3. On TLS 1.3, Speedscale negotiates hybrid post-quantum key exchange based on ML-KEM (NIST FIPS 203) with clients that support it. Traffic recorded in transit today therefore cannot be decrypted later by a quantum computer. Current Speedscale agents, the operator and proxymock offer post-quantum key exchange by default. Clients that do not support it fall back to classical elliptic-curve key exchange. Server certificates remain RSA or ECDSA, because public certificate authorities do not yet issue post-quantum certificates.
+
 Data at rest is encrypted using Amazon's S3 default encryption. Backups of data are also encrypted at rest using Amazon's S3 default encryption.
 
 ## Monitoring
