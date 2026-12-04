@@ -675,7 +675,7 @@ A request the recording holds more than once keeps its test case name unique by 
 
 Every replay that scored a request or a journey writes `replay-summary.md` in its output directory. It holds the result, the counts behind it, and a table of the failures with the likely cause and the next step for each.
 
-Beside it, `replay-summary.json` holds the same result for programs: `result` (`passed`, `passed-with-failures` or `failed`), the exit code, the counts, and each failure with its likely cause, request and the paths of its bundle and fix prompt. Each failure has a `key` that stays the same on later runs when the same request fails again, whatever it answered, and `checked` lists the keys of everything the run judged. [`ci notify`](#post-to-slack-or-a-webhook) and [`ci tickets`](#file-tickets-for-regressions) read this file.
+Beside it, `replay-summary.json` holds the same result for programs: `result` (`passed`, `passed-with-failures` or `failed`), the exit code, the counts, and each failure with its likely cause, request and the paths of its bundle and fix prompt. Each failure has a `key` that stays the same on later runs when the same request fails again, whatever it answered, `checked` lists the keys of everything the run judged, and `failing` lists the key of every request that failed, including requests counted under another failure because they failed the same way. [`ci notify`](#post-to-slack-or-a-webhook) and [`ci tickets`](#file-tickets-for-regressions) read this file.
 
 Inside GitHub Actions the replay also adds the summary to the run's summary page. It appends to the file named by `GITHUB_STEP_SUMMARY`, so what earlier steps wrote there stays.
 
@@ -742,7 +742,7 @@ proxymock ci tickets proxymock/results/ci --tracker jira --project SHOP
 
 Each ticket carries the failure's likely cause, next step, request and pipeline run, and the [fix prompt](./replay-verdicts.md#failure-bundles) for a coding agent. The prompt quotes the recorded and replayed requests and responses; add `--no-prompt` to leave it out. Paths in the prompt are made relative to the directory the job runs in, so they point into the repository.
 
-A failure with an open ticket never gets a second one, because tickets are matched by the failure's `key`. On later runs proxymock comments on the ticket when its failure passes, and again if it fails after that. It never closes a ticket: whoever fixes it decides it is done. A ticket whose failure the run did not exercise gets no comment.
+A failure with an open ticket never gets a second one, because tickets are matched by the failure's `key`. On later runs proxymock comments on the ticket when its failure passes, and again if it fails after that. A request that failed the same way as another is listed under that other failure, and its ticket is still treated as failing. proxymock never closes a ticket: whoever fixes it decides it is done. A ticket whose failure the run did not exercise gets no comment.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
