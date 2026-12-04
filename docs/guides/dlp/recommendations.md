@@ -43,7 +43,7 @@ Check the filters before you accept: a chain scoped too widely can change traffi
 
 ## Managing DLP Recommendations
 
-**Accept** stages a suggestion's chains under **In this snapshot**. **Ignore** moves it to **Ignored**, and **Skip** leaves it undecided. Select **Save and reanalyze** to save staged edits, or **Discard** to drop them. Review the chain's filters and several matching requests before saving.
+**Accept** stages a suggestion's chains under **In this snapshot** and moves the suggestion to **Applied**, where **Undo** takes its chains out again. **Ignore** moves it to **Ignored**, and **Skip** leaves it undecided. Select **Save and reanalyze** to save staged edits, or **Discard** to drop them. Review the chain's filters and several matching requests before saving.
 
 Accepting a suggestion changes the snapshot's transforms. To reuse a chain for capture redaction, open the saved transform's menu and select **Add to DLP rule**. Follow [Creating DLP Rules](./creating-rules.md#from-recommendations) to select or create a rule, then [apply the rule to forwarders](./applying-rules.md). Accepting a snapshot suggestion does not deploy a capture rule.
 

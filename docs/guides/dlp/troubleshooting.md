@@ -19,7 +19,7 @@ The id shown is the forwarder's baseline rule, so an empty id means either that 
 
 ### The rule ran, but a transform chain missed the field
 
-- **The path starts with `http.req.body` or `http.res.body`.** In the RRPair JSON those fields are always empty, and the captured body is under `bodyBase64`. After a **Request Body** or **Response Body** extractor, start the JSON Path at a field inside the body, such as `CreditCardOnFile.CardNumber`. In a **JSONPath** extractor that reads the whole RRPair, use `http.req.bodyBase64.CreditCardOnFile.CardNumber`. The editor now rejects the `body` prefix, but older rules may still have it.
+- **The path starts with `http.req.body` or `http.res.body`.** In the RRPair JSON those fields are always empty, and the captured body is under `bodyBase64`. After a **Request Body** or **Response Body** extractor, start the JSON Path at a field inside the body, such as `CreditCardOnFile.CardNumber`. In a **JSONPath** extractor that reads the whole RRPair, use `http.req.bodyBase64.CreditCardOnFile.CardNumber`. The editor flags the `body` prefix and offers a one-click fix. Saving a DLP rule, a snapshot's transforms or a template that still has it lists each chain with its fix, and **Fix all and save** rewrites them in one step. Rules written through the API or speedctl are not checked.
 - **The path names one array element.** `Payments.0.ClientId` covers only the first payment. Use `Payments.#.ClientId`, or mask `ClientId` by name.
 - **A header has several values.** A header chain reads the first value unless you set **index**. Mask the header by name to cover every value, such as a second `Set-Cookie`.
 - **A filter excludes the RRPair.** Check the chain's filters against the RRPair's host, path and method.
@@ -44,6 +44,7 @@ The id shown is the forwarder's baseline rule, so an empty id means either that 
 - **Analysis has not finished.** Recommendations appear in the snapshot's **Prepare** tab after analysis completes.
 - **The traffic has no recognized patterns.** Discovery recognizes formats such as emails, card numbers and tokens, and names, addresses and similar fields by their JSON key names. Sensitive fields under other keys, and application-specific identifiers, often produce no recommendation and need a rule you write. See [Discover Sensitive Data](./discovering-pii.md).
 - **The suggestion was ignored.** Check **Ignored** in Prepare.
+- **The suggestion was accepted.** Check **Applied** in Prepare. A row there shows **Off** when its chains are turned off, so a replay skips them.
 
 ## Test Data Is Not Generated
 

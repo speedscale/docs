@@ -12,7 +12,7 @@ Every snapshot has one place to work with them: the **Prepare** tab. The count o
 
 ## Working through recommendations in the Prepare tab
 
-The Prepare tab has one list, grouped by state: **To review**, **In this snapshot**, **Ignored** and **Variables**. Expired credentials come first in **To review** because they block a replay, then suggestions ordered by how much traffic each one touches.
+The Prepare tab has one list, grouped by state: **To review**, **In this snapshot**, **Applied**, **Ignored** and **Variables**. Expired credentials come first in **To review** because they block a replay, then suggestions ordered by how much traffic each one touches.
 
 Selecting a suggestion opens it in the editor in the middle of the page, drawn with a dashed line to show that it is only proposed. The editor shows each step of the transform chain and what that step produces on a real request. The list on the right shows the requests the chain matches.
 
@@ -24,11 +24,19 @@ When the same fix applies in several places, such as one header on three hosts, 
 
 The buttons under the editor drive the review:
 
-- **Accept** stages the suggestion's transform chain. It moves to **In this snapshot**, marked as unsaved.
+- **Accept** stages the suggestion's transform chain. The chain appears in **In this snapshot**, marked as unsaved, and the suggestion moves to **Applied**.
 - **Ignore** dismisses it. It moves to **Ignored**, where you can restore it, and stops counting as waiting.
 - **Skip** leaves it undecided and moves to the next one.
 
 Accepted suggestions and any other edits stay staged until you select **Save and reanalyze** in the bar at the bottom of the page, so clearing a long queue reanalyzes the snapshot once. **Discard** drops everything staged.
+
+### Undoing an accepted suggestion
+
+**Applied** lists every accepted suggestion whose chains are in the snapshot, saved or not. Each row says how many of its chains are still there, such as **1 of 2 transforms** when one was deleted, or **Off** when its chains are turned off. In the list, a chain that came from a suggestion reads **From a suggestion**, and the chip of the same name above the editor opens its row in **Applied**.
+
+Select a row in **Applied** and choose **Undo** to delete every chain the suggestion added. The suggestion goes back to **To review**. Like any other edit, the deletion stays staged until you save, and **Discard** puts the chains back. **Show transform** selects the chain in **In this snapshot**.
+
+Deleting a suggestion's chains by hand has the same effect: once none of them is left, it is back in **To review**.
 
 Keyboard shortcuts match proxymock's, so the two products behave the same way:
 
