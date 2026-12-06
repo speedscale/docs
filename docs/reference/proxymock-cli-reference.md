@@ -1246,6 +1246,7 @@ proxymock journeys create "open the saturation chart for checkout" --url http://
 
 - `--allow-writes` - With `--live`, let the model make calls that may change data
 - `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
+- `--block strings` - URL glob patterns of third-party hosts to abort, such as `'**/*.linkedin.com/**'`; repeatable
 - `--headed` - Show the browser while the model uses it
 - `--in strings` - Recording to answer the frontend's API calls with; not with `--live`
 - `--json` - Write the result as JSON
@@ -1284,6 +1285,7 @@ proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --mode
 
 - `--allow-writes` - With `--author`, also write the journeys that change data
 - `--author` - Also write each planned journey, using the live backend so its calls are recorded
+- `--block strings` - URL glob patterns of third-party hosts to abort in the crawl and the written journeys, such as `'**/*.linkedin.com/**'`; repeatable
 - `--headed` - Show the browser
 - `--hint string` - Notes for the model, such as which pages to leave alone; never a secret
 - `--json` - Write the result as JSON

@@ -344,6 +344,7 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | `api-host` | string | no | The host the frontend calls, when the recording names another (host or host:port). |
 | `author` | boolean | no | discover: also write each planned journey against the live backend. Only when the user said that backend is one to test against. |
 | `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
+| `block` | array | no | create and discover: URL glob patterns of third-party hosts (tag managers, ad pixels, analytics), such as **/*.linkedin.com/**, aborted in the browser so they are not recorded and their beacons do not count as writes. |
 | `description` | string | no | create: what the journey does, such as "sign in and open order #2". Required for create. |
 | `file` | string | no | quarantine add: the journey's spec file relative to the journeys root. |
 | `from` | string | no | record: the test config the journeys sign in with (storage state, roles, tokens, env), copied into the new one. Default: the built-in regression config. |
