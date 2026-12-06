@@ -64,7 +64,7 @@ A Chromium window opens on the URL, driven by Playwright's code generator. Click
 
 Treat a recorded spec as a first draft. Add assertions for what the user should see, and wrap the actions in named steps.
 
-With a recording of real users and no one to click, `proxymock journeys explore` finds the clicks for you: see [Explore and heal journeys](./explore-and-heal.md).
+With a recording of real users and no one to click, `proxymock journeys explore` finds the clicks for you. To have a model click instead, from a description of the journey, use `proxymock journeys create`, with `--live` to use the live backend and record its calls on the way. See [Explore and heal journeys](./explore-and-heal.md).
 
 ## Start signed in
 

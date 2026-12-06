@@ -162,6 +162,7 @@ proxymock mock --map 65432=localhost:5432
 - `--no-out` - Do not write observed mock requests or responses to disk
 - `--no-passthrough` - Return a 404 when no mock matches instead of forwarding the request to the real resource
 - `--observe-real-apis` - Send every request to the real resource, even when a mock matches, and name the recorded request it matched
+- `--time-tolerant-match` - Answer a request that misses only because its JSON body carries times within 5 minutes of the recorded ones, such as a browser asking for the last 15 minutes a few seconds later
 - `--out string` - Directory to write observed `MATCH`, `NO_MATCH`, and `PASSTHROUGH` traffic to (default `proxymock/results/mocked-<timestamp>`)
 - `--out-format string` - Output format for files, one of `markdown` or `json` (default `markdown`)
 - `--proxy-out-port int` - Port where proxymock listens for outbound connections from your app (default `4140`)
@@ -1221,10 +1222,11 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 - `discover` - Find an app's journeys without a recording and plan its tests
 - `explore` - Write a Playwright journey that makes a recorded user's API calls
 - `heal` - Propose a new locator for a journey step whose element moved
+- `record` - Record a frontend's backend while its journeys run, as an isolation test
 
 ### `journeys create`
 
-Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description).
+Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. With `--live`, the model uses the live backend instead, with its calls recorded, and the spec is kept only when it replays against that new recording. Calls that may change data are blocked unless you pass `--allow-writes`. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description) and [Write one against the live backend](../guides/browser-journeys/explore-and-heal.md#write-one-against-the-live-backend).
 
 **Usage**
 
@@ -1237,15 +1239,18 @@ proxymock journeys create "<what the journey does>" [flags]
 ```bash
 proxymock journeys create "sign in and open order #2" --url http://localhost:5173 --model claude-sonnet-5-5
 proxymock journeys create "add a notebook to the cart" --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1
+proxymock journeys create "open the saturation chart for checkout" --url http://localhost:5173 --model claude-sonnet-5-5 --live
 ```
 
 **Flags**
 
+- `--allow-writes` - With `--live`, let the model make calls that may change data
 - `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
 - `--headed` - Show the browser while the model uses it
-- `--in strings` - Recording to answer the frontend's API calls with
+- `--in strings` - Recording to answer the frontend's API calls with; not with `--live`
 - `--json` - Write the result as JSON
 - `--hint string` - Notes for the model, such as which account to sign in with; never a secret
+- `--live` - Use the live backend, recording its calls, and check the spec against that recording
 - `--max-steps int` - Most actions the model may take (default 20)
 - `--model string` - Model that plans the journey, such as `claude-sonnet-5-5` or `qwen3:14b`
 - `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
@@ -1253,6 +1258,8 @@ proxymock journeys create "add a notebook to the cart" --url http://localhost:51
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--name string` - Spec file name without .spec.ts (default from the description)
 - `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
+- `--reads strings` - With `--live`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--record-to string` - With `--live`, directory to record the live API calls to (default `proxymock/created-<time>`)
 - `--start string` - Page the journey starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to use, such as `http://localhost:5173`
 
@@ -1289,6 +1296,7 @@ proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --mode
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--out string` - Journeys directory to write specs to with `--author` (default `proxymock/journeys`)
 - `--plan string` - File to write the test plan to (default `proxymock/journey-plan.md`)
+- `--reads strings` - With `--author`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
 - `--record-to string` - Directory to record the live API calls to (default `proxymock/discovered-<time>`)
 - `--sign-in string` - Goal the model reaches before the crawl, such as "sign in as alice@example.com"
 - `--start string` - Page the crawl starts on, relative to `--url` (default `/`)
@@ -1324,7 +1332,7 @@ proxymock journeys explore --in recorded-api --url http://localhost:5173 --api-h
 - `--max-steps int` - Most steps to explore (default 25)
 - `--name string` - Spec file name without .spec.ts (default `explored-<session>`)
 - `--out string` - Directory to write the spec to (default `proxymock/journeys`)
-- `--session string` - Recorded session to follow, or a prefix of it (default the longest)
+- `--session string` - Recorded session to follow, or a prefix of it (default the longest session of a user who got a successful response)
 - `--start string` - Page the user starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to explore, such as `http://localhost:5173`
 
@@ -1424,6 +1432,40 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 - `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
 - `--url string` - Frontend the journeys run against, such as `http://localhost:5173`
 - `--write` - Apply each accepted heal to its journey file
+
+### `journeys record`
+
+Turn a folder of Playwright journeys into an [isolation test](../guides/browser-journeys/isolation-test.md) of the frontend. The journeys run once against the live frontend and backend through a recorder, with the browser's clock pinned to the time the run starts and its randomness seeded. Only the API calls are kept, in `--out`, and the journeys are copied to `<out>/journeys`. A workspace test config is written with isolation on and goals that every journey passes and no call missed the mocks. Last, the recording is replayed as the isolation test, with nothing but the frontend reachable.
+
+**Usage**
+
+```bash
+proxymock journeys record [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys record --browser e2e/journeys --url http://localhost:5173 --out proxymock/recorded-shop
+proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --out proxymock/recorded-app --from app-sign-in --test-config app-isolation
+```
+
+**Flags**
+
+- `--browser string` - Directory of Playwright journeys to run, honoring a `playwright.config` at its root
+- `--browser-project strings` - Run only these projects of the journeys' `playwright.config` (repeatable)
+- `--clock string` - Time to pin the browser's clock to, RFC 3339 or epoch milliseconds (default now)
+- `--clock-fixed` - Keep the browser's clock at `--clock` instead of letting it run on from there
+- `--force` - Replace an existing recording and test config of the same names
+- `--from string` - Test config the journeys sign in with, and the new one is copied from (default the built-in regression config)
+- `--no-random-seed` - Leave the browser's randomness alone
+- `--no-verify` - Skip replaying the new recording as an isolation test
+- `--out string` - New recording to write, such as `proxymock/recorded-app`
+- `--random-seed string` - Seed for the browser's randomness (default a new one)
+- `--recorder-dir string` - Directory the `--recorder-url` recorder writes to
+- `--recorder-url string` - Proxy of a `proxymock record` already running, to record into instead of starting one
+- `--test-config string` - Workspace test config to write (default `<out's name>-isolation`)
+- `--url string` - The live frontend, such as `http://localhost:5173`
 
 ### `journeys screenshots`
 
@@ -1900,8 +1942,10 @@ Report which documented OpenAPI operations, response statuses, and JSON response
 proxymock coverage --in ./proxymock/recorded-example
 proxymock coverage --in ./proxymock/recorded-example --workload orders --json
 proxymock coverage --spec ./proto/orders/v1/orders.proto -I ./proto --in ./proxymock/recorded-example --json
+proxymock coverage --spec ./gateway.proto --in ./proxymock/recorded-frontend --direction outbound
 ```
 
+- `--direction string` - Calls to measure: `inbound` (a recorded service's) or `outbound` (a recorded client's, such as a browser's); default `inbound` unless the recording has none
 - `--in string` - Required directory containing RRPair files
 - `--spec string` - OpenAPI 3.0+ JSON or YAML contract, or a `.proto` file; defaults to `proxymock/applications/<workload>.openapi.yaml`
 - `-I, --proto-path stringArray` - Import root for a `.proto` spec, repeatable

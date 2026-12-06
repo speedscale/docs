@@ -111,6 +111,7 @@ A replay passes or fails on its goals, like any other replay. These metrics are 
 | `browserJourneyPassPct` | The percentage of journeys that passed, skipped and quarantined journeys left out. A flaky journey counts as passed unless the run sets `failOnFlaky`. |
 | `browserJourneyPassCount`, `browserJourneyFailCount`, `browserJourneyTotalCount` | The number of journeys that passed, failed and ran, quarantined journeys left out. |
 | `browserJourneyQuarantinedCount` | The number of journeys that ran quarantined. |
+| `browserMockMissCount` | Calls the journeys made that the recording did not answer, each counted once per journey: misses and passthroughs, and in an [isolation test](./isolation-test.md) also calls that never reached the mocks and same-origin streams it refused. |
 | `browserLcpP50`, `browserLcpP95`, `browserLcpMax` | Largest Contentful Paint across journeys, in milliseconds. |
 | `browserFcpP50`, `browserFcpP95`, `browserFcpMax` | First Contentful Paint across journeys, in milliseconds. |
 | `browserTtfbP50`, `browserTtfbP95`, `browserTtfbMax` | Time to First Byte across journeys, in milliseconds. |

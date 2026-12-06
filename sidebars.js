@@ -589,7 +589,8 @@ const sidebars = {
                 "guides/browser-journeys/run-locally",
                 "guides/browser-journeys/run-in-cluster",
                 "guides/browser-journeys/read-results",
-                "guides/browser-journeys/mocks-and-real-apis"
+                "guides/browser-journeys/mocks-and-real-apis",
+                "guides/browser-journeys/isolation-test"
               ],
               "collapsed": true
             },
