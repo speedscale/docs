@@ -55,27 +55,33 @@ Wrote proxymock/journeys/explored-tok-alice.spec.ts: 6 step(s) making 7 of the s
      makes POST /api/orders, GET /api/orders
 ```
 
-The spec is plain `@playwright/test`. Each step is a `test.step` named after the calls it makes, and it waits for those calls, so the spec fails when the UI stops making them:
+The spec is plain `@playwright/test`. Each step is a `test.step` named after the calls it makes. It waits for those calls and checks that each got the status the recording did, so the spec fails when the UI stops making them or a call starts failing. A text fill is retried until the field keeps its value, since a server-rendered form can clear what was typed while the page hydrates:
 
 ```ts
 await test.step('fill email, password: POST /api/login, GET /api/orders, GET /api/orders', async () => {
   const call1 = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/login');
   const call2 = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/orders');
-  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('alice@example.com');
-  await page.getByLabel('Password', { exact: true }).fill(process.env.JOURNEY_PASSWORD ?? '');
+  await expect(async () => {
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill('alice@example.com');
+    await expect(page.getByRole('textbox', { name: 'Email', exact: true })).toHaveValue('alice@example.com', { timeout: 1000 });
+  }).toPass();
+  await expect(async () => {
+    await page.getByLabel('Password', { exact: true }).fill(process.env.JOURNEY_PASSWORD ?? '');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue(process.env.JOURNEY_PASSWORD ?? '', { timeout: 1000 });
+  }).toPass();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await call1;
-  await call2;
+  expect((await call1).status(), 'POST /api/login').toBe(200);
+  expect((await call2).status(), 'GET /api/orders').toBe(200);
 });
 ```
 
-A secret field, such as a password, PIN or API key, is read from a `JOURNEY_<FIELD>` environment variable and never written into the spec. proxymock prints the variables the spec reads. Set them to the recorded values to replay the journey against the recording.
+A secret field, such as a password, PIN or API key, is read from a `JOURNEY_<FIELD>` environment variable and never written into the spec. proxymock prints the variables the spec reads. Set them to the recorded values to replay the journey against the recording. A secret is also left out of the explore's `--json` output and the report.
 
 Add assertions for what the user should see, as for any [journey you write](./write-journeys.md), then replay it with the command proxymock prints.
 
 ### Pick the session
 
-proxymock follows the longest session by default. List the sessions and pick one by its id or a prefix of it:
+By default proxymock follows the longest session of a user who got a successful response. A session whose every call failed, such as a client's negative tests with an expired token, comes after those, and calls no session claims come last. List the sessions and pick one by its id or a prefix of it:
 
 ```bash
 proxymock journeys explore --in proxymock/recorded --list
@@ -83,6 +89,10 @@ proxymock journeys explore --in proxymock/recorded --url http://localhost:5173 -
 ```
 
 A visit usually starts with a sign-in that has no session yet, so proxymock puts a call made before a session existed into the session it opened: the one whose id its response returned, such as the token a login hands out, or else the session that starts right after it.
+
+Sessions are grouped by user. A session keyed by a raw JWT, as a backend that reads the `Authorization` header records it, is named by the token's `sub` claim, so every token one user signs in with makes one session.
+
+The mock loads only the chosen user's calls and the calls no session claims, such as a config fetch before sign-in. Another user's response never answers the explored user, and a recording of a whole service loads quickly. proxymock keeps that mock in `proxymock/explored/<name>`, and the replay command it prints points `--in` there.
 
 ### Which recordings work
 
@@ -331,7 +341,7 @@ In a cluster or cloud replay, `--browser-recover` on `proxymock cluster replay s
 
 Open **Requests** and switch to the **Journeys** view. It first checks that node, `@playwright/test` and the proxymock binary are there, and says what to install when one is missing.
 
-**Explore** takes the recording, a recorded session (the longest by default), the frontend URL, a start path, a step limit and an optional API host. It runs as a job you can watch and cancel, and writes the journey to `proxymock/journeys`.
+**Explore** takes the recording, a recorded session (by default the longest of a user who got a successful response), the frontend URL, a start path, a step limit and an optional API host. It runs as a job you can watch and cancel, and writes the journey to `proxymock/journeys`.
 
 To give heal a passing run, turn on **Browser journeys** in the **Replay** tab with the journeys folder and the frontend URL. The report counts the journeys that passed and failed, and **See each journey** opens them in the **Journeys** view.
 
@@ -339,7 +349,7 @@ To give heal a passing run, turn on **Browser journeys** in the **Replay** tab w
 
 ## In the dashboard
 
-Explore and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls.
+Explore and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls. They need Speedscale v2.5.1552 or later in the cluster; on an older cluster the panel says so and **Replay** stays off. The responder answers the explore from the chosen user's calls only, picked as proxymock picks them, and a run whose browser never started is reported as an error, not as passed.
 
 - **Explore.** Open a snapshot and choose **More actions → Inspect data → Browser journeys**, then **Explore journeys**. **Replay** opens with **Explore journeys** chosen under **Request variations and browser journeys**, which you can also pick for any snapshot. Set the start path, session, step limit and API host in the explore panel below it, and the frontend URL under **Choose where to send traffic**. The frontend is the only target: the recording answers its API calls, so there are no mocks to attach. The report's **Journeys** tab shows the steps the explorer found, the calls it could not reach and the journey it wrote. **Add to snapshot** keeps the journey with the snapshot.
 - **Heal.** On a browser journeys report, a failed journey has a **Heal** button. Pick a report where the journey passed as the baseline, or paste the ID of one from another snapshot of the same app when the snapshot has no other report, and **Replay** opens a heal of that journey with the report's cluster, namespace and test settings, the baseline and journey in its heal panel. The heal report shows each heal and its diff, and **Apply to snapshot** changes the snapshot's journey file.

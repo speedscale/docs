@@ -1332,7 +1332,7 @@ proxymock journeys explore --in recorded-api --url http://localhost:5173 --api-h
 - `--max-steps int` - Most steps to explore (default 25)
 - `--name string` - Spec file name without .spec.ts (default `explored-<session>`)
 - `--out string` - Directory to write the spec to (default `proxymock/journeys`)
-- `--session string` - Recorded session to follow, or a prefix of it (default the longest)
+- `--session string` - Recorded session to follow, or a prefix of it (default the longest session of a user who got a successful response)
 - `--start string` - Page the user starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to explore, such as `http://localhost:5173`
 
