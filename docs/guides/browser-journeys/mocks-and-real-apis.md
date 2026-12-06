@@ -14,6 +14,8 @@ The frontend's own pages and scripts load straight from the frontend. Its API ca
 
 ## Mocks on
 
+When you replay a checkout with mocks on, the browser still runs the frontend code that renders the cart and sends the order request. The proxy answers that request from a matching recording. This gives the new frontend build a repeatable input and lets the test check whether the confirmation still renders. [Service mocking](../mocking/mocks.md)
+
 With mocks on, the default, the proxy looks each call up in the recording the same way [service mocking](../mocking/mocks.md) does, and answers it one of three ways:
 
 | Verdict | When | What the browser gets |
@@ -26,14 +28,16 @@ With mocks on, the default, the proxy looks each call up in the recording the sa
 
 The report names each miss and passthrough under the step that made it, as a call the recording could not answer. Record those calls, or find out why the frontend made a call the recording does not have.
 
-Mocking a browser's calls needs a few things a service's calls do not, and the proxy handles them:
+Browsers apply rules to API responses before JavaScript can use them. An origin is the combination of scheme, host, and port, so a shop on port 3000 and an API on port 8081 have different origins even on the same machine. The proxy handles several details that let recorded responses work in that browser. [Same-origin policy on MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)
 
-- **CORS preflights.** A browser sends an `OPTIONS` preflight before many cross-origin calls, and recordings rarely have one. The proxy answers a preflight to a mocked host itself, so the call that follows is not blocked.
+- **CORS preflights.** Cross-Origin Resource Sharing (CORS) lets an API tell the browser which origins may read its responses. For some requests, such as a cross-origin call with an authorization header, the browser checks permission with an `OPTIONS` request before it sends the API call. The proxy can answer that preflight for a mocked host when the recording only contains the API call. [CORS on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
 - **The page's origin.** A recorded `Access-Control-Allow-Origin` names the origin the recording was made from. When the replay's frontend runs on another origin, the proxy answers with the requesting origin instead, so a journey recorded on a laptop replays against a cluster.
-- **Conditional requests.** A call with `If-None-Match` or `If-Modified-Since` that matches the recorded `ETag` or `Last-Modified` gets a `304 Not Modified`, as the real server would send.
+- **Conditional requests.** A browser with a cached response can ask if it is still current. When `If-None-Match` or `If-Modified-Since` matches the recorded validator, the proxy sends `304 Not Modified` and the browser can reuse its cached body. [HTTP conditional requests on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
 - **Error responses.** A miss or a failed passthrough still carries CORS headers, so the browser reports the status instead of an opaque network error.
 
 ## Compare the real APIs with the recording
+
+Observation helps when a UI failure could come from either side of the API boundary. If the mocked run displays a list correctly but the live run shows blank labels, compare the live response with the recording. A renamed field in the matched response gives you a concrete API change to investigate. [Try the backend change in the lab](./local-to-cloud.md#catch-a-backend-change)
 
 With mocks off, the proxy sends every call to the real API and also looks it up in the recording. When the recording has a matching call, the call is **observed**: the browser gets the real response, and the report compares it with the recorded one.
 
@@ -51,6 +55,8 @@ The proxy compares the status code and the response body, the same checks as the
 In a Speedscale cloud report, the analyzer also scores each observed call (see [How each call is scored](#how-each-call-is-scored)). It uses the test config's assertions when the config sets any, so you can ignore those changing fields there, and status code and response body otherwise. A cloud-free cluster replay does not score observed calls; run it with `--snapshot-source cloud` to get them scored.
 
 ## How each call is scored
+
+Read the Playwright result and the API result together. A test can pass its heading assertion while a background request misses its mock. A journey can also fail because a button disappeared while every recorded call matched. The two outcomes tell you where to look. [Read the results](./read-results.md)
 
 Each browser call the proxy answered becomes a **Browser Call** assertion in the report, counted in the replay's success rate like any other assertion:
 

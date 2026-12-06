@@ -83,7 +83,7 @@ req_body() → json_path(path="environment") → constant(new="production")
 ### Example 2 — Override a header
 
 ```
-http_req_header(header="User-Agent") → constant(new="SpeedscaleBot/1.0")
+http_req_header(name="User-Agent") → constant(new="SpeedscaleBot/1.0")
 ```
 
 - Before: `User-Agent: Mozilla/5.0 (...)`

@@ -156,6 +156,7 @@ const sidebars = {
             "guides/cluster-map",
             "guides/compare-rrpairs",
             "guides/compare-for-drift",
+            "guides/client-sdk-prompt",
             "proxymock/getting-started/quickstart/live-tail/index",
             "proxymock/guides/observability",
             "proxymock/guides/trace-without-traces"
@@ -170,6 +171,7 @@ const sidebars = {
             "guides/creating-a-snapshot",
             "guides/creating-filters",
             "guides/advanced-filters",
+            "guides/edit-snapshot-traffic",
             "guides/locking-a-snapshot"
           ],
           "collapsed": true
@@ -220,6 +222,7 @@ const sidebars = {
             "guides/recommendations",
             "guides/resend-rrpair",
             "proxymock/guides/cloud-snapshot-local",
+            "proxymock/guides/import-traffic",
             "proxymock/guides/bootstrap-regression-test",
             "proxymock/guides/recommendations",
             "proxymock/guides/blueprints",
@@ -231,7 +234,8 @@ const sidebars = {
             "proxymock/guides/semantic-comparison",
             "proxymock/guides/drift",
             "proxymock/guides/replay-paths",
-            "proxymock/guides/test-configs"
+            "proxymock/guides/test-configs",
+            "proxymock/guides/web-report"
           ],
           "collapsed": true
         },
@@ -263,6 +267,7 @@ const sidebars = {
             "guides/replay/resign-jwt",
             "guides/identify-session",
             "guides/linked-sessions",
+            "guides/session-flows",
             "proxymock/guides/credentials-swap",
             "proxymock/guides/secrets",
             "proxymock/guides/sessions"
@@ -423,6 +428,7 @@ const sidebars = {
               "items": [
                 "guides/databases/watch-live-sql",
                 "guides/databases/find-statements",
+                "guides/databases/sql-statements",
                 "guides/databases/inspect-a-statement",
                 "guides/databases/link-queries-to-requests",
                 "guides/databases/export-sql-script",

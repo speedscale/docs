@@ -41,7 +41,7 @@ dlp:
   config: payments-pii
 ```
 
-Changing either setting restarts the forwarder. Editing the rule itself does not: save it in the dashboard or push it with [speedctl](./cli-reference.md), and forwarders that use it pick up the change.
+Changing either setting restarts the forwarder. So does saving the rule itself, in the dashboard or with [speedctl](./cli-reference.md): every forwarder whose **Redaction rule** names it restarts and loads the new version. Saving a group rule restarts every connected forwarder, because any of them may capture a workload in its scope. Capture pauses briefly while a forwarder restarts.
 
 Name a rule without a scope as the baseline. A forwarder applies its baseline to all traffic and ignores any scope on it, so a group rule chosen here would mask every workload.
 
@@ -55,7 +55,7 @@ Name a rule without a scope as the baseline. A forwarder applies its baseline to
 
 ## Confirm Masking
 
-Open an RRPair in **Traffic** or in a snapshot and look for `REDACTED-` values where the sensitive data was. An RRPair that DLP changed shows the id of the rule that masked it, and the id links to the rule.
+Open an RRPair in **Traffic** or in a snapshot and look for `REDACTED-` values where the sensitive data was. Every RRPair the forwarder ran DLP on shows the id of the forwarder's baseline rule, and the id links to the rule; the RRPair is also marked as modified when something in it was masked. The id is the baseline's even when a group rule did the masking, and it is empty when the forwarder has no baseline. See [Group Rules](./group-rules.md).
 
 If a field is still visible, see [Troubleshooting](./troubleshooting.md).
 

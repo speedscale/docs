@@ -7,7 +7,13 @@ sidebar_position: 4
 
 Speedscale can export and import traffic in the Postman [collection format](https://github.com/postmanlabs/postman-collection). The exporter creates a Postman v2.1 collection from captured HTTP requests.
 
-## Export a cloud snapshot
+## Export a cloud snapshot from the dashboard
+
+Open the snapshot, click **More snapshot actions**, and choose **Export to Postman** under **Copy and download**. The dashboard downloads `<snapshot name>.postman_collection.json`. The item is available once the snapshot has finished analyzing.
+
+The export uses the snapshot traffic including any edits you made to it, and it covers the snapshot's HTTP requests. Snapshots with more than 256 MiB of traffic, or whose collection would exceed 32 MiB, cannot be exported from the dashboard. Pull them with `proxymock cloud pull snapshot` and use `proxymock export postman` instead.
+
+## Export a cloud snapshot from the command line
 
 To export your snapshot into a postman collection, simply run:
 

@@ -14,7 +14,7 @@ A replay that ran journeys gets a **Journeys** tab in its report. The tab's badg
 
 ## Debug a failed browser journey
 
-Follow a failed Playwright step to its screenshot, trace, and related API calls.
+Start with the first failed step. In a checkout journey, a missing confirmation heading can follow an API error, a response the frontend no longer understands, or a rendering problem. Open the trace to see the page before and after the action, then use the step's API calls to check what the browser received. [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer)
 
 <video controls playsInline preload="none" aria-label="Debug a failed browser journey" style={{width: '100%', maxWidth: 800, aspectRatio: '16 / 9'}}>
   <source src={useBaseUrl('/videos/guides/speedscale-debug-failed-browser-journey.mp4')} type="video/mp4" />
@@ -34,7 +34,7 @@ The top of the tab counts the journeys that passed, failed and were skipped. Eac
 | Duration | How long the journey ran. |
 | Requests | How many requests the browser made during the journey. |
 
-A failed journey's likely cause is one of four: **Environment** when the browser could not start or reach the frontend, **Mock gap** when the frontend made a call the recording could not answer, and **App regression** when the real API answered differently from the recording or every call was answered as recorded, so the frontend itself, or a journey that no longer fits a changed page, is what remains. A locator that no longer finds its element can be repaired with [`proxymock journeys heal`](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+Use the likely cause as a starting point for investigation. With **Environment**, check whether the browser started and could reach the frontend. With **Mock gap**, inspect the call that the recording could not answer. With **App regression**, check for a changed API response, a frontend change, or a test that needs to be updated after an intentional change. If the test can no longer find an element, see [Heal a journey whose element moved](./explore-and-heal.md#heal-a-journey-whose-element-moved).
 
 ## Steps and the calls behind them
 
@@ -53,12 +53,12 @@ Under the steps, the tab shows the web vitals of the last page the journey was o
 
 | Vital | Measures |
 |---|---|
-| LCP | Largest Contentful Paint: when the largest image or text block showed. |
-| FCP | First Contentful Paint: when the first text or image showed. |
-| TTFB | Time to First Byte: how long the page's own request took to start answering. |
-| CLS | Cumulative Layout Shift: how much the page's content moved while it loaded. |
+| LCP | Largest Contentful Paint measures when the main image or text block appears. |
+| FCP | First Contentful Paint measures when the first visible text or image appears. |
+| TTFB | Time to First Byte measures how long it takes for the first byte of the page's response to arrive. |
+| CLS | Cumulative Layout Shift measures unexpected movement on the page. |
 
-Above the table, the tab shows each vital's p95 across all journeys.
+Above the table, the tab shows each metric's 95th percentile (p95) across the journeys. A slow LCP alongside a high TTFB points you to the page's initial response. A slow LCP with a steady TTFB is a reason to look at later loading and rendering. Compare runs with similar browsers, targets, and mock settings. Numbers from a controlled replay describe that test run, while field measurements describe what real users experienced across devices and networks. [Web Vitals and lab versus field measurement](https://web.dev/articles/vitals) · [First Contentful Paint](https://web.dev/articles/fcp) · [Time to First Byte](https://web.dev/articles/ttfb)
 
 ## Accessibility
 

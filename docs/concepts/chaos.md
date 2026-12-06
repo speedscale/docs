@@ -231,6 +231,18 @@ Each rule is scored against the loaded traffic before you run anything. In the s
 
 Those last two look identical from a completed run (both produce zero markers), which is why the distinction lives here rather than in the report. Rules are evaluated top to bottom and the first match wins, so moving a rule up changes what every rule below it sees.
 
+### Preview in the Speedscale dashboard
+
+The Chaos rules editor in a dashboard test config has the same preview, under the scoped rules.
+
+**Preview against a recording** asks you to choose a snapshot, then scores the rules as they stand, unsaved edits included, against that snapshot's mocked responses: the outbound responses the responder serves, which are the only responses chaos perturbs.
+
+The table shows the same three verdicts as proxymock web, with the number of outbound responses scored and a few example locations for each rule. The preview runs the responder's own scope matcher and first-match order, so a verdict here is what the replay will do. No traffic is sent.
+
+A snapshot with no outbound traffic is reported as having nothing to perturb, so it is not mistaken for a scope problem. A very large snapshot is previewed over its first 100,000 outbound responses, and the preview says so.
+
+Editing a rule clears the preview, because it no longer describes the rules. **Refresh preview** runs it again against the same snapshot.
+
 ## When a rule cannot fire
 
 Two cases are reported rather than left silent, because the symptom of both is a rule that simply does nothing:

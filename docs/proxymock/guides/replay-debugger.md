@@ -340,6 +340,15 @@ Press **Finish here**. The session ends, the **Report** sub-tab opens with the r
 
 A web session writes its step log under `proxymock/results/replayed-<timestamp>/.debug/steps.jsonl` in the workspace. It does not write `replay-verdict.json`; the report is in the Report sub-tab, as for every replay started from proxymock web.
 
+### Change the next request
+
+While a session is parked, you can change what it sends next instead of editing the recording:
+
+- **Set a variable before the next request** gives a replay variable a value, for example a fresh token, before the next request is sent. The change shows in the **Variables** tab, marked as set by you.
+- **Edit and send** on the next request opens it prefilled from the recording: its path and query, its headers as `Name: value` lines, and its body. Change what you need, tick **Replace the body** to send a new body, and click send. Only the headers you changed are sent, a header you deleted is removed, and the edit applies to that one request; the recording does not change.
+
+The Speedscale dashboard's replay debugger, for a replay in your cluster, has the same two controls: the **Set a variable** form at the top of its **Variables** tab, and **Edit and send** beside the next request, which shows **Edit pending** until the edited request is sent.
+
 ## From an AI agent
 
 The MCP server exposes one tool, `replay_debug`, that starts `proxymock replay --debug` as a child process and drives it over the same HTTP commands. If the server is already configured for your editor, a prompt like this is enough:

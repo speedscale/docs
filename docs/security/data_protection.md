@@ -21,9 +21,9 @@ Speedscale access to Customer Data is limited to functions with a business requi
 
 ### Data Loss Prevention
 
-Speedscale can redact sensitive and personally identifiable information found in captured traffic.
-Redaction happens before traffic leaves the customer network, and the original data cannot be recreated.
-View our [Data Loss Prevention](/guides/dlp/) page for more details.
+Speedscale can redact sensitive and personally identifiable information found in captured traffic. Redaction happens before traffic leaves the customer network, so the original values are never sent to Speedscale.
+
+A redacted value is replaced with a one-way hash. The same value always produces the same hash, which keeps distinct IDs distinct for replay. For the same reason, a value with only a few possible inputs, such as a PIN or a date of birth, can be guessed by hashing candidate values and comparing. Where that matters, replace the field with a **Constant** instead, which writes the same text for every value. See [Data Loss Prevention](/guides/dlp/) for more details.
 
 ## Encryption
 Customer submitted data is encrypted when it leaves the customer premises and decrypted by Speedscale.

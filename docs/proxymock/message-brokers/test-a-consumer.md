@@ -159,7 +159,7 @@ To test the messages your app publishes, replay its recorded inbound requests, t
 
 | Broker | What checks the published messages |
 |---|---|
-| Kafka | The [`kafkaOutput` assertion](#kafka-output), in Speedscale cloud reports |
+| Kafka | The [`kafkaOutput` assertion](#kafka-output) |
 | Amazon SQS, SNS, Kinesis and Firehose | The [`httpOutput`](/reference/configuration/assertions/httpoutput.md) assertion, which compares outbound HTTP calls field by field |
 | RabbitMQ and Amazon MQ | The mock's output: a publish to an exchange and routing key the recording has is a hit, and any other publish is a miss. Message bodies are not compared. |
 | Google Pub/Sub | [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) compares gRPC publishes by topic and per message, including JSON fields, attributes and ordering keys. |
@@ -201,7 +201,7 @@ The `kafkaOutput` assertion fails a replay with Kafka mocked when what the app w
 | `UNEXPECTED_RECORDS` | The replay produced records that the recording did not, including records on topics the recording never wrote to. |
 | `COMMIT` | A consumer group's final committed offset for a partition differs, or it committed in only one of the two runs. |
 
-A difference adds a notification to the report, which then ends in Missed Goals, and the report's **Accuracy** tab lists the differences. They are also in the report artifact `kafka-diff.json`. The comparison cannot run, and the assertion fails with the reason, when Kafka was not mocked or when the responder ran in low data mode. A local `proxymock replay` reports the assertion as not evaluated.
+A difference adds a notification to the report, which then ends in Missed Goals, and the report's **Accuracy** tab lists the differences. They are also in the report artifact `kafka-diff.json`. The comparison cannot run, and the assertion fails with the reason, when Kafka was not mocked or when the responder ran in low data mode. A local `proxymock replay` evaluates it when given the mock server's output with `--mocks-out`, writes `kafka-diff.json` to its output folder, and shows the differences in [proxymock web's report](../guides/web-report.md). Without `--mocks-out` it reports the assertion as not evaluated.
 
 ## In your cluster
 

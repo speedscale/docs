@@ -72,7 +72,7 @@ req_body() → json_path(path="requestId") → trim(type=left, value="REQID_")
 ### Example 2 — Strip a token suffix before re-issuing
 
 ```
-http_req_header(header="X-Custom-Token") → trim(type=right, value="_TOKEN")
+http_req_header(name="X-Custom-Token") → trim(type=right, value="_TOKEN")
 ```
 
 - `user_session_12345_TOKEN` → `user_session_12345`
@@ -88,7 +88,7 @@ res_body() → json_path(path="message") → trim(type=spaces)
 ### Example 4 — Combine with `smart_replace`
 
 ```
-smart_replace() → http_req_header(header="Authorization") → trim(type=left, value="Bearer ") → jwt_resign(...)
+smart_replace() → http_req_header(name="Authorization") → trim(type=left, value="Bearer ") → jwt_resign(...)
 ```
 
 Strip `Bearer ` so `jwt_resign` receives the raw JWT. Use this only when `jwt_resign`'s own prefix handling isn't sufficient — `jwt_resign` strips and re-prepends `Bearer ` natively (see [jwt_resign](./jwt_resign.md)).

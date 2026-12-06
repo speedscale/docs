@@ -47,7 +47,7 @@ The session identifier is whatever the extractor chain produces. Common sources:
 
 - A JSON field in the request or response body (`json_path`).
 - A header value (`http_req_header` / `http_res_header`).
-- A cookie value, extracted via `http_req_header(header="Cookie")` and a follow-up `regex`.
+- A cookie value, extracted via `http_req_header(name="Cookie")` and a follow-up `regex`.
 - The bearer token piece of an `Authorization` header.
 
 A token of any byte content is accepted; the transform copies the bytes to insulate the RRPair from later in-chain mutations.
@@ -75,7 +75,7 @@ Extracts `sessionId` from the JSON request body and associates the RRPair with t
 ### Example 2 — Tag from a Bearer token
 
 ```
-http_req_header(header="Authorization") → regex(pattern="Bearer (.+)", captureGroup=1) → tag_session()
+http_req_header(name="Authorization") → regex(pattern="Bearer (.+)", captureGroup=1) → tag_session()
 ```
 
 Pulls the JWT out of `Authorization: Bearer ...` and uses it as the session identifier. Every RRPair carrying the same token is grouped together.

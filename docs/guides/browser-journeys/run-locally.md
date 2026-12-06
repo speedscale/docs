@@ -10,6 +10,8 @@ sidebar_position: 2
 
 ## Before you start
 
+Playwright has two pieces to install. `@playwright/test` runs the specs and assertions. The Chromium, Firefox, or WebKit binaries render the frontend. Install the browsers with your project's Playwright version so the runner can find the binaries it expects. [Playwright browser installation](https://playwright.dev/docs/browsers)
+
 - [proxymock](../../proxymock/getting-started/quickstart/quickstart-cli.md) installed.
 - `node` on your `PATH`.
 - `@playwright/test` and Chromium installed in the journeys folder or a folder above it:
@@ -80,7 +82,7 @@ Open a failed journey's trace with Playwright's trace viewer:
 npx playwright show-trace <test-results>/<journey>/trace.zip
 ```
 
-The run also writes `browser-journey-results.json` into the replay's output folder, with the files Playwright kept under `browser-artifacts/`. A failed screenshot comparison is listed in `screenshot-review.json` to accept or reject; see [Review changed screenshots](./playwright-config.md#review-changed-screenshots). In proxymock web (`proxymock web`), pick the run on the **Requests** page and switch to **Journeys** to see each journey's steps, the calls each step made, the calls the recording could not answer and the calls the real API answered differently. The **Journeys** view appears only for runs that ran journeys.
+The run also writes `browser-journey-results.json` into the replay's output folder, with the files Playwright kept under `browser-artifacts/`. A failed screenshot comparison is listed in `screenshot-review.json` to accept or reject; see [Review changed screenshots](./playwright-config.md#review-changed-screenshots). In proxymock web (`proxymock web`), pick the run on the **Requests** page and switch to **Journeys** to see each journey's steps, the calls each step made, the calls the recording could not answer and the calls the real API answered differently. Each journey also shows its web vitals and the files Playwright kept: screenshots and video play in the page, and a trace downloads to open with `npx playwright show-trace`. See [Read a Replay Report in proxymock web](/proxymock/guides/web-report.md#browser-journeys). The **Journeys** view appears only for runs that ran journeys.
 
 ![proxymock web's Journeys view for a run with two failed journeys: "shopper sees a checkout button" fails on an expect step with the error, locator and call log, and Playwright kept a screenshot, error context and trace for it](./images/proxymock-web-journeys.png)
 

@@ -5,12 +5,12 @@ sidebar_position: 10
 
 # dlp_field
 
-The `dlp_field` transform redacts a single extracted token unconditionally. It does **not** consult the global DLP redact list to decide whether to redact — when the chain hands it a value, it redacts it. The output is a deterministic `REDACTED-<category>-<hash>` token whose category is inferred from the value's shape (UUID, email, SSN, credit card, JWT, etc.) and whose hash is derived from the original bytes, so the same input always produces the same redacted output.
+The `dlp_field` transform redacts a single extracted token unconditionally. It does **not** consult the global DLP redact list to decide whether to redact: when the chain hands it a value, it redacts it. The output is a deterministic `REDACTED-<hash>` token. When pattern discovery is on, or the step sets a `class`, the token also carries a category: `REDACTED-<category>-<hash>`, where the category is inferred from the value's shape (UUID, email, SSN, credit card, JWT, etc.). The hash is derived from the original bytes, so the same input always produces the same redacted output.
 
 An opt-in `reverse=true` mode flips the behavior: tokens that already look redacted are regenerated back into plausible category-shaped values, leaving non-redacted tokens alone.
 
 - **Transform type name (config/API):** `dlp_field`
-- **Shorthand format:** `dlp_field(reverse=...)`
+- **Shorthand format:** `dlp_field(reverse=..., class=...)`
 
 ## Quick Start
 
@@ -22,10 +22,10 @@ Unconditionally redact whatever the chain extracts:
 ```
 
 ```
-req_body() → json_path(path="customerId") → dlp_field()
+req_body() → json_path(path="customerId", create=false) → dlp_field()
 ```
 
-The extracted `customerId` value is replaced with a `REDACTED-<category>-<hash>` token, regardless of the DLP redact list or category configuration.
+The extracted `customerId` value is replaced with a `REDACTED-` token, regardless of the DLP redact list.
 
 ## How It Works
 
@@ -35,7 +35,7 @@ The extracted `customerId` value is replaced with a `REDACTED-<category>-<hash>`
 
 1. **Detect the category.** The DLP engine inspects the incoming bytes and assigns a data pattern (e.g. `UUID`, `EMAIL`, `SSN`, `CREDIT_CARD`, `JWT`, `DATETIME`, `IP`, `E164_PHONE_NUMBER`). When the value is not a sensitive format, the selected field's key can name the category instead, such as `PERSON_NAME` for a value under `firstName` or `CVV` under `cvv`; see [Fields recognized by key name](../../dlp/discovering-pii.md#fields-recognized-by-key-name). A JWT or UUID keeps its own category. If neither names one, the category falls back to a generic label.
 2. **Hash the original.** A hash of the original bytes is computed so the redacted output is deterministic — the same input always produces the same output, allowing match-rate signatures to remain stable across runs.
-3. **Emit the redacted token** in the form `REDACTED-<CATEGORY>-<HASH>`. The category portion only appears when data pattern discovery is enabled at the redactor level.
+3. **Emit the redacted token** in the form `REDACTED-<CATEGORY>-<HASH>`. The category portion appears only when data pattern discovery is enabled in the DLP configuration, or when the step sets a `class`.
 4. **Record metadata.** The transform reports the data token to the RRPair (so the body's redaction state is tracked) and marks the RRPair as containing redacted content under the active DLP configuration's ID.
 
 ### Reverse mode (`reverse=true`)
@@ -59,13 +59,15 @@ Unlike [`dlp_json`](./dlp_json.md), `dlp_field` does not call into the engine's 
 ```json
 "type": "dlp_field",
 "config": {
-    "reverse": "<true|false>"
+    "reverse": "<true|false>",
+    "class": "<pattern, optional>"
 }
 ```
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | `reverse` | No | `false` | When `true`, regenerate values from existing `REDACTED-*` tokens instead of redacting. Non-redacted tokens still fall through to the default redaction path. |
+| `class` | No | none | A data pattern, such as `BANK_ACCOUNT_NUMBER` or `PERSON_NAME`, that labels the token even when pattern discovery is off, so `reverse=true` can later regenerate a value of that class. The [DLP field classifier](../../dlp/discovering-pii.md) sets it on the chains it recommends. A class with no single format, such as `IP_ADDRESS` or `FREE_TEXT_PII`, and an unknown name are ignored. |
 
 ### Output Format
 
@@ -73,8 +75,8 @@ Unlike [`dlp_json`](./dlp_json.md), `dlp_field` does not call into the engine's 
 REDACTED-<CATEGORY>-<HASH>
 ```
 
-- **CATEGORY** examples: `UUID`, `EMAIL`, `SSN`, `CREDIT_CARD`, `JWT`, `PHONE_NUMBER`, `IP`, `DATETIME`. The set is the data pattern catalog Speedscale's DLP engine knows about. Category appears only when data pattern discovery is enabled.
-- **HASH** is derived from the original token's bytes, so the same input value always produces the same redacted output.
+- **CATEGORY** examples: `UUID4_RFC4122`, `EMAIL`, `SSN`, `CREDIT_CARD`, `JWT`, `PHONE_NUMBER`, `IP`, `DATETIME`, and `UNRECOGNIZED` for a value with no known format. The set is the data pattern catalog Speedscale's DLP engine knows about. Category appears only when data pattern discovery is enabled, or when the step sets a `class`.
+- **HASH** is the first 10 bytes of the SHA-256 of the original value, written as 20 lowercase hex characters. The same input value always produces the same redacted output.
 
 This determinism matters: a request that originally carried the same customer ID across multiple fields will, after redaction, carry the same redacted token across those fields, preserving relational integrity for downstream consumers (and signature matching).
 
@@ -89,23 +91,25 @@ This determinism matters: a request that originally carried the same customer ID
 ```
 
 ```
-req_body() → json_path(path="customerId") → dlp_field()
+req_body() → json_path(path="customerId", create=false) → dlp_field()
 ```
 
 | Before | After |
 |---|---|
-| `4E216B8D-E6CE-4FC6-B566-D44ACB6642F4` | `REDACTED-UUID-B2291A2A7EED78CDB627354103A6EBA35D2E448C20C831ECFC7F3C3B18432F31` |
-| `john.doe@example.com` | `REDACTED-EMAIL-8F14E45FCEEA167A5A36DEDD4BEA2543` |
-| `123-45-6789` | `REDACTED-SSN-A665A45920422F9D417E4867EFDC4FB8A04A1F3FFF1FA07E998E86F7F7A27AE3` |
-| `4532-1234-5678-9012` | `REDACTED-CREDIT_CARD-C3499C2729730A7F807EFB8676A92DCB6F8A3F8F` |
+| `4E216B8D-E6CE-4FC6-B566-D44ACB6642F4` | `REDACTED-UUID4_RFC4122-2240cad97d6359eb877b` |
+| `john.doe@example.com` | `REDACTED-EMAIL-836f82db99121b348101` |
+| `123-45-6789` | `REDACTED-SSN-01a54629efb952287e55` |
+| `4111111111111111` | `REDACTED-CREDIT_CARD-9bbef19476623ca56c17` |
+
+These outputs are with pattern discovery on. With discovery off, the category is left out: `REDACTED-836f82db99121b348101`.
 
 ### Example 2 — Redact an Authorization header
 
 ```
-http_req_header(header="Authorization") → dlp_field()
+http_req_header(name="Authorization") → dlp_field()
 ```
 
-The header's value is replaced with a redacted token. If the value is a JWT, the category will be `JWT`.
+The header's value is replaced with a redacted token, and the authorization scheme is kept: `Bearer abc.def.ghi` becomes `Bearer REDACTED-6559e90b5dd57405bdf1`. If the credential is a JWT and discovery is on, the category will be `JWT`.
 
 ### Example 3 — Reverse: regenerate plausible values from a redacted recording
 
@@ -119,7 +123,7 @@ The header's value is replaced with a redacted token. If the value is a JWT, the
 ```
 
 ```
-req_body() → json_path(path="customerId") → dlp_field(reverse=true)
+req_body() → json_path(path="customerId", create=false) → dlp_field(reverse=true)
 ```
 
 | Before | After |
@@ -148,16 +152,16 @@ Run `dlp_field` on `customer-42` in two different RRPairs. Both produce the same
    No. Non-redacted tokens fall through to the standard redaction path. If you only want to act on redacted inputs, gate the chain upstream.
 
 5. **"Category names always appear in the output."**
-   The category only appears when data pattern discovery is enabled in the active DLP configuration. With discovery off, the output is still a redacted token but the category portion is omitted.
+   The category only appears when data pattern discovery is enabled in the active DLP configuration, or when the step sets a `class`. Otherwise the output is still a redacted token but the category portion is omitted.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Error: `dlp redactor is missing` | The chain is running in a context that has no DLP engine attached | Run inside the generator, responder, or analyzer where the DLP engine is initialized |
-| Output has no category portion | Pattern discovery is disabled in the DLP configuration | Enable pattern discovery, or rely on the hash for cross-field stability |
+| Output has no category portion | Pattern discovery is disabled in the DLP configuration | Enable pattern discovery, set a `class` on the step, or rely on the hash for cross-field stability |
 | `reverse=true` returned the input unchanged | The redacted token's category isn't in the regenerator catalog | Confirm the category portion of the input matches a supported pattern |
-| Same input produces different outputs across runs | The DLP engine's hash salt or configuration changed between runs | Pin the DLP configuration; the hash is deterministic per configuration |
+| Same input produces different outputs across runs | Pattern discovery was turned on or off between runs, which adds or removes the category | Keep the `discoverPatterns` setting the same; the hash itself never changes for the same input |
 | Wanted to redact a whole JSON body, not one field | Wrong transform | Use [`dlp_json`](./dlp_json.md) |
 
 ## Related Transforms
@@ -169,6 +173,6 @@ Run `dlp_field` on `customer-42` in two different RRPairs. Both produce the same
 ## Advanced Notes
 
 - The transform reports its activity to the RRPair via two side channels: a data-token record (used by the dashboard's data-pattern view) and a "redacted under this DLP config ID" marker (used to track which RRPairs have already been processed).
-- The redaction hash is deterministic per DLP configuration. Two RRPairs processed under the same configuration with the same input produce the same redacted output, supporting both signature stability and cross-field relational integrity.
+- The redaction hash is unsalted and depends only on the input: the same value gets the same hash under every DLP configuration. That supports signature stability and cross-field relational integrity. It also means a value with few possible inputs, such as a PIN, can be guessed by hashing candidates; use [`constant`](./constant.md) where that matters.
 - Reverse mode is intended for replay scenarios where the recording was redacted before replay, and the SUT needs values that look real (correct shape, parseable) without the original sensitive bytes. The regenerated value is unrelated to the original — it shares only the category.
 - The transform does not require the recorded response to be present in the action file.

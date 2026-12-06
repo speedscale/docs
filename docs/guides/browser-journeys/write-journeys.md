@@ -10,6 +10,8 @@ A journey is an ordinary Playwright test. If your team already has Playwright sp
 
 ## A journey
 
+Start with one outcome a user can observe. For checkout, the outcome is a confirmation heading after the click. A locator identifies the element to act on, and an assertion checks what the user should see. Playwright waits for the element to be actionable before clicking and retries assertions such as `toBeVisible()` until they pass or time out. [Playwright locators](https://playwright.dev/docs/locators) · [Writing tests](https://playwright.dev/docs/writing-tests)
+
 ```ts title="journeys/checkout.spec.ts"
 import { test, expect } from '@playwright/test';
 
@@ -48,6 +50,8 @@ A request that starts before the first step, such as a favicon fetched while the
 
 ## Record a journey
 
+Recording gives you two starting points. The generated spec describes the actions you took, while the traffic recording holds the responses those actions received. Review the spec for incidental clicks and give it assertions that would fail if the user-facing outcome changed. [Playwright codegen](https://playwright.dev/docs/codegen)
+
 proxymock can write a journey for you while it records the frontend's API calls:
 
 ```bash
@@ -63,6 +67,8 @@ Treat a recorded spec as a first draft. Add assertions for what the user should 
 With a recording of real users and no one to click, `proxymock journeys explore` finds the clicks for you. To have a model click instead, from a description of the journey, use `proxymock journeys create`, with `--live` to use the live backend and record its calls on the way. See [Explore and heal journeys](./explore-and-heal.md).
 
 ## Start signed in
+
+Choose where login belongs in the test. To test the login screen, include its actions and assertions in the journey. To test a signed-in flow such as checkout, start with a saved session or a setup project, then focus the spec on the checkout outcome. Playwright gives each test its own browser context, which keeps browser-side cookies and storage isolated. Tests using the same account can still share server-side data. [Playwright authentication](https://playwright.dev/docs/auth) · [Browser context isolation](https://playwright.dev/docs/browser-contexts)
 
 Most journeys start behind a login. Rather than typing a password in every spec, give the replay a storage state: the cookies and local storage every journey's browser starts with. A login setup project in your Playwright config also works; see [Your Playwright config](./playwright-config.md#your-playwright-config).
 
@@ -237,6 +243,8 @@ Values that come from a secret or a token are replaced with `[redacted]` in the 
 
 ### Authenticator codes
 
+A time-based one-time password (TOTP) is a short-lived code derived from the account's shared authenticator key and the current time. The replay generates a fresh code for the test login from the key you supply. [TOTP specification](https://datatracker.ietf.org/doc/html/rfc6238)
+
 For an account protected by an authenticator app, `${{totp:name/key}}` makes a variable hold a current code, as `SHOP_CODE` does above. The secret is the authenticator key: the text a site shows beside its QR code when you add an authenticator, or the `otpauth://` URI the QR code holds, which also sets the code's digits, period and algorithm. The reference must be the whole value.
 
 The code is set again before every journey and is valid for at least 5 more seconds: when the current code is about to expire, the journey waits for the next one. `globalSetup` gets the code that was current when the run started.
@@ -255,6 +263,8 @@ A login through your identity provider is a setup project too: it follows the re
 - Providers that detect automation or require a managed device, such as Conditional Access policies, can block a headless browser. Use a test user or test tenant those policies exempt.
 
 ### Passkeys
+
+A passkey signs a challenge for the site where it was registered. The site verifies that signature using the registered public key. In a test, Playwright's virtual authenticator can provide a credential for that site without a physical authenticator. [Web Authentication on MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API)
 
 For a site that signs in with a passkey, put the passkey in a storage state. Playwright's virtual authenticator answers the site's passkey prompt with it:
 

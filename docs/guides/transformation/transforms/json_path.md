@@ -6,7 +6,7 @@ sidebar_position: 13
 # JSON Path transform (json_path)
 
 :::info Where the path starts
-The path starts inside whatever the previous step produced, never at `http.`. After a **Response Body** source, the card number in `{"CreditCardOnFile":{"CardNumber":"4111..."}}` is `CreditCardOnFile.CardNumber`. A path such as `http.res.bodyBase64.CreditCardOnFile.CardNumber` belongs to the [RRPair field (full record)](../extractors/json_path.md) source. In this step it finds nothing, and with the default `create=true` the step then adds a new `http` object to the body and leaves the real field unchanged.
+The path starts inside whatever the previous step produced, never at `http.`. After a **Response Body** source, the card number in `{"CreditCardOnFile":{"CardNumber":"4111..."}}` is `CreditCardOnFile.CardNumber`. A path such as `http.res.bodyBase64.CreditCardOnFile.CardNumber` belongs to the [RRPair field (full record)](../extractors/json_path.md) source. In this step it finds nothing, and with the default `create=true` the step then adds a new `http` object to the body and leaves the real field unchanged. (Inside a DLP rule, a step before **DLP Redact Field** or **DLP Redact JSON Document** always runs with `create=false`, so it changes nothing instead.)
 :::
 
 The `json_path` transform extracts a value from a JSON document using a JSONPath expression and acts as a window onto that value for the rest of the chain. Downstream transforms see only the extracted scalar; when they're done, `json_path` writes the new value back into the same location of the original document, preserving JSON types where possible.
@@ -14,7 +14,7 @@ The `json_path` transform extracts a value from a JSON document using a JSONPath
 It is the most common entry point for transforms that operate on JSON bodies — almost every chain that touches a JSON field starts with `req_body()` or `res_body()` followed by `json_path`.
 
 - **Transform type name (config/API):** `json_path`
-- **Shorthand format:** `json_path(path=...)`
+- **Shorthand format:** `json_path(path=..., create=..., type=...)`
 - **Path syntax:** [gjson path syntax](https://github.com/tidwall/gjson#path-syntax). Not all features of every JSONPath spec are supported — when in doubt, test against the gjson playground.
 
 ## Quick Start
@@ -59,27 +59,37 @@ Paths follow gjson's syntax. The most common forms:
 |---|---|---|
 | Dot path | `foo.bar` | Nested object access. |
 | Array index | `product.0` | Element 0 of an array. |
-| Wildcard (root array) | `#.travelers.#.name` | Iterate every entry of a top-level array. See [Root-Array Wildcards](#root-array-wildcards). |
+| Array wildcard | `Payments.#.ClientId`, `#.travelers.#.name` | Every element of an array, at any depth. See [Array Wildcards](#array-wildcards). |
 
-For advanced features (filters, queries, modifiers), consult the [gjson path syntax docs](https://github.com/tidwall/gjson#path-syntax). Not every feature there round-trips cleanly through re-insertion — stick to dot/index paths and root-array wildcards for production chains.
+For advanced features (filters, queries, modifiers), consult the [gjson path syntax docs](https://github.com/tidwall/gjson#path-syntax). Not every feature there round-trips cleanly through re-insertion, so stick to dot/index paths and `#` wildcards for production chains.
 
 ### Type Preservation
 
-Re-insertion tries to keep the JSON type of the original value. The downstream chain produces text bytes; the transform coerces those bytes back to the original JSON type:
+Re-insertion tries to keep the JSON type of the original value. The downstream chain produces text bytes; unless `type` is set, the transform coerces those bytes back to the original JSON type:
 
 | Original type | Coercion of the new value |
 |---|---|
 | String | Used as-is (written as a JSON string). |
 | Number | Parsed as float. If parsing fails, the field is written as `0` rather than changing the field's JSON type. |
-| Boolean | Parsed as bool. If parsing fails, the value is dropped. |
+| Boolean | Parsed as bool. If parsing fails, the new value is written as a JSON string. |
 | Null | The new value is guessed: bool first, then int, then float, then string. |
-| JSON object/array | Written raw. |
+| JSON object/array | Written as a JSON **string** holding the new value: `{"user":{"email":"a@b.c"}}` becomes `{"user":"{\"email\":\"...\"}"}`. Select a single field instead of a whole object or array. The exception is an array of strings selected without `#`, which is written back as an array. |
 
-The fallback to `0` for unparseable numbers is intentional — it keeps the document's shape valid even if a downstream chain emitted nonsense for a numeric field.
+The fallback to `0` for unparseable numbers is intentional: it keeps the document's shape valid even if a downstream chain emitted nonsense for a numeric field. To write a `REDACTED-` token or other text into a numeric field instead, set `type` to `string`.
 
-### Root-Array Wildcards
+#### Setting the type
 
-`gjson` and `sjson` disagree on how to write back into a root-level JSON array using the leading `#` wildcard. `json_path` expands a path like `#.travelers.#.name` against a root-level array by writing the downstream value into every concrete index. Without this expansion the body would be corrupted.
+`type` fixes the JSON type of the value written back, whatever the original type was:
+
+| `type` | Written as |
+|---|---|
+| `string` | A JSON string. Use this to mask a numeric ID with `dlp_field`: `{"accountId":123456}` becomes `{"accountId":"REDACTED-..."}` instead of `0`. |
+| `number` | A JSON number. The step fails if the new value is not a number. |
+| `boolean` | `true` or `false`. The step fails if the new value is neither. |
+
+### Array Wildcards
+
+`#` selects every element of an array, at the root or at any depth: `Payments.#.ClientId` reads the `ClientId` of every payment. `gjson` reads such a path, but `sjson` cannot write to it, so `json_path` expands it on write-back and writes the downstream value into every concrete index. Without this expansion the body would be corrupted.
 
 ```
 input:  [{"travelers":[{"name":"a"},{"name":"b"}]},{"travelers":[{"name":"c"}]}]
@@ -88,7 +98,9 @@ new:    "*"
 output: [{"travelers":[{"name":"*"},{"name":"*"}]},{"travelers":[{"name":"*"}]}]
 ```
 
-This applies only when the top-level document is a JSON array. For object-rooted documents, use a concrete path.
+The same applies inside an object: `{"Payments":[{"ClientId":"a"},{"ClientId":"b"}]}` with `Payments.#.ClientId` and `"*"` becomes `{"Payments":[{"ClientId":"*"},{"ClientId":"*"}]}`.
+
+Every element receives the **same** new value. The downstream chain sees all the matched values together as one JSON array, so `dlp_field` after a `#` path produces one hash for the whole array, and distinct IDs become identical. To keep them distinct, mask the field by name in a DLP rule.
 
 ### Missing Paths
 
@@ -107,14 +119,16 @@ Use `create=false` when you want to *only* operate on documents that already hav
 "type": "json_path",
 "config": {
     "path": "<gjson path>",
-    "create": "<boolean>"
+    "create": "<boolean>",
+    "type": "<string|number|boolean, optional>"
 }
 ```
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | `path` | **Yes** | — | The gjson path to the value. Missing config fails chain initialization. |
-| `create` | No | `true` | If the path is missing, create it at insert time. Set to `false` to skip transformation when the field is not present. |
+| `create` | No | `true` | If the path is missing, create it at insert time. Set to `false` to skip transformation when the field is not present. In a DLP rule, steps before a DLP redaction step always run with `false`. |
+| `type` | No | the original value's type | Write the new value as a `string`, `number` or `boolean`. See [Setting the type](#setting-the-type). |
 
 `path` supports `${{...}}` variable substitution, resolved at runtime against the variable cache. This lets one chain target a dynamically chosen field.
 
@@ -132,7 +146,7 @@ req_body() → json_path(path="client_secret", create=false) → dlp_field()
 
 `dlp_field` needs a DLP redactor, so run this chain in a DLP rule; see [Creating DLP Rules](../../dlp/creating-rules.md). Leave **Create if missing** (`create`) on only when the chain should add the field.
 
-### Example 2 — Numeric field type preservation
+### Example 2: Numeric field type preservation
 
 ```
 req_body() → json_path(path="user.age") → constant(value="30")
@@ -141,7 +155,7 @@ req_body() → json_path(path="user.age") → constant(value="30")
 - Input: `{"user":{"age":22}}`
 - Output: `{"user":{"age":30}}` — written as a JSON number, not the string `"30"`.
 
-### Example 3 — Create a missing field
+### Example 3: Create a missing field
 
 ```
 req_body() → json_path(path="foo.bar") → constant(value="bam")
@@ -150,7 +164,7 @@ req_body() → json_path(path="foo.bar") → constant(value="bam")
 - Input: `{}`
 - Output: `{"foo":{"bar":"bam"}}` — `create=true` (the default) builds the nesting.
 
-### Example 4 — Top-level array wildcard
+### Example 4: Array wildcard
 
 ```
 req_body() → json_path(path="#.travelers.#.name") → constant(value="*")
@@ -159,7 +173,7 @@ req_body() → json_path(path="#.travelers.#.name") → constant(value="*")
 - Input: `[{"travelers":[{"name":"a"},{"name":"b"}]},{"travelers":[{"name":"c"}]}]`
 - Output: `[{"travelers":[{"name":"*"},{"name":"*"}]},{"travelers":[{"name":"*"}]}]`
 
-### Example 5 — JSON-inside-JSON (nested json_path chains)
+### Example 5: JSON-inside-JSON (nested json_path chains)
 
 Some payloads embed a JSON string as the value of an outer JSON field. Stack two `json_path` transforms to drill through:
 
@@ -187,7 +201,7 @@ The inner `json_path` operates on the string yielded by the outer one; both re-i
    It also re-inserts. The chain's tail produces a new value, and `json_path` writes it back at the same path on the way out.
 
 2. **"It writes everything as a string."**
-   No. The original JSON type is preserved on re-insertion when possible — number stays number, bool stays bool, null is guessed.
+   No. The original JSON type is preserved on re-insertion when possible: number stays number, bool stays bool, null is guessed. Objects and arrays are the exception: they are written back as strings. Set `type` to choose the type yourself.
 
 3. **"It supports full JSONPath spec (RFC 9535) including filters, recursive descent, slicing."**
    The path syntax is gjson's, which is similar but not identical. Recursive descent (`..`) and complex filter expressions may not round-trip through re-insertion. Use `json_selector` for recursive matching by key/value.
@@ -204,9 +218,10 @@ The inner `json_path` operates on the string yielded by the outer one; both re-i
 |---|---|---|
 | Chain init: `missing parameter path` | `path` not set | Add `"path": "..."` |
 | Token unchanged, "path value not found" warning | The path doesn't exist in the input document and `create=false` | Expected for a masking chain on traffic without the field. Set `create=true` only when the chain should add the field; otherwise fix the path |
-| Numeric field becomes `0` | Downstream produced non-numeric text for a number field | Make the upstream transform produce numeric text, or restructure the chain |
+| Numeric field becomes `0` | Downstream produced non-numeric text, such as a `REDACTED-` token, for a number field | Set `type` to `string`, or make the upstream transform produce numeric text |
+| An object or array became an escaped string | The path selected a whole object or array | Select the individual field inside it |
 | Output JSON has the new value but different formatting (whitespace, key order) | `sjson` rewrites the document on insert | This is expected; downstream consumers should parse JSON, not match byte-for-byte |
-| Top-level array path doesn't work with `#` | Targeting a root-level array | Use the `#.field...` form — the transform expands it across all indices |
+| Only the first array element changed | The path names one index, such as `Payments.0.ClientId` | Use `#`, such as `Payments.#.ClientId`; the transform expands it across all indices |
 | Path with advanced gjson features doesn't round-trip | `sjson` doesn't support all `gjson` features for writes | Use a simpler path, or switch to [`json_selector`](./json_selector.md) for recursive matching |
 
 ## Related Transforms
