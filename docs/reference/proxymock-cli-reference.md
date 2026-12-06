@@ -1226,7 +1226,7 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 
 ### `journeys create`
 
-Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description).
+Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. With `--live`, the model uses the live backend instead, with its calls recorded, and the spec is kept only when it replays against that new recording. Calls that may change data are blocked unless you pass `--allow-writes`. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description) and [Write one against the live backend](../guides/browser-journeys/explore-and-heal.md#write-one-against-the-live-backend).
 
 **Usage**
 
@@ -1239,15 +1239,18 @@ proxymock journeys create "<what the journey does>" [flags]
 ```bash
 proxymock journeys create "sign in and open order #2" --url http://localhost:5173 --model claude-sonnet-5-5
 proxymock journeys create "add a notebook to the cart" --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1
+proxymock journeys create "open the saturation chart for checkout" --url http://localhost:5173 --model claude-sonnet-5-5 --live
 ```
 
 **Flags**
 
+- `--allow-writes` - With `--live`, let the model make calls that may change data
 - `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
 - `--headed` - Show the browser while the model uses it
-- `--in strings` - Recording to answer the frontend's API calls with
+- `--in strings` - Recording to answer the frontend's API calls with; not with `--live`
 - `--json` - Write the result as JSON
 - `--hint string` - Notes for the model, such as which account to sign in with; never a secret
+- `--live` - Use the live backend, recording its calls, and check the spec against that recording
 - `--max-steps int` - Most actions the model may take (default 20)
 - `--model string` - Model that plans the journey, such as `claude-sonnet-5-5` or `qwen3:14b`
 - `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
@@ -1255,6 +1258,8 @@ proxymock journeys create "add a notebook to the cart" --url http://localhost:51
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--name string` - Spec file name without .spec.ts (default from the description)
 - `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
+- `--reads strings` - With `--live`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--record-to string` - With `--live`, directory to record the live API calls to (default `proxymock/created-<time>`)
 - `--start string` - Page the journey starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to use, such as `http://localhost:5173`
 
@@ -1291,6 +1296,7 @@ proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --mode
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--out string` - Journeys directory to write specs to with `--author` (default `proxymock/journeys`)
 - `--plan string` - File to write the test plan to (default `proxymock/journey-plan.md`)
+- `--reads strings` - With `--author`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
 - `--record-to string` - Directory to record the live API calls to (default `proxymock/discovered-<time>`)
 - `--sign-in string` - Goal the model reaches before the crawl, such as "sign in as alice@example.com"
 - `--start string` - Page the crawl starts on, relative to `--url` (default `/`)
@@ -1936,8 +1942,10 @@ Report which documented OpenAPI operations, response statuses, and JSON response
 proxymock coverage --in ./proxymock/recorded-example
 proxymock coverage --in ./proxymock/recorded-example --workload orders --json
 proxymock coverage --spec ./proto/orders/v1/orders.proto -I ./proto --in ./proxymock/recorded-example --json
+proxymock coverage --spec ./gateway.proto --in ./proxymock/recorded-frontend --direction outbound
 ```
 
+- `--direction string` - Calls to measure: `inbound` (a recorded service's) or `outbound` (a recorded client's, such as a browser's); default `inbound` unless the recording has none
 - `--in string` - Required directory containing RRPair files
 - `--spec string` - OpenAPI 3.0+ JSON or YAML contract, or a `.proto` file; defaults to `proxymock/applications/<workload>.openapi.yaml`
 - `-I, --proto-path stringArray` - Import root for a `.proto` spec, repeatable

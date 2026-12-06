@@ -73,6 +73,25 @@ With isolation on, a journey fails when any call it makes is not answered from t
 
 Streams and WebSockets to another host go through the mocks like any other call.
 
+## Measure how much of the API it covers
+
+A handful of journeys covers only the API their screens call. `proxymock coverage` measures the recording against the API's contract, an OpenAPI spec, `.proto` or GraphQL schema:
+
+```bash
+proxymock coverage --spec proto/api.proto -I proto --in proxymock/recorded-shop
+```
+
+```text
+Recording/schema coverage: 115 outbound HTTP pair(s), 115 matched
+Covered: 44/357 operations, 44/360 statuses, 389/122391 fields
+```
+
+A browser's recording holds only the calls it made, outbound, so coverage counts those, gRPC-web included; `--direction` picks inbound or outbound when a recording has both. Many of a contract's operations are not the frontend's, such as admin or service-to-service APIs, so compare the covered operations with the ones the frontend's code calls.
+
+To cover more, write a journey for each screen behind an operation the frontend calls but the recording lacks, with [`proxymock journeys create --live`](./explore-and-heal.md#write-one-against-the-live-backend), which keeps a journey only when it replays clean against the calls it made. Then record all the journeys again with `--force`, so they share one recording and one clock, and measure again.
+
+The same replays can scan every page the journeys show for accessibility problems at no cost in calls: set `generator.browser.accessibility.scan` to `true` in the isolation test config, and `failImpact` to fail on violations of at least that impact. See [Accessibility](../../reference/configuration/browser.md#accessibility).
+
 ## Replay it anywhere
 
 The recording and the test config are the whole test. Commit both, or keep them in Speedscale cloud when the recording holds data that must not be committed. Add `proxymock/` to your formatter and linter ignore files, such as `.prettierignore`, so a pre-commit hook leaves the recording as it was written.

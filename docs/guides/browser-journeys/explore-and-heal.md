@@ -6,12 +6,12 @@ sidebar_position: 2
 
 # Explore and heal journeys
 
-`proxymock journeys` writes and repairs journeys with the frontend's API calls answered from a recording by `proxymock mock`. The mock passes nothing through: a call the recording does not have gets a miss instead of reaching the real host. Nothing proxymock clicks reaches a real backend, so exploring a form that places an order or deletes a record changes nothing. The one exception is discover, which has no recording yet: it uses the live backend, follows only links unless you ask for more, and records what it calls.
+`proxymock journeys` writes and repairs journeys with the frontend's API calls answered from a recording by `proxymock mock`. The mock passes nothing through: a call the recording does not have gets a miss instead of reaching the real host. Nothing proxymock clicks reaches a real backend, so exploring a form that places an order or deletes a record changes nothing. The exceptions are discover, which has no recording yet, and create with `--live`, for a screen no recording reaches: they use the live backend and record what they call, with every call that may change data blocked unless you pass `--allow-writes`.
 
 Each command judges a step by the API calls it makes, which Speedscale already records for every step:
 
 - **explore** writes a journey from a recorded user session. A step counts only when the mock answers its call from the recording.
-- **create** has a model write a journey from a description. The journey is kept only when it passes a replay with every call answered from the recording.
+- **create** has a model write a journey from a description. The journey is kept only when it passes a replay with every call answered from the recording, or with `--live`, from the recording of the calls it made itself.
 - **discover** is for a frontend with no recording yet. It follows the frontend's links, records the live API calls on the way, and has a model plan the journeys to test.
 - **heal** proposes a new locator for a step whose element moved. A replacement counts only when the journey then makes the same API calls as the last run where it passed.
 
@@ -30,6 +30,7 @@ The frontend runs as it is now, with its current code. For each recorded call in
 - **Forms are filled with the recorded values.** A call that sent `{"email": "alice@example.com", "password": "..."}` is made by filling the form whose fields are named, labeled or placeholdered `email` and `password` and submitting it. A search sent as `?q=pens` fills a search box.
 - **A click that makes no call is found too.** When a form sits behind a link, such as a "New order" page, proxymock tries a click followed by the next action.
 - **Every attempt starts from a fresh page.** proxymock repeats the steps found so far before each attempt, so a click that changed the page cannot leak into the next one.
+- **The browser's clock is set to the recorded time.** Before each step, the page's `Date.now()` is moved to the time that step's call was recorded. A page that asks for "the last 15 minutes" works the window out from its own clock, so without this it would ask for a window days after the recording and miss. The mock also counts times within five minutes of the recorded ones as equal.
 
 It prints each step as it finds it, then writes `proxymock/journeys/explored-<session>.spec.ts` with the calls each step makes, and lists the recorded calls no action made, such as a call made on a timer. Write those steps by hand.
 
@@ -131,6 +132,26 @@ It reads JOURNEY_PASSWORD from the environment.
 | `--max-steps <n>` | The most actions the model may take (default 20). Three failed actions in a row also end the run. |
 | `--hint <notes>` | Notes for the model, such as which account to sign in with. Never a secret. |
 
+### Write one against the live backend
+
+`create` answers from a recording, so it can only reach screens whose calls the recording has. For a screen no recording reaches yet, `--live` has the model use the live backend instead and checks the spec against the calls it made itself:
+
+```bash
+proxymock journeys create "open the latest report and check its summary" --live \
+  --url http://localhost:5173 --model claude-sonnet-5-5
+```
+
+- **It records what it calls.** The browser goes through `proxymock record` into `proxymock/created-<time>` (`--record-to` picks another), and the spec is kept only if it then passes a replay against that recording.
+- **Its clock waits for the model.** The browser's clock starts when the run does and moves only while an action runs, never while the model thinks, and the page's random values are seeded. The replay check starts its clock at the same time with the same seed, so a "last hour" window or a request ID the page makes comes out as recorded however slow the model was.
+- **It changes nothing unless you let it.** Every call that may change data is blocked in the browser before it leaves: any method but `GET`, `HEAD` and `OPTIONS`, except GraphQL queries and gRPC, gRPC-web and Connect calls whose method name starts with a read verb, such as `Get`, `List`, `Retrieve`, `Search`, `Query`, `Preview` or `Export` (`proxymock journeys create --help` lists them all). The model is told the call was blocked, and a journey that needs one is not kept, with the blocked calls named.
+
+| Flag | What it does |
+| --- | --- |
+| `--live` | Use the live backend, record its calls and check the spec against them. `--in` does not apply. |
+| `--allow-writes` | Let the model make calls that may change data. Only against a backend you can test against. |
+| `--reads <names>` | RPC method names that only read although they are not named like a read, such as `ServiceSaturation`, so they are not blocked. |
+| `--record-to <dir>` | Where to record the live API calls (default `proxymock/created-<time>`). |
+
 Describe the journey in the words the page uses, such as the link text a user would click. A model writes what it can do on the page as it is now, so it cannot open a record by an id the page never shows.
 
 The page's accessibility tree goes to the model you name, so pick one that may see your app's pages: a local model keeps it on your machine.
@@ -188,7 +209,7 @@ Planned 3 journeys, written to proxymock/journey-plan.md:
      wrote proxymock/journeys/view-order-details-and-return.spec.ts
 ```
 
-With `--author` the model clicks buttons and submits forms on the live backend, so point the frontend at a backend you can test against. A journey the plan says changes data, such as placing an order, is skipped unless you also pass `--allow-writes`.
+With `--author` the model clicks buttons and submits forms on the live backend, so point the frontend at a backend you can test against. A journey the plan says changes data, such as placing an order, is skipped unless you also pass `--allow-writes`. Without it, every call that may change data is also blocked in the browser, as for [`create --live`](#write-one-against-the-live-backend), so a journey the plan took for a read is not kept if it writes. The clock and random values are pinned the same way too.
 
 | Flag | What it does |
 | --- | --- |
@@ -198,7 +219,8 @@ With `--author` the model clicks buttons and submits forms on the live backend, 
 | `--max-pages <n>` | The most pages the crawl visits (default 25). |
 | `--max-journeys <n>` | The most journeys the plan proposes (default 5). |
 | `--author` | Also write each planned journey against the live backend, recording its calls. |
-| `--allow-writes` | With `--author`, also write the journeys that change data. |
+| `--allow-writes` | With `--author`, also write the journeys that change data, and let calls that may change data through. |
+| `--reads <names>` | With `--author`, RPC method names that only read although they are not named like a read. |
 | `--record-to <dir>` | Where to record the live API calls (default `proxymock/discovered-<time>`). |
 | `--plan <file>` | Where to write the plan (default `proxymock/journey-plan.md`). |
 
@@ -225,6 +247,8 @@ sign in and open an order (shop.spec.ts): healed
   - await page.getByRole('link', { name: 'Order #2' }).click();
   + await page.getByRole('link', { name: 'Notebook details', exact: true }).click();
 ```
+
+heal runs the journeys the way the passing run did: with its browser clock, random seed and recorded frontend, read from that run's results, such as an [isolation test](./isolation-test.md)'s. A call whose times are within five minutes of the passing run's counts as the same call, as the mock counts it.
 
 The first link in the example resembles the lost one and lets the journey pass, but it opens another order, so it is not a heal. Comparing the API calls turns "the UI moved but the flow is intact" into a fact proxymock checks, rather than a judgment.
 
@@ -322,4 +346,4 @@ The **Browser journeys** drawer on a snapshot lists its journey files and their 
 
 ## From a coding agent
 
-The proxymock MCP server's `browser_journeys` tool runs the same actions: `sessions`, `discover`, `create`, `explore` and `heal`. An agent sets `author` for discover only after you confirm the backend is one to test against. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.
+The proxymock MCP server's `browser_journeys` tool runs the same actions: `sessions`, `discover`, `create`, `explore` and `heal`. An agent sets `author` for discover, or `live` for create, only after you confirm the backend is one to test against, and `allow-writes` only after you agree to journeys that change data. heal returns the patch and never writes it, so the agent shows you the diff before anything changes.
