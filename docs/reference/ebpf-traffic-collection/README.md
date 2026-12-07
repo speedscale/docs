@@ -115,12 +115,15 @@ the ingest/proxy side only needs raw socket access.
 | Component        | Capability         | Purpose                                                                                                                      |
 | ---------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `nettap` capture | `CAP_BPF`          | Load eBPF programs and create/manage BPF maps, including ring buffers and hash maps                                          |
-| `nettap` capture | `CAP_PERFMON`      | Attach kprobes, kretprobes, uprobes, and fentry/fexit programs                                                               |
-| `nettap` capture | `CAP_NET_ADMIN`    | Perform network-related BPF operations and read kernel socket state used for flow resolution                                 |
-| `nettap` capture | `CAP_SYS_ADMIN`    | Access kernel BTF and handle namespace-related operations that still require a broad capability                              |
+| `nettap` capture | `CAP_PERFMON`      | Attach uprobes, uretprobes, and fentry/fexit programs                                                                        |
+| `nettap` capture | `CAP_SYS_ADMIN`    | List loaded BPF programs and maps for diagnostics bundles, and turn on BPF run-time statistics                               |
 | `nettap` capture | `CAP_SYS_PTRACE`   | Inspect other processes via `/proc/<pid>/maps` and `/proc/<pid>/root` to find TLS libraries and attach cross-process uprobes |
 | `nettap` capture | `CAP_SYS_RESOURCE` | Lift `RLIMIT_MEMLOCK` so BPF maps can allocate enough locked memory                                                          |
 | ingest/proxy     | `CAP_NET_RAW`      | Open raw sockets for low-level packet inspection and forwarding                                                              |
+
+`nettap` does not need `CAP_NET_ADMIN`. It loads no network program types (XDP, tc, or cgroup socket programs) and reads socket state from `/proc`.
+
+The capture container must grant every capability set on the `nettap` executable. If one is missing, Linux refuses to start it and the container logs `exec /usr/local/bin/nettap: operation not permitted` (see [capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html), "Safety checking for capability-dumb binaries"). nettap images `v0.0.53` through `v0.1.111` set `NET_ADMIN` on the executable, so they fail this way under a chart that no longer grants it, for example when `imageTags.nettap` pins an older image. Remove the pin or upgrade the image.
 
 ### Kubernetes Deployment
 
@@ -129,7 +132,7 @@ the ingest/proxy side only needs raw socket access.
 - `hostNetwork: true` - visibility into host-level network traffic to capture traffic for any pod scheduled on the node
 - `hostPID: true` - ability to discover and attach probes to application processes for any pod scheduled on the node
 - a non-root security context: `runAsUser: 2102`, `runAsGroup: 2102`, `fsGroup: 2102`, `privileged: false`, `allowPrivilegeEscalation: true`, all capabilities dropped except the set above
-- read-only hostPath mounts of `/proc`, `/sys`, `/sys/fs/cgroup`, and `/var/run/netns` for process discovery, probe attachment, BTF access, and namespace resolution
+- read-only hostPath mounts of `/proc`, `/sys`, and `/sys/fs/cgroup` for process discovery, probe attachment, and BTF access, plus `/var/run/netns`
 
 On OpenShift, the chart detects the `security.openshift.io/v1` API group and automatically creates a
 `speedscale-nettap` SecurityContextConstraints granting exactly this contract; see the
