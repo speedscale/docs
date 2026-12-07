@@ -111,6 +111,8 @@ What happens when the path doesn't exist depends on `create`:
 | `true` (default) | Returns an empty token so downstream transforms don't see `nil`. | Treats the downstream output as the new value and inserts it at the path, creating the necessary structure. |
 | `false` | Returns the original token with a "path value not found" error; the chain stops working on this token. | Returns the original document unchanged. |
 
+A key that `create` adds has no original type, so it is written as a JSON string unless `type` says otherwise. Set `type` when the receiving API expects a number or a boolean in a field the recorded request left out.
+
 Use `create=false` when you want to *only* operate on documents that already have the field — useful when the same chain runs on heterogeneous traffic.
 
 ## Configuration
@@ -128,7 +130,7 @@ Use `create=false` when you want to *only* operate on documents that already hav
 |---|---|---|---|
 | `path` | **Yes** | — | The gjson path to the value. Missing config fails chain initialization. |
 | `create` | No | `true` | If the path is missing, create it at insert time. Set to `false` to skip transformation when the field is not present. In a DLP rule, steps before a DLP redaction step always run with `false`. |
-| `type` | No | the original value's type | Write the new value as a `string`, `number` or `boolean`. See [Setting the type](#setting-the-type). |
+| `type` | No | the original value's type | Write the new value as a `string`, `number` or `boolean`. Other values fail chain initialization. See [Setting the type](#setting-the-type). |
 
 `path` supports `${{...}}` variable substitution, resolved at runtime against the variable cache. This lets one chain target a dynamically chosen field.
 
@@ -163,6 +165,15 @@ req_body() → json_path(path="foo.bar") → constant(value="bam")
 
 - Input: `{}`
 - Output: `{"foo":{"bar":"bam"}}` — `create=true` (the default) builds the nesting.
+
+### Example 3a: Create a missing field as a number
+
+```
+req_body() → json_path(path="temperature", type="number") → constant(new="0")
+```
+
+- Input: `{"model":"example"}`
+- Output: `{"model":"example","temperature":0}`. Without `type`, the new key would be written as the string `"0"`.
 
 ### Example 4: Array wildcard
 
@@ -220,6 +231,7 @@ The inner `json_path` operates on the string yielded by the outer one; both re-i
 | Token unchanged, "path value not found" warning | The path doesn't exist in the input document and `create=false` | Expected for a masking chain on traffic without the field. Set `create=true` only when the chain should add the field; otherwise fix the path |
 | Numeric field becomes `0` | Downstream produced non-numeric text, such as a `REDACTED-` token, for a number field | Set `type` to `string`, or make the upstream transform produce numeric text |
 | An object or array became an escaped string | The path selected a whole object or array | Select the individual field inside it |
+| A field the chain added is a string where the API expects a number or boolean | The key was missing from the body, so there was no original type to keep | Set `type` to `number` or `boolean` |
 | Output JSON has the new value but different formatting (whitespace, key order) | `sjson` rewrites the document on insert | This is expected; downstream consumers should parse JSON, not match byte-for-byte |
 | Only the first array element changed | The path names one index, such as `Payments.0.ClientId` | Use `#`, such as `Payments.#.ClientId`; the transform expands it across all indices |
 | Path with advanced gjson features doesn't round-trip | `sjson` doesn't support all `gjson` features for writes | Use a simpler path, or switch to [`json_selector`](./json_selector.md) for recursive matching |
