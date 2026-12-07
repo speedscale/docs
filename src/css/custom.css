@@ -40,6 +40,34 @@ html[data-theme='dark'] .docusaurus-highlight-code-line {
   background-color: rgba(0, 0, 0, 0.3);
 }
 
+/* Keep the Docusaurus controls visible beside the independently scrolling code. */
+.theme-code-block > div:has(> pre.prism-code + div > button.clean-btn) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.theme-code-block > div > pre.prism-code + div {
+  position: static;
+  align-self: start;
+  margin: calc(var(--ifm-pre-padding) / 2);
+}
+
+.theme-code-block > div > pre.prism-code + div > button.clean-btn {
+  min-block-size: 2.5rem;
+  opacity: 1;
+}
+
+/* Docusaurus places Copy after the optional word wrap button. */
+.theme-code-block > div > pre.prism-code + div > button:last-child[title] {
+  gap: 0.35rem;
+}
+
+.theme-code-block > div > pre.prism-code + div > button:last-child[title]::after {
+  content: attr(title);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
 .iconExternalLink_wgqa, .iconExternalLink_node_modules-\@docusaurus-theme-classic-lib-next-theme-IconExternalLink-styles-module {
   display: none;
 }
@@ -64,6 +92,17 @@ html[data-theme='dark'] .docusaurus-highlight-code-line {
 
 .navbar__logo {
   height: 72px;
+}
+
+/* Reserve the logo's width so the section links start after it. */
+@media (min-width: 997px) {
+  .navbar__logo {
+    flex: 0 0 220px;
+  }
+}
+
+.navbar__item {
+  white-space: nowrap;
 }
 
 .navbar__logo img {

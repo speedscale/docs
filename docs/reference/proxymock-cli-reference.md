@@ -31,6 +31,7 @@ proxymock [command]
 
 - `admin` - Administrative and maintenance commands (certs, clean)
 - `automation` - Run a proxymock web automation headlessly
+- `ci` - Run replays in a CI pipeline and report them on the pull request
 - `cloud` - Manage your Speedscale Cloud resources
 - `cluster` - Inspect and drive a Kubernetes cluster from the command line
 - `completion` - Generate the autocompletion script for the specified shell
@@ -46,6 +47,7 @@ proxymock [command]
 - `match-rate` - Tune the outbound mock match rate of a replay, offline
 - `mcp` - Model Context Protocol (MCP) server
 - `mock` - Run the mock server to respond to outbound requests from your app
+- `plan` - Check a test plan's requirements against the recorded traffic
 - `protos` - Manage the protobuf schemas that name the fields of recorded protobuf and gRPC bodies
 - `recommendations` - Work the replay-tuning recommendations the analyzer finds
 - `record` - Record traffic from your app, turning it into RRPair files
@@ -55,6 +57,7 @@ proxymock [command]
 - `test-config` - Author the generator/responder configuration a replay runs with
 - `transform` - Author and validate traffic transforms against local RRPair files
 - `validate` - Validate recorded HTTP responses against an OpenAPI spec
+- `variations` - Write bad-input copies of recorded requests that the service must refuse
 - `version` - Prints current version of client and cloud
 - `web` - Start the embedded web interface
 
@@ -148,6 +151,8 @@ proxymock mock --map 65432=localhost:5432
 - `--chaos stringArray` - Inject scoped chaos as `'<filter query>:<effect>=<value>[,...]'`, such as latency, status, connection or body effects; see [chaos](/concepts/chaos.md)
 - `--fault stringArray` - Inject faults as `'<regexp>:action=value[,...]'`; a rate alone injects intermittent 503s
 - `--grpc-streaming-immediate` - Send native gRPC stream messages immediately instead of with their recorded timing
+- `--pubsub-passes string` - Serve each Google Pub/Sub subscription's recorded messages this many times, or `loop` to serve them without end, each pass after the first with new ack IDs and message IDs (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#serve-more-than-the-recorded-volume))
+- `--pubsub-gap-multiple string` - Multiply every recorded gap between Google Pub/Sub `StreamingPull` deliveries, in every pass: `0.5` delivers twice as fast and `2` at half speed; `--grpc-streaming-immediate` wins over it (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#deliver-faster-or-slower-than-recorded))
 - `--health-port int` - Port to expose proxymock's own readiness endpoint
 - `--in strings` - Directories to read mock files from recursively (default current directory)
 - `--log-to string` - File path to redirect all proxymock output to
@@ -157,6 +162,7 @@ proxymock mock --map 65432=localhost:5432
 - `--no-out` - Do not write observed mock requests or responses to disk
 - `--no-passthrough` - Return a 404 when no mock matches instead of forwarding the request to the real resource
 - `--observe-real-apis` - Send every request to the real resource, even when a mock matches, and name the recorded request it matched
+- `--time-tolerant-match` - Answer a request that misses only because its JSON body carries times within 5 minutes of the recorded ones, such as a browser asking for the last 15 minutes a few seconds later
 - `--out string` - Directory to write observed `MATCH`, `NO_MATCH`, and `PASSTHROUGH` traffic to (default `proxymock/results/mocked-<timestamp>`)
 - `--out-format string` - Output format for files, one of `markdown` or `json` (default `markdown`)
 - `--proxy-out-port int` - Port where proxymock listens for outbound connections from your app (default `4140`)
@@ -221,6 +227,8 @@ proxymock replay --tests-filter '(direction IS OUT) AND (tech IS Oracle)' \
 - `--fail-if strings` - Fail with exit code `1` when a validation condition is true
 - `--baseline string` - Prior replay output directory for comparison against known failures
 - `--fail-on-new-mismatch` - Exit `3` for a new mismatch; requires `--baseline`
+- `--plan string` - A test plan, as a file or a name in `proxymock/plans/`: report whether the replay met each of its requirements. See [Test Plans](../proxymock/guides/test-plans.md)
+- `--junit string` - Write a JUnit XML report of the replay to this file, with a test case for every replayed request, journey and gate. See [Report the result on the pull request](../proxymock/guides/cicd.md#report-the-result-on-the-pull-request)
 - `--verify-fix` - Interpret recorded errors becoming successful responses as fixes, and check collateral regressions
 - `--expect string` - Regular expression selecting recorded-error endpoints; requires `--verify-fix`
 - `--ignore-body-changes` - Restrict verdict scoring to response status codes
@@ -606,6 +614,7 @@ proxymock recommendations reject --id 3f9a1c2e8b7d4056
 
 - `--in string` - Workspace directory holding the traffic to analyze (default `.`)
 - `--type string` - (`list`) Restrict to one kind: `transform` or `traffic`
+- `--reason string` - (`reject`) Why the recommendation is rejected: `not-sensitive` or `no-rule-needed`. `not-sensitive` on a DLP field classifier recommendation also records the field as not sensitive, so the classifier stops proposing it; see [Teach the classifier your data](/guides/dlp/discovering-pii#teach-the-classifier-your-data)
 - `--id string` - Recommendation id to accept or reject (from `recommendations list`)
 - `-o, --output string` - Console output format, one of `pretty`, `json`, `yaml`, or `csv` (default `json`)
 
@@ -1146,6 +1155,515 @@ with `--container`.
 
 ## System commands
 
+### `plan`
+
+Check a test plan's requirements against the recorded traffic. See [Test Plans](../proxymock/guides/test-plans.md).
+
+**Usage**
+
+```bash
+proxymock plan [command]
+```
+
+**Available subcommands**
+
+- `init <name>` - Write a plan to start from, at `proxymock/plans/<name>.yaml`
+- `check` - Say which of a plan's cases the recording and the spec already cover
+
+### `plan check`
+
+Match every case of a test plan against the recorded inbound requests and the OpenAPI spec. Each case is `covered`, `contradicted`, `spec-only` or `uncovered`, with what closes the gap.
+
+**Usage**
+
+```bash
+proxymock plan check --plan <plan> [flags]
+```
+
+**Flags**
+
+- `--fail-on-gaps` - Exit `1` unless the recording covers every case
+- `--in strings` - Recordings to look for the cases in
+- `--json` - Write the result as JSON
+- `--plan string` - Plan file, or the name of a plan in `proxymock/plans/` (required)
+- `--spec string` - OpenAPI spec; defaults to the workload's spec in `proxymock/applications/`
+- `--workload string` - Recorded workload, when the recording holds several
+
+### `variations`
+
+Write bad-input copies of recorded requests, each changing one thing the service must refuse, as a new recording. See [Request Variations](../proxymock/guides/request-variations.md).
+
+**Usage**
+
+```bash
+proxymock variations [flags]
+```
+
+**Examples**
+
+```bash
+proxymock variations --in proxymock/recorded
+proxymock variations --in proxymock/recorded --spec openapi.yaml --kinds no-auth,other-user
+```
+
+**Flags**
+
+- `--in strings` - Recordings to make the variations from
+- `--json` - Write the result as JSON
+- `--kinds strings` - Kinds of variation to write (default all): `no-auth`, `other-user`, `type`, `missing-field`, `boundary`, `enum`
+- `--out string` - Directory to write the variations to (default `proxymock/variations`)
+- `--spec string` - OpenAPI spec, for the variations that need one
+- `--workload string` - Recorded workload, when the recording holds several
+
+### `journeys`
+
+Write and repair Playwright browser journeys with the frontend's API calls answered from a recording, or discover them against the live backend when there is no recording yet. See [Explore and heal journeys](../guides/browser-journeys/explore-and-heal.md).
+
+**Available subcommands**
+
+- `create` - Have a model write a Playwright journey from a description
+- `discover` - Find an app's journeys without a recording and plan its tests
+- `explore` - Write a Playwright journey that makes a recorded user's API calls
+- `heal` - Propose a new locator for a journey step whose element moved
+- `record` - Record a frontend's backend while its journeys run, as an isolation test
+
+### `journeys create`
+
+Have a model use the frontend one action at a time, with the API answered from the recording, until it reaches the goal you describe. The actions that worked become a spec, kept only when it passes a replay against the recording. With `--live`, the model uses the live backend instead, with its calls recorded, and the spec is kept only when it replays against that new recording. Calls that may change data are blocked unless you pass `--allow-writes`. See [Write a journey from a description](../guides/browser-journeys/explore-and-heal.md#write-a-journey-from-a-description) and [Write one against the live backend](../guides/browser-journeys/explore-and-heal.md#write-one-against-the-live-backend).
+
+**Usage**
+
+```bash
+proxymock journeys create "<what the journey does>" [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys create "sign in and open order #2" --url http://localhost:5173 --model claude-sonnet-5-5
+proxymock journeys create "add a notebook to the cart" --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1
+proxymock journeys create "open the saturation chart for checkout" --url http://localhost:5173 --model claude-sonnet-5-5 --live
+```
+
+**Flags**
+
+- `--allow-writes` - With `--live`, let the model make calls that may change data
+- `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
+- `--block strings` - URL glob patterns of third-party hosts to abort, such as `'**/*.linkedin.com/**'`; repeatable
+- `--headed` - Show the browser while the model uses it
+- `--in strings` - Recording to answer the frontend's API calls with; not with `--live`
+- `--json` - Write the result as JSON
+- `--hint string` - Notes for the model, such as which account to sign in with; never a secret
+- `--live` - Use the live backend, recording its calls, and check the spec against that recording
+- `--max-steps int` - Most actions the model may take (default 20)
+- `--model string` - Model that plans the journey, such as `claude-sonnet-5-5` or `qwen3:14b`
+- `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
+- `--model-endpoint string` - API root of an openai-compatible model server, such as `http://localhost:11434/v1` for Ollama, or an azure-openai resource
+- `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
+- `--name string` - Spec file name without .spec.ts (default from the description)
+- `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
+- `--reads strings` - With `--live`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--record-to string` - With `--live`, directory to record the live API calls to (default `proxymock/created-<time>`)
+- `--start string` - Page the journey starts on, relative to `--url` (default `/`)
+- `--url string` - Frontend to use, such as `http://localhost:5173`
+
+### `journeys discover`
+
+Find the journeys worth testing in a frontend with no recording. discover visits the pages by following their links, with the live API calls recorded through `proxymock record`, and has a model write a test plan to `proxymock/journey-plan.md`. With `--author` the model also writes each planned journey against the live backend, recording its calls on the way. See [Discover journeys without a recording](../guides/browser-journeys/explore-and-heal.md#discover-journeys-without-a-recording).
+
+**Usage**
+
+```bash
+proxymock journeys discover [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys discover --url http://localhost:5173 --model claude-sonnet-5-5
+proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1 --sign-in "sign in as alice@example.com" --author
+```
+
+**Flags**
+
+- `--allow-writes` - With `--author`, also write the journeys that change data
+- `--author` - Also write each planned journey, using the live backend so its calls are recorded
+- `--block strings` - URL glob patterns of third-party hosts to abort in the crawl and the written journeys, such as `'**/*.linkedin.com/**'`; repeatable
+- `--headed` - Show the browser
+- `--hint string` - Notes for the model, such as which pages to leave alone; never a secret
+- `--json` - Write the result as JSON
+- `--max-journeys int` - Most journeys the plan proposes (default 5)
+- `--max-pages int` - Most pages the crawl visits (default 25)
+- `--max-steps int` - Most actions the model may take for one journey (default 20)
+- `--model string` - Model that plans the journeys, such as `claude-sonnet-5-5` or `qwen3:14b`
+- `--model-api-key-env string` - Name of the environment variable holding the API key for `--model` (openai, anthropic, azure-openai)
+- `--model-endpoint string` - API root of an openai-compatible model server, such as `http://localhost:11434/v1` for Ollama, or an azure-openai resource
+- `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
+- `--out string` - Journeys directory to write specs to with `--author` (default `proxymock/journeys`)
+- `--plan string` - File to write the test plan to (default `proxymock/journey-plan.md`)
+- `--reads strings` - With `--author`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--record-to string` - Directory to record the live API calls to (default `proxymock/discovered-<time>`)
+- `--sign-in string` - Goal the model reaches before the crawl, such as "sign in as alice@example.com"
+- `--start string` - Page the crawl starts on, relative to `--url` (default `/`)
+- `--storage-state string` - Playwright storage state file to crawl with, such as a signed-in session
+- `--url string` - Frontend to discover, such as `http://localhost:5173`
+
+### `journeys explore`
+
+Follow one recorded user's API calls in order, find the link, button or form fill that makes each with the API answered from the recording, and write them as a spec whose steps wait for those calls.
+
+**Usage**
+
+```bash
+proxymock journeys explore [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys explore --in proxymock/recorded --url http://localhost:5173
+proxymock journeys explore --in proxymock/recorded --list
+proxymock journeys explore --in recorded-api --url http://localhost:5173 --api-host localhost:8080 --session 9f2c
+```
+
+**Flags**
+
+- `--action-timeout duration` - How long an action gets to make its call (default 2.5s)
+- `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
+- `--headed` - Show the browser while exploring
+- `--in strings` - Recording to take the user session from and answer the frontend with
+- `--json` - Write the result as JSON
+- `--list` - List the recording's sessions and exit
+- `--max-steps int` - Most steps to explore (default 25)
+- `--name string` - Spec file name without .spec.ts (default `explored-<session>`)
+- `--out string` - Directory to write the spec to (default `proxymock/journeys`)
+- `--session string` - Recorded session to follow, or a prefix of it (default the longest session of a user who got a successful response)
+- `--start string` - Page the user starts on, relative to `--url` (default `/`)
+- `--url string` - Frontend to explore, such as `http://localhost:5173`
+
+### `journeys history`
+
+Read the journey results the workspace's recent `proxymock replay --browser` runs kept and show, for each journey, its last outcomes, pass rate, flake rate, duration and most recent failure. The journeys that pass least often come first. The flaky journeys not yet quarantined are listed with the command that quarantines them.
+
+**Usage**
+
+```bash
+proxymock journeys history [flags]
+```
+
+**Examples**
+
+```bash
+# the last 20 runs in the workspace's results
+proxymock journeys history
+
+# the last 50, as JSON
+proxymock journeys history --limit 50 --json
+```
+
+**Flags**
+
+- `--dir strings` - Replay output to read, searched recursively (default the workspace's results)
+- `--json` - Write the history as JSON
+- `--limit int` - Most recent runs to include, at most 50 (default `20`)
+
+### `journeys quarantine`
+
+Keep flaky browser journeys from failing replays. A quarantined journey still runs in every `proxymock replay --browser` and is reported, marked quarantined, but cannot fail the replay, its goals or CI. Quarantines live in the workspace's `browser-quarantine.json`; commit it beside the journeys. `proxymock replay --browser-no-quarantine` lets every journey fail the replay, to check a fix.
+
+**Usage**
+
+```bash
+proxymock journeys quarantine list [--all] [--json]
+proxymock journeys quarantine add <journey title> --file <spec> [flags]
+proxymock journeys quarantine release <id or journey title>
+```
+
+**Examples**
+
+```bash
+# list the quarantines in effect
+proxymock journeys quarantine list
+
+# quarantine a journey in every project, for two weeks
+proxymock journeys quarantine add "checkout > pays by card" --file checkout.spec.ts --reason "TICKET-123 payment iframe times out" --ttl 336h
+
+# release it once fixed
+proxymock journeys quarantine release "checkout > pays by card"
+```
+
+**Flags (add)**
+
+- `--file string` - The journey's spec file, relative to the journeys root (required)
+- `--project string` - Quarantine it in this Playwright project only (default every project)
+- `--reason string` - Why, such as a ticket or the flake rate seen
+- `--ttl duration` - End the quarantine by itself after this long, for example `336h` (default until released)
+
+**Flags (list)**
+
+- `--all` - Include expired quarantines
+- `--json` - Write the list as JSON
+
+### `journeys heal`
+
+Run the journeys with the API answered from the recording and, for each that fails because an action's locator lost its element, propose a replacement that lets the journey pass with the same API calls as the newest replay where it passed. The heals are written to `journey-heal.diff` beside the journeys folder. With `--pr`, they are also proposed as a GitHub pull request or GitLab merge request into the base branch.
+
+**Usage**
+
+```bash
+proxymock journeys heal [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173
+proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173 --baseline proxymock/results/replay-passing --write
+proxymock journeys heal --in proxymock/recorded --browser journeys --url http://localhost:5173 --pr
+```
+
+**Flags**
+
+- `--api-host string` - Host the frontend calls, when the recording names another (host or host:port)
+- `--baseline strings` - Replay output to find the newest run where each journey passed (default the workspace's results)
+- `--browser string` - Directory of Playwright journeys to heal
+- `--candidates int` - Replacement locators to try per step (default 6)
+- `--in strings` - Recording to answer the frontend's API calls with
+- `--journey string` - Heal only journeys whose title contains this
+- `--journey-timeout duration` - Time limit for each journey run (default 30s)
+- `--json` - Write the result as JSON
+- `--pr` - Propose the accepted heals as a GitHub pull request or GitLab merge request
+- `--pr-base string` - Branch the `--pr` fix applies to and merges into (default the CI job's pull request branch, else the current branch)
+- `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
+- `--url string` - Frontend the journeys run against, such as `http://localhost:5173`
+- `--write` - Apply each accepted heal to its journey file
+
+### `journeys record`
+
+Turn a folder of Playwright journeys into an [isolation test](../guides/browser-journeys/isolation-test.md) of the frontend. The journeys run once against the live frontend and backend through a recorder, with the browser's clock pinned to the time the run starts and its randomness seeded. Only the API calls are kept, in `--out`, and the journeys are copied to `<out>/journeys`. A workspace test config is written with isolation on and goals that every journey passes and no call missed the mocks. Last, the recording is replayed as the isolation test, with nothing but the frontend reachable.
+
+**Usage**
+
+```bash
+proxymock journeys record [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys record --browser e2e/journeys --url http://localhost:5173 --out proxymock/recorded-shop
+proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --out proxymock/recorded-app --from app-sign-in --test-config app-isolation
+```
+
+**Flags**
+
+- `--browser string` - Directory of Playwright journeys to run, honoring a `playwright.config` at its root
+- `--browser-project strings` - Run only these projects of the journeys' `playwright.config` (repeatable)
+- `--clock string` - Time to pin the browser's clock to, RFC 3339 or epoch milliseconds (default now)
+- `--clock-fixed` - Keep the browser's clock at `--clock` instead of letting it run on from there
+- `--force` - Replace an existing recording and test config of the same names
+- `--from string` - Test config the journeys sign in with, and the new one is copied from (default the built-in regression config)
+- `--no-random-seed` - Leave the browser's randomness alone
+- `--no-verify` - Skip replaying the new recording as an isolation test
+- `--out string` - New recording to write, such as `proxymock/recorded-app`
+- `--random-seed string` - Seed for the browser's randomness (default a new one)
+- `--recorder-dir string` - Directory the `--recorder-url` recorder writes to
+- `--recorder-url string` - Proxy of a `proxymock record` already running, to record into instead of starting one
+- `--test-config string` - Workspace test config to write (default `<out's name>-isolation`)
+- `--url string` - The live frontend, such as `http://localhost:5173`
+
+### `journeys screenshots`
+
+List the image comparisons (`toHaveScreenshot`, `toMatchSnapshot`) that failed in a `proxymock replay --browser` run, with the expected, actual and diff images the replay kept under `browser-artifacts/` in its output. Each stays a failure until it is reviewed: `accept` makes the image the journey took the new baseline, and `reject` records that it shows a change to fix. The decisions are kept in `screenshot-review.json` in the replay output.
+
+**Usage**
+
+```bash
+proxymock journeys screenshots <replay-dir> [flags]
+proxymock journeys screenshots accept <replay-dir> [flags]
+proxymock journeys screenshots reject <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys screenshots proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01
+proxymock journeys screenshots accept proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --pr
+proxymock journeys screenshots reject proxymock/results/replay-2026-12-01 --baseline home.spec.ts-snapshots/hero-chromium-linux.png --reason "the banner lost its padding"
+```
+
+**Flags**
+
+- `--json` - Write the review as JSON (list only)
+- `--baseline strings` - Accept or reject only this screenshot, by its baseline path relative to the journeys (repeatable)
+- `--browser string` - Journeys directory to write the baselines into (accept; default the one the replay ran)
+- `--pr` - Propose the new baselines as a GitHub pull request or GitLab merge request instead of writing them (accept)
+- `--pr-base string` - Branch the `--pr` baselines merge into (default the CI job's pull request branch, else the current branch)
+- `--provider string` - `github` or `gitlab`, for `--pr` against a host whose name does not say
+- `--reason string` - What is wrong in the new image, shown in the review (reject)
+
+### `ci`
+
+Run replays in a CI pipeline and report them on the pull request. See [CI/CD](../proxymock/guides/cicd.md).
+
+**Usage**
+
+```bash
+proxymock ci [command]
+```
+
+**Available subcommands**
+
+- `init` - Write a pipeline that replays recorded traffic on every pull request
+- `comment` - Post a replay's result as a pull request comment
+- `notify` - Post a replay's result to a webhook, such as a Slack channel
+- `tickets` - File Linear or Jira tickets for a replay's regressions
+
+### `ci init`
+
+Write the pipeline file that installs proxymock, replays the recorded traffic against your application, and reports the result on the pull request. `github` writes `.github/workflows/proxymock.yml`. `gitlab` writes `.gitlab/proxymock.gitlab-ci.yml`, and a `.gitlab-ci.yml` that includes it when the project has no pipeline yet.
+
+**Usage**
+
+```bash
+proxymock ci init github|gitlab [flags]
+```
+
+**Examples**
+
+```bash
+# write a GitHub Actions workflow for an app started with 'npm start' on port 3000
+proxymock ci init github --app-command "npm start" --app-port 3000
+
+# see the GitLab job without writing it
+proxymock ci init gitlab --dry-run
+```
+
+**Flags**
+
+- `--app-command string` - Command that starts your application in the pipeline
+- `--app-port int` - Port your application listens on (default `8080`)
+- `--browser string` - Directory of Playwright journeys, relative to the repository root, to run against the application (your frontend) instead of the recorded requests
+- `--dry-run` - Print the files instead of writing them
+- `--force` - Replace an existing pipeline file
+- `--heal` - With `--browser`, open a pull or merge request with `proxymock journeys heal --pr` when a journey fails because its element moved
+- `--preview` - Test each pull request's preview deployment instead of starting the application: when a GitHub deployment succeeds, or after GitLab's review app deploy job
+- `--screenshots-pr` - With `--browser`, open a pull or merge request with the new images when journeys fail on a screenshot comparison
+- `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)
+- `--no-mock` - Do not start `proxymock mock`; the application calls its real dependencies
+
+### `ci comment`
+
+Post the summary of a finished replay on the pull request or merge request the pipeline is running for. A later run replaces the comment instead of adding another. The argument is the replay's output directory, the one given to `proxymock replay --out`.
+
+**Usage**
+
+```bash
+proxymock ci comment <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+proxymock ci comment proxymock/results/ci
+
+# print the comment without posting it
+proxymock ci comment proxymock/results/ci --dry-run
+```
+
+**Flags**
+
+- `--dry-run` - Print the comment instead of posting it
+- `--provider string` - `github` or `gitlab`; detected from the job's environment by default
+
+GitHub Actions needs `GITHUB_TOKEN` and `permissions: pull-requests: write`. GitLab CI needs a project access token with the `api` scope in `PROXYMOCK_GITLAB_TOKEN`.
+
+In a run started by a GitHub `deployment_status` event, the comment goes on the open pull request that has the deployed commit.
+
+### `ci check`
+
+Report the result of a finished replay on the commit the pipeline tested: a GitHub check run, with the replay summary on its page, or a GitLab commit status linking to the job. It passes when the replay passed. A run for a pull request reports on its head commit, and a run started by a `deployment_status` event on the deployed commit.
+
+**Usage**
+
+```bash
+proxymock ci check <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+proxymock ci check proxymock/results/ci
+proxymock ci check proxymock/results/ci --name "proxymock journeys (preview)"
+```
+
+**Flags**
+
+- `--dry-run` - Print the check instead of reporting it
+- `--name string` - Name of the check (default `proxymock`)
+- `--provider string` - `github` or `gitlab`; detected from the job's environment by default
+
+GitHub Actions needs `GITHUB_TOKEN` and `permissions: checks: write`. GitLab CI needs a project access token with the `api` scope in `PROXYMOCK_GITLAB_TOKEN`.
+
+### `ci notify`
+
+Post the result of a finished replay to a webhook, from `replay-summary.json` in its output directory. The URL comes from `--webhook` or `PROXYMOCK_WEBHOOK_URL`. Set `PROXYMOCK_WEBHOOK_SECRET` to sign a `json` body in the `X-Proxymock-Signature-256` header. See [Post to Slack or a webhook](../proxymock/guides/cicd.md#post-to-slack-or-a-webhook).
+
+**Usage**
+
+```bash
+proxymock ci notify <replay-dir> [flags]
+```
+
+**Examples**
+
+```bash
+PROXYMOCK_WEBHOOK_URL=https://hooks.slack.com/services/... proxymock ci notify proxymock/results/ci
+
+# print the body without posting it
+proxymock ci notify proxymock/results/ci --format json --dry-run
+```
+
+**Flags**
+
+- `--dry-run` - Print the body instead of posting it
+- `--format string` - `slack` or `json`; `slack` for a `hooks.slack.com` URL, `json` otherwise
+- `--on string` - `failure` posts only a run with failures; `always` posts every run (default `failure`)
+- `--webhook string` - Webhook URL; `PROXYMOCK_WEBHOOK_URL` by default
+
+### `ci tickets`
+
+File a ticket for each new failure of a finished replay in Linear or Jira Cloud, and comment on open tickets when their failure passes or fails again. A failure with an open ticket gets no second one. See [File tickets for regressions](../proxymock/guides/cicd.md#file-tickets-for-regressions).
+
+**Usage**
+
+```bash
+proxymock ci tickets <replay-dir> --tracker linear|jira [flags]
+```
+
+**Examples**
+
+```bash
+proxymock ci tickets proxymock/results/ci --tracker linear --team ENG
+
+# see what it would file and comment, without changing anything
+proxymock ci tickets proxymock/results/ci --tracker jira --project SHOP --dry-run
+```
+
+**Flags**
+
+- `--bucket strings` - Likely causes to file tickets for: `sut-regression`, `mock-gap`, `volatile-data`, `environment`, `test-config` (default `sut-regression`)
+- `--dry-run` - List what would be filed and commented without changing anything
+- `--issue-type string` - Jira issue type (default `Bug`)
+- `--max int` - Most new tickets to file in one run (default `5`)
+- `--no-prompt` - Leave the fix prompt, which quotes the recorded and replayed requests and responses, out of the ticket
+- `--project string` - Jira project key, such as `SHOP`
+- `--team string` - Linear team key, such as `ENG`
+- `--tracker string` - `linear` or `jira`
+
+Linear needs a personal API key in `LINEAR_API_KEY`. Jira needs `JIRA_BASE_URL`, `JIRA_EMAIL` and `JIRA_API_TOKEN`.
+
 ### `admin`
 
 Administrative and maintenance commands. Groups the low-traffic `certs` and `clean` commands under one noun so they stay out of the main `proxymock --help` list.
@@ -1429,8 +1947,10 @@ Report which documented OpenAPI operations, response statuses, and JSON response
 proxymock coverage --in ./proxymock/recorded-example
 proxymock coverage --in ./proxymock/recorded-example --workload orders --json
 proxymock coverage --spec ./proto/orders/v1/orders.proto -I ./proto --in ./proxymock/recorded-example --json
+proxymock coverage --spec ./gateway.proto --in ./proxymock/recorded-frontend --direction outbound
 ```
 
+- `--direction string` - Calls to measure: `inbound` (a recorded service's) or `outbound` (a recorded client's, such as a browser's); default `inbound` unless the recording has none
 - `--in string` - Required directory containing RRPair files
 - `--spec string` - OpenAPI 3.0+ JSON or YAML contract, or a `.proto` file; defaults to `proxymock/applications/<workload>.openapi.yaml`
 - `-I, --proto-path stringArray` - Import root for a `.proto` spec, repeatable

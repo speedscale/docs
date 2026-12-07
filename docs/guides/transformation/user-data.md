@@ -25,6 +25,12 @@ Speedscale supports generative AI test data generation. Click on the User Data -
 All AI processing runs on AWS Bedrock in a SOC 2 compliant environment. Customer data never leaves your hosted environment and is not sent to external providers like OpenAI or Anthropic. Generative AI features can be turned off globally for your tenant upon request.
 :::
 
+### In proxymock web
+
+proxymock web's **Dataframes** view has the same workflow under **Generate with AI**: name the file, choose how many rows (up to 1000), and list the columns with what their values should look like. **Preview** shows three rows; **Generate** saves the CSV as a dataframe in the workspace, ready for a `csv_dataframe` transform. It asks the same questions of the model as the dashboard does.
+
+It uses proxymock web's chat model: the managed model when you are signed in to a Speedscale enterprise account, or your own model when you start proxymock web with `--chat-provider` and `--chat-model`. Without either, the button is disabled and says how to enable it.
+
 ## Use in Transforms
 
 Userdata is usually referenced using a special keyword inside the transform chain (see [Embedded Syntax](./embedded-syntax.md) for the full set of keywords). For example, let's say there was a CSV file stored in userdata named `new_names.csv`. A transform chain for this might be:

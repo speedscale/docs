@@ -5,9 +5,9 @@ sidebar_position: 11
 
 # dlp_json
 
-The `dlp_json` transform walks a JSON document and redacts the value of every field whose **key** is in the active DLP redact list. The redacted value follows the same `REDACTED-<category>-<hash>` shape as [`dlp_field`](./dlp_field.md), but the decision of *whether* to redact a given field is policy-driven — it comes from the DLP configuration loaded by the generator, responder, analyzer, or forwarder, not from the transform's local config.
+The `dlp_json` transform walks a JSON document and redacts the value of every field whose **key** is in the active DLP redact list. The redacted value follows the same `REDACTED-<hash>` or `REDACTED-<category>-<hash>` shape as [`dlp_field`](./dlp_field.md), but the decision of *whether* to redact a given field is policy-driven: it comes from the DLP configuration loaded by the generator, responder, analyzer, or forwarder, not from the transform's local config.
 
-Unlike `dlp_field`, `dlp_json` does **not** redact every value the chain hands it. It only redacts fields whose key name is in the configured redact list. Fields with non-blocked keys are walked through unchanged. See [Configuring DLP](/guides/dlp/) for how to populate the redact list.
+Unlike `dlp_field`, `dlp_json` does **not** redact every value the chain hands it. It only redacts fields whose key name is in the configured redact list. Fields with non-blocked keys keep their values. The redact list is the rule's **Mask fields by name** list (`redactlist`), matched the same way: whole key names, ignoring case. See [Creating DLP Rules](/guides/dlp/creating-rules/) for how to populate it.
 
 - **Transform type name (config/API):** `dlp_json`
 - **Shorthand format:** `dlp_json()`
@@ -37,7 +37,7 @@ The entire request body is walked. Any field whose key matches an entry in the a
 3. **Walk every key/value.** At each level, for each key:
    - If the key is in the DLP redact list, the value is sent through the same redaction logic as [`dlp_field`](./dlp_field.md) — category detection, deterministic hashing, output as `REDACTED-<category>-<hash>`.
    - If the value is itself a nested object or array, the walk recurses into it before deciding.
-4. **Re-serialize.** The (possibly modified) JSON is written back. If the input was gzipped, the output is re-compressed.
+4. **Re-serialize.** An object or array body is always written back re-serialized, even when nothing was redacted: keys are sorted, whitespace is removed, and `<`, `>` and `&` are escaped as `\u003c`, `\u003e` and `\u0026`. The values themselves, including large integers, are kept. If the input was gzipped, the output is re-compressed.
 
 ### Root-Array Handling
 
@@ -53,14 +53,12 @@ The traversal correctly handles bodies whose root is a JSON array — including:
 
 ### Pass-Through Inputs
 
-The walk is non-destructive — bodies that have nothing to redact come back byte-equivalent to the input:
+These bodies come back byte-for-byte unchanged:
 
-- Primitive roots: `42`, `"hello"`, `true`, `null` → unchanged.
-- Empty containers: `{}`, `[]` → unchanged.
-- Non-JSON bodies: `this is not json`, empty bytes → unchanged.
-- Bodies whose keys are all outside the redact list → unchanged.
+- Primitive roots: `42`, `"hello"`, `true`, `null`.
+- Non-JSON bodies: `this is not json`, empty bytes.
 
-This makes `dlp_json` safe to place broadly in a chain — it never mangles bodies it isn't configured to act on.
+An object or array body whose keys are all outside the redact list keeps every value, but it is still re-serialized (see step 4). `{"b": 1, "a": "<x>"}` comes back as `{"a":"\u003cx\u003e","b":1}`. If a downstream consumer compares bodies byte for byte, place `dlp_json` only on bodies that need it.
 
 ### Key-Based, Not Value-Based
 
@@ -78,15 +76,14 @@ This makes `dlp_json` safe to place broadly in a chain — it never mangles bodi
 |---|---|
 | DLP redact list | Which key names trigger redaction. Configured on the service running the chain. |
 | DLP pattern discovery | Whether the `<category>` portion appears in `REDACTED-<category>-<hash>`. |
-| DLP configuration ID | Used to tag the RRPair as redacted under a specific configuration. |
 
 See [Configuring DLP](/guides/dlp/) for the full configuration surface.
 
 ## Examples
 
-### Example 1 — Redact a body of mixed sensitive fields
+### Example 1: Redact a body of mixed sensitive fields
 
-Redact list: `email, ssn, creditCard, phoneNumber, userId`.
+Redact list: `email, ssn, creditCard, userId`. Pattern discovery is on.
 
 Before:
 
@@ -95,14 +92,11 @@ Before:
   "user": {
     "id": "4E216B8D-E6CE-4FC6-B566-D44ACB6642F4",
     "profile": {
-      "email": "john.doe@example.com",
-      "contact": {
-        "phoneNumber": "+1-555-123-4567"
-      }
+      "email": "john.doe@example.com"
     }
   },
   "payment": {
-    "creditCard": "4532-1234-5678-9012",
+    "creditCard": "4111111111111111",
     "identity": {
       "ssn": "123-45-6789"
     }
@@ -110,23 +104,20 @@ Before:
 }
 ```
 
-After:
+After (the body is written back compact, with keys sorted; it is shown indented here):
 
 ```json
 {
+  "payment": {
+    "creditCard": "REDACTED-CREDIT_CARD-9bbef19476623ca56c17",
+    "identity": {
+      "ssn": "REDACTED-SSN-01a54629efb952287e55"
+    }
+  },
   "user": {
     "id": "4E216B8D-E6CE-4FC6-B566-D44ACB6642F4",
     "profile": {
-      "email": "REDACTED-EMAIL-8F14E45FCEEA167A5A36DEDD4BEA2543",
-      "contact": {
-        "phoneNumber": "REDACTED-PHONE_NUMBER-D0941E68D8C82D3C87D0C8E73C7D0E8A"
-      }
-    }
-  },
-  "payment": {
-    "creditCard": "REDACTED-CREDIT_CARD-C3499C2729730A7F807EFB8676A92DCB6F8A3F8F",
-    "identity": {
-      "ssn": "REDACTED-SSN-A665A45920422F9D417E4867EFDC4FB8A04A1F3FFF1FA07E998E86F7F7A27AE3"
+      "email": "REDACTED-EMAIL-836f82db99121b348101"
     }
   }
 }
@@ -134,7 +125,7 @@ After:
 
 Note that `user.id` is **not** redacted: `id` isn't in the redact list. To also catch it, add `id` (or change the upstream payload to use `userId`).
 
-### Example 2 — Root-array body
+### Example 2: Root-array body
 
 Redact list: `userId`.
 
@@ -151,20 +142,12 @@ After:
 
 ```json
 [
-  {"userId": "REDACTED-...", "name": "Alice"},
-  {"userId": "REDACTED-...", "name": "Bob"}
+  {"name": "Alice", "userId": "REDACTED-UNRECOGNIZED-bb82030dbc2bcaba32a9"},
+  {"name": "Bob", "userId": "REDACTED-UNRECOGNIZED-6ca202c88e549dff68c0"}
 ]
 ```
 
-### Example 3 — Redact a JSON subtree extracted from a larger body
-
-```
-res_body() → json_path(path="user") → dlp_json()
-```
-
-The walk runs over the JSON subtree at `user` only. Useful when the surrounding envelope shouldn't be touched (e.g. when it contains keys that happen to collide with the redact list but aren't sensitive in context).
-
-### Example 4 — Gzipped body
+### Example 3: Gzipped body
 
 ```
 res_body() → dlp_json()
@@ -213,7 +196,9 @@ If the response body is gzipped, `dlp_json` decompresses, walks, redacts, and re
 ## Advanced Notes
 
 - The traversal handles root-object, root-array, nested-array, and mixed-primitive cases. Pre-S-11046, root-array bodies were silently skipped; the current implementation walks them correctly. The root-array test suite (`TestDLPJsonRootArray`) exercises flat arrays of objects, arrays of objects with nested objects, arrays of objects with nested arrays, nested arrays at the root, and mixed primitive/object arrays.
-- Non-structured roots (primitives, empty containers, non-JSON bytes) pass through byte-for-byte unchanged. This is by design: bodies the redactor cannot meaningfully act on should not be mangled.
+- Non-structured roots (primitives and non-JSON bytes) pass through byte-for-byte unchanged. Object and array roots are always re-serialized.
+- Run `dlp_json` on a whole body, as in the examples above. Do not point a [`json_path`](./json_path.md) step at an object or array and follow it with `dlp_json`: `json_path` writes an object or array back as a JSON string, so the subtree would turn into one escaped string.
+- Unlike `dlp_field`, `dlp_json` does not itself mark the RRPair as modified by DLP, and the data tokens it produces are not recorded on the RRPair.
 - Gzip round-tripping is automatic. The body is decompressed before walking and re-compressed after. A redacted gzipped body comes back as a valid gzip stream the SUT can decode.
 - The transform does not require the recorded response to be present in the action file.
-- The redacted output format (`REDACTED-<category>-<hash>`) is deterministic per DLP configuration, so the same input value at the same key produces the same redacted token across runs. This preserves cross-field relationships within a single RRPair and across the replay session.
+- The redacted token depends only on the value (the hash is unsalted), so the same input value produces the same redacted token across runs and configurations; only the category depends on pattern discovery. This preserves cross-field relationships within a single RRPair and across the replay session.

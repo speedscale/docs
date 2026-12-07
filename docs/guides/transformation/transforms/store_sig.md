@@ -85,7 +85,7 @@ The responder will only return a recorded response for requests whose `tenant.id
 ### Example 2 — Match on a normalised form of a header
 
 ```
-http_req_header(header="X-Correlation-Id") → trim(type=spaces) → store_sig(key="correlation_id")
+http_req_header(name="X-Correlation-Id") → trim(type=spaces) → store_sig(key="correlation_id")
 ```
 
 The trimmed correlation ID is added to the signature; whitespace-only differences between recorded and live correlation IDs no longer block a match.

@@ -1,6 +1,6 @@
 ---
 title: Write journeys
-description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, and keeping journeys deterministic."
+description: "Write Playwright specs that Speedscale and proxymock can replay as browser journeys: file names, relative URLs, your Playwright config, named steps, recording a journey with proxymock, starting signed in with a storage state and fresh tokens, signing in as several users or a user per worker, and keeping journeys deterministic."
 sidebar_position: 1
 ---
 
@@ -9,6 +9,8 @@ sidebar_position: 1
 A journey is an ordinary Playwright test. If your team already has Playwright specs for the frontend, they are journeys as they are. This page covers what a replay expects of them.
 
 ## A journey
+
+Start with one outcome a user can observe. For checkout, the outcome is a confirmation heading after the click. A locator identifies the element to act on, and an assertion checks what the user should see. Playwright waits for the element to be actionable before clicking and retries assertions such as `toBeVisible()` until they pass or time out. [Playwright locators](https://playwright.dev/docs/locators) · [Writing tests](https://playwright.dev/docs/writing-tests)
 
 ```ts title="journeys/checkout.spec.ts"
 import { test, expect } from '@playwright/test';
@@ -30,13 +32,13 @@ test('shopper checks out', async ({ page }) => {
 
 ## What a replay expects
 
-- **Spec file names.** A replay runs files named `*.spec.*` or `*.test.*`, such as `checkout.spec.ts`. Other `.ts`, `.js`, `.json`, `.csv` and `.txt` files in the folder, such as page objects, helpers and fixture data, come along so specs can import them.
+- **Spec file names.** A replay runs files named `*.spec.*` or `*.test.*`, such as `checkout.spec.ts`, unless your Playwright config's projects match other files, such as a `*.setup.ts` login. Other source files in the folder (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` and `.cts`), fixture data (`.json`, `.csv`, `.txt`, `.yml` and `.yaml`) and screenshot baselines (`.png`, `.jpg` and `.jpeg`) come along so specs can use them.
 - **Relative URLs.** Open pages by path, such as `page.goto('/cart')`. The replay sets Playwright's base URL to the frontend you name, so the same spec runs against a laptop, a staging cluster or production.
-- **Imports.** On your machine, specs run with the `@playwright/test` installed in or above the journeys folder, along with any other packages there. In a cluster the generator image provides `@playwright/test`, and no other npm packages are installed, so specs can import `@playwright/test` and their own files only.
-- **No Playwright config.** The replay writes its own config and ignores yours. Set parallel workers, the per-journey timeout and blocked URLs in the [test config](../../reference/configuration/browser.md) or with `proxymock replay` flags instead.
-- **Size.** A replay that carries journeys to a cluster packs at most 5 MB of them. `node_modules`, `test-results`, `playwright-report` and `.git` are left out.
+- **Imports.** On your machine, specs run with the `@playwright/test` installed in or above the journeys folder, along with any other packages there. In a cluster the generator image provides `@playwright/test` and `@axe-core/playwright`, and no other npm packages are installed, so specs can import those two and their own files only.
+- **Your Playwright config.** A `playwright.config.*` at the root of the journeys folder is honored: its projects, retries, `use` and `expect` settings apply. The replay sets the base URL, the proxy and a few other settings over it. See [Playwright config and run settings](./playwright-config.md).
+- **Size.** A replay that carries journeys to a cluster packs at most 5 MB of source and data files, and at most 15 MB of screenshot baselines. `node_modules`, `test-results`, `playwright-report` and `.git` are left out.
 
-Every run is headless Chromium with no retries. A trace and a screenshot are kept for each failed journey only. `test.only` fails the run, so a spec left focused while debugging cannot hide the others.
+Every browser runs headless. Without a config or run settings that say otherwise, each journey runs once in Chromium, and a trace and a screenshot are kept for each failed journey. Your config or the run can add browsers, devices, retries and video; see [Playwright config and run settings](./playwright-config.md). `test.only` fails the run, so a spec left focused while debugging cannot hide the others.
 
 Service workers are blocked in the browser. A service worker would answer requests that neither the proxy nor the report can see.
 
@@ -47,6 +49,8 @@ The report shows each journey as the steps Playwright reported, and credits ever
 A request that starts before the first step, such as a favicon fetched while the page opens, is counted for the journey but not for a step.
 
 ## Record a journey
+
+Recording gives you two starting points. The generated spec describes the actions you took, while the traffic recording holds the responses those actions received. Review the spec for incidental clicks and give it assertions that would fail if the user-facing outcome changed. [Playwright codegen](https://playwright.dev/docs/codegen)
 
 proxymock can write a journey for you while it records the frontend's API calls:
 
@@ -60,9 +64,13 @@ A Chromium window opens on the URL, driven by Playwright's code generator. Click
 
 Treat a recorded spec as a first draft. Add assertions for what the user should see, and wrap the actions in named steps.
 
+With a recording of real users and no one to click, `proxymock journeys explore` finds the clicks for you. To have a model click instead, from a description of the journey, use `proxymock journeys create`, with `--live` to use the live backend and record its calls on the way. See [Explore and heal journeys](./explore-and-heal.md).
+
 ## Start signed in
 
-Most journeys start behind a login. Rather than typing a password in every spec, give the replay a storage state: the cookies and local storage every journey's browser starts with.
+Choose where login belongs in the test. To test the login screen, include its actions and assertions in the journey. To test a signed-in flow such as checkout, start with a saved session or a setup project, then focus the spec on the checkout outcome. Playwright gives each test its own browser context, which keeps browser-side cookies and storage isolated. Tests using the same account can still share server-side data. [Playwright authentication](https://playwright.dev/docs/auth) · [Browser context isolation](https://playwright.dev/docs/browser-contexts)
+
+Most journeys start behind a login. Rather than typing a password in every spec, give the replay a storage state: the cookies and local storage every journey's browser starts with. A login setup project in your Playwright config also works; see [Your Playwright config](./playwright-config.md#your-playwright-config).
 
 ```json
 "browser": {
@@ -122,6 +130,159 @@ A recorded session cookie expires. When your app accepts a token from an identit
 ```
 
 `fetch` takes a `token_fetch` or [`oauth_client_credentials`](../transformation/transforms/oauth_client_credentials.md) transform. Its `prefix` setting does not apply: `${{token:session}}` is replaced with the raw token. Each token is minted once, before the first journey starts, and is not refreshed during the run, so keep the run shorter than the token's lifetime.
+
+## Sign in as several users
+
+Apps with permissions need journeys that run as different users: an admin who approves and a viewer who cannot, or a seller and a buyer in one journey. Give each user a role. A role has its own storage state and tokens, and signs in the Playwright projects it names:
+
+```json
+"browser": {
+  "enabled": true,
+  "roles": [
+    {
+      "name": "admin",
+      "projects": ["admin"],
+      "storageState": {
+        "cookies": [{ "name": "session", "value": "${{secret:shop-admin/cookie}}", "domain": "shop.example.com" }]
+      }
+    },
+    {
+      "name": "viewer",
+      "projects": ["viewer"],
+      "storageState": {
+        "cookies": [{ "name": "session", "value": "${{secret:shop-viewer/cookie}}", "domain": "shop.example.com" }]
+      }
+    }
+  ]
+}
+```
+
+Here the journeys' Playwright config has an `admin` and a `viewer` project, each matching its own specs with `testMatch`. A role's tokens work like shared ones, and in the role's storage state a role token wins over a shared token of the same name. The top-level `storageState` stays the sign-in of every project no role names.
+
+A role is also written to `playwright/.auth/<name>.json` in the run's copy of the journeys, the file Playwright's [authentication guide](https://playwright.dev/docs/auth) saves logins to. Specs written from that guide load roles unchanged, without naming projects:
+
+```ts
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+test('admin approves what the viewer requested', async ({ page, browser }) => {
+  const viewer = await browser.newContext({ storageState: 'playwright/.auth/viewer.json' });
+  // ... the viewer requests, then the admin approves on page
+  await viewer.close();
+});
+```
+
+Set a role's `file` when your specs use another path. A login setup project that saves the same file runs first and overwrites the role, so drop that dependency when a role replaces it.
+
+The results name the role each journey signed in as, such as `as admin and viewer`, so a journey that failed as the wrong user shows it.
+
+### One user per worker
+
+Journeys that run in parallel as one account collide: two journeys fill the same cart, edit the same draft or share a rate limit. Give the role `identities`, one user each, and every worker signs in as its own:
+
+```json
+"roles": [
+  {
+    "name": "buyer",
+    "projects": ["chromium"],
+    "identities": [
+      { "storageState": { "cookies": [{ "name": "session", "value": "${{secret:shop-buyers/buyer1}}", "domain": "shop.example.com" }] } },
+      { "storageState": { "cookies": [{ "name": "session", "value": "${{secret:shop-buyers/buyer2}}", "domain": "shop.example.com" }] } }
+    ]
+  }
+]
+```
+
+Worker N signs in as identity N modulo the count, wherever the role applies: a project it names, `test.use` or `browser.newContext` with its file. Have at least as many identities as workers, or two workers share one. Each identity can have `tokens` of its own, which win over the role's. The results name the identity, such as `as buyer #2`.
+
+Every field is in the [browser configuration reference](../../reference/configuration/browser.md#roles).
+
+## Sign in through the login page
+
+When no storage state or token will do, sign in the way a user does. A login setup project types a username and password into your sign-in page and saves the session for the other projects, as in Playwright's [authentication guide](https://playwright.dev/docs/auth). The replay runs setup projects first; see [Your Playwright config](./playwright-config.md#your-playwright-config). Give it the credentials as variables with `env`, so they stay out of the specs:
+
+```json
+"browser": {
+  "enabled": true,
+  "env": {
+    "SHOP_USER": "ops@shop.example.com",
+    "SHOP_PASSWORD": "${{secret:shop-login/password}}",
+    "SHOP_CODE": "${{totp:shop-login/authenticator_key}}"
+  }
+}
+```
+
+```ts title="journeys/auth.setup.ts"
+import { test as setup, expect } from '@playwright/test';
+
+setup('sign in', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(process.env.SHOP_USER!);
+  await page.getByLabel('Password').fill(process.env.SHOP_PASSWORD!);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Code').fill(process.env.SHOP_CODE!);
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+  await page.context().storageState({ path: 'playwright/.auth/user.json' });
+});
+```
+
+```ts title="journeys/playwright.config.ts"
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'chromium', use: { storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
+  ],
+});
+```
+
+Variables are set for Playwright, its `globalSetup` and every journey. A value can be or contain `${{secret:name/key}}` and `${{token:<name>}}` references, as in a storage state. Names starting with `SPEEDSCALE_`, `PLAYWRIGHT_` or `PW_` are reserved.
+
+Values that come from a secret or a token are replaced with `[redacted]` in the results. Playwright names a fill step after the text it typed, and the login request is recorded with the rest of the journey's traffic, so without this the password would show in both. A trace of a failed setup project still shows what it typed; set `use: { trace: 'off' }` on the setup project to keep it out of the report.
+
+### Authenticator codes
+
+A time-based one-time password (TOTP) is a short-lived code derived from the account's shared authenticator key and the current time. The replay generates a fresh code for the test login from the key you supply. [TOTP specification](https://datatracker.ietf.org/doc/html/rfc6238)
+
+For an account protected by an authenticator app, `${{totp:name/key}}` makes a variable hold a current code, as `SHOP_CODE` does above. The secret is the authenticator key: the text a site shows beside its QR code when you add an authenticator, or the `otpauth://` URI the QR code holds, which also sets the code's digits, period and algorithm. The reference must be the whole value.
+
+The code is set again before every journey and is valid for at least 5 more seconds: when the current code is about to expire, the journey waits for the next one. `globalSetup` gets the code that was current when the run started.
+
+To run the same setup project on your machine, set the variables yourself, with a tool such as `oathtool` for the code:
+
+```bash
+SHOP_CODE=$(oathtool --totp -b "$SHOP_AUTHENTICATOR_KEY") npx playwright test
+```
+
+### Single sign-on
+
+A login through your identity provider is a setup project too: it follows the redirect to the provider's page, signs in there and comes back with the session. Two things to check:
+
+- With mocks on, the setup project's requests go through the proxy like any journey's, so a sign-in page the recording has is answered from it. To sign in against the real provider, list its host in `proxyBypass`.
+- Providers that detect automation or require a managed device, such as Conditional Access policies, can block a headless browser. Use a test user or test tenant those policies exempt.
+
+### Passkeys
+
+A passkey signs a challenge for the site where it was registered. The site verifies that signature using the registered public key. In a test, Playwright's virtual authenticator can provide a credential for that site without a physical authenticator. [Web Authentication on MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API)
+
+For a site that signs in with a passkey, put the passkey in a storage state. Playwright's virtual authenticator answers the site's passkey prompt with it:
+
+```json
+"storageState": {
+  "passkeys": [
+    {
+      "rpId": "shop.example.com",
+      "id": "hrqFB4WInB84IjbCD9t5bQ",
+      "userHandle": "T4y1-94EozAH6JYu67clKA",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE...",
+      "privateKey": "${{secret:shop-passkey/private_key}}"
+    }
+  ]
+}
+```
+
+Use a passkey registered for a test user. To get one, have a setup test register it through your site with the virtual authenticator installed (`context.credentials.install()`), then print what `context.credentials.get()` returns: it has these fields. A role or identity can have passkeys of its own in its storage state. Passkeys need `@playwright/test` 1.61 or later in the journeys.
 
 ## Keep journeys deterministic
 

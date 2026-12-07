@@ -42,7 +42,7 @@ A `var_store` and a matching `var_load` do not need to live in the same chain. T
 
 ```
 RRPair A (e.g. /login):  res_body() → json_path(path="access_token") → var_store(name=access_token)
-RRPair B (e.g. /orders): http_req_header(header="Authorization") → var_load(name=access_token)
+RRPair B (e.g. /orders): http_req_header(name="Authorization") → var_load(name=access_token)
 ```
 
 The Speedscale analyzer's tuner treats `var_store` / `var_load` pairs that share a name as logically grouped — moving them between RRPairs in the same session is supported.
@@ -65,7 +65,7 @@ The Speedscale analyzer's tuner treats `var_store` / `var_load` pairs that share
 ### Example 1 — Replay an auth token captured from /login
 
 ```
-http_req_header(header="Authorization") → var_load(name=access_token)
+http_req_header(name="Authorization") → var_load(name=access_token)
 ```
 
 If `access_token=Bearer eyJhbGciOi...` was stored by an earlier RRPair, the `Authorization` header on this RRPair is rewritten to that value.

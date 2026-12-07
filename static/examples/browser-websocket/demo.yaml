@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: browser-ws-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: browser-ws-demo
+  template:
+    metadata:
+      labels:
+        app: browser-ws-demo
+    spec:
+      containers:
+        - name: demo
+          image: node:22-alpine
+          command:
+            - sh
+            - -ec
+            - |
+              mkdir -p /tmp/demo
+              cp /fixture/demo.mjs /tmp/demo/
+              cd /tmp/demo
+              npm install --no-audit --no-fund --no-save ws@8
+              exec node demo.mjs
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          volumeMounts:
+            - name: fixture
+              mountPath: /fixture
+              readOnly: true
+      volumes:
+        - name: fixture
+          configMap:
+            name: browser-ws-demo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: browser-ws-demo
+spec:
+  selector:
+    app: browser-ws-demo
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -36,7 +36,10 @@ Available test data patterns include:
 - **UUIDs**: Various UUID formats
 - **IP Addresses**: IPv4 and IPv6 addresses
 - **Dates/Timestamps**: Realistic dates and timestamps
+- **Names, street addresses, postal codes, dates of birth, card security codes and secrets**: for values redacted from fields whose key names them, such as `firstName` or `cvv`
 - **All supported PII patterns**: Any pattern type supported by DLP
+
+Each `REDACTED-` token always becomes the same test value. A customer's redacted name regenerates to one synthetic name everywhere it appears: across requests, in the replay and in its mocks, and on every run. Different original values stay different. Related fields, such as a name and the email that contains it, are regenerated separately, so the synthetic email does not spell the synthetic name.
 
 ### Applying Recommendations
 
@@ -62,12 +65,12 @@ If automatic recommendations don't meet your needs, or you want to create test d
 ### Example: Manual Email Test Data Recommendation
 
 ```
-req_body() -> json_path(path="email") -> rand_string(pattern="(?:[a-z0-9!#$%&'*+\x2f=?^_`\x7b-\x7d~\x2d]+(?:\.[a-z0-9!#$%&'*+\x2f=?^_`\x7b-\x7d~\x2d]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9\x2d]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9\x2d]*[a-z0-9])?|\[(?:(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9]))\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9])|[a-z0-9\x2d]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])")
+req_body() -> json_path(path="email", create=false) -> rand_string(pattern="(?:[a-z0-9!#$%&'*+\x2f=?^_`\x7b-\x7d~\x2d]+(?:\.[a-z0-9!#$%&'*+\x2f=?^_`\x7b-\x7d~\x2d]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9\x2d]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9\x2d]*[a-z0-9])?|\[(?:(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9]))\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9])|[a-z0-9\x2d]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])")
 ```
 
 This example:
 - Extracts the request body using `req_body()`
-- Extracts the `email` field using JSONPath with `json_path(path="email")`
+- Extracts the `email` field using JSONPath with `json_path(path="email", create=false)`, so requests without an `email` field are left alone
 - Generates realistic email addresses matching the email pattern using `rand_string()` to replace `REDACTED-` tokens
 
 For more information on writing transform chains, see [Creating DLP Rules](./creating-rules.md#writing-a-chain).

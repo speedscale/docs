@@ -34,18 +34,21 @@ A rule can list field and header names to mask wherever they appear. In the rule
 
 ### What a Name Matches
 
-Each name is matched against HTTP traffic in these places:
+Each name is matched in these places:
 
 - **JSON bodies**: any key at any depth or array index, in request and response bodies whose `Content-Type` is JSON.
 - **Form bodies**: any field in a request body sent as `application/x-www-form-urlencoded`.
 - **Query parameters**: any parameter in the request URL.
 - **Headers**: every value of a matching request or response header, including repeated headers such as a second `Set-Cookie`.
+- **gRPC messages**: any field of a decoded request or response message. If a gRPC payload cannot be decoded and masked, the whole payload is left out of the captured RRPair rather than sent unmasked.
 
-Names match without regard to case, so `cardnumber` also masks `CardNumber`. A name is matched whole and is never read as a path: enter `CardNumber`, not `Payments.CreditCard.CardNumber`. When a name holds an object or an array, everything inside it is masked.
+Names match without regard to case, so `cardnumber` also masks `CardNumber`. A name is matched whole and is never read as a path: enter `CardNumber`, not `Payments.CreditCard.CardNumber`. Wildcards and regular expressions are not supported: `*token*` matches only a key spelled `*token*`, so list each spelling you need, such as `accessToken` and `refresh_token`. When a name holds an object or an array, everything inside it is masked.
+
+A name matches a header's name, not the cookies inside it. Listing `Cookie` or `Set-Cookie` masks the whole header; to mask one cookie, use a transform chain with a cookie extractor.
 
 ### What Replaces Each Value
 
-Each matched value is replaced with `REDACTED-<hash>`, where the hash is computed from the original value. The same value always gets the same hash, so two different customer IDs stay different after masking, and replays and mocks can still tell them apart. When [pattern discovery](#pattern-discovery) is on, the detected pattern is added before the hash. An `Authorization` header keeps its scheme and masks only the credential, for example `Bearer REDACTED-<hash>`. The RRPair is marked as redacted.
+Each matched value is replaced with `REDACTED-<hash>`, where the hash is computed from the original value. The same value always gets the same hash, so two different customer IDs stay different after masking, and replays and mocks can still tell them apart. When [pattern discovery](#pattern-discovery) is on, the detected pattern is added before the hash. An `Authorization` header keeps its scheme and masks only the credential, for example `Bearer REDACTED-<hash>`. A number, boolean or `null` under a listed name becomes a `REDACTED-` string. The RRPair is marked as redacted.
 
 ### Editing the List
 
@@ -86,7 +89,7 @@ Accepting a suggestion changes only the snapshot. The chain masks captured traff
 The **Transformations** tab lists the rule's chains on the left. Select one to edit it on the right, in the same chain editor as a snapshot's **Prepare** tab. Click **New** to add a chain. To mask one field in a JSON body:
 
 1. Click **Pull from** and choose **Request Body** or **Response Body**.
-2. Click **Add step** and choose **JSON Path**, with a path inside the body such as `CreditCardOnFile.CardNumber`. Clear **Create if missing**, so bodies without the field stay unchanged.
+2. Click **Add step** and choose **JSON Path**, with a path inside the body such as `CreditCardOnFile.CardNumber`. Clear **Create if missing**, so bodies without the field stay unchanged. (Before a **DLP Redact Field** step, the forwarder turns **Create if missing** off anyway; clearing it keeps the chain correct when it is copied into a snapshot.)
 3. Click **Add step** again and choose **DLP Redact Field** (`dlp_field`), which replaces the value with `REDACTED-<hash>`.
 
 The switch above a chain turns it off without deleting it; the forwarder skips a chain that is off. The **...** menu moves, duplicates or deletes the chain. **Save** stays disabled while any chain has no **Pull from** source, because the forwarder cannot run a chain without one.
@@ -117,7 +120,7 @@ Keep these points in mind when writing chains:
 - **Use `#` to select every element of an array**, as in `Payments.#.ClientId`. Every element then receives the same replacement value, computed from the whole array. Mask the field by name instead when distinct values must stay distinct.
 - **A header chain masks one value.** The **HTTP Request Header** and **HTTP Response Header** extractors read the first value unless you set **index**, so a second `Set-Cookie` is left unmasked. Mask headers by name to cover every value.
 - **Choose the replacement.** On a string field, **DLP Redact Field** keeps distinct values distinct. **Constant** replaces every value with the same text, which can break replays and mocks that match on IDs.
-- **Mask numeric fields by name.** **JSON Path** keeps a numeric field a number and writes `0` when the new value is not a number. A `REDACTED-` token is not a number, so every numeric ID in the chain becomes `0`. A name in the list replaces the number with a distinct `REDACTED-<hash>` string instead.
+- **Set `type` to `string` for numeric fields, or mask them by name.** **JSON Path** keeps a numeric field a number and writes `0` when the new value is not a number. A `REDACTED-` token is not a number, so every numeric ID in the chain becomes `0`. With the step's `type` set to `string`, or with the name in the list, the number is replaced with a distinct `REDACTED-<hash>` string instead. See [Setting the type](../transformation/transforms/json_path.md#setting-the-type).
 - **Add filters to limit which RRPairs a chain runs on**, such as one host or endpoint. See [Filters](../../concepts/filter.md).
 
 Chains run in order. To use a value from one chain in another, store it in a variable and reference it by name.
@@ -127,13 +130,13 @@ Chains run in order. To use a value from one chain in another, store it in a var
 | Use | When |
 |-----|------|
 | Field names to mask | The field name is distinctive and appears in many places, the field holds several values (arrays, repeated headers) or numbers, or distinct values must stay distinct for replay and mock matching. |
-| Transform chains | You need one exact location, the field name is too common to mask everywhere (such as `id` or `name`), you want a replacement other than a hash, or the traffic is not HTTP. |
+| Transform chains | You need one exact location, the field name is too common to mask everywhere (such as `id` or `name`), you want a replacement other than a hash, you mask one cookie inside a `Cookie` header, or the traffic is neither HTTP nor gRPC. |
 
 A common rule lists the distinctive names (`Authorization`, `CardNumber`, `BirthDate`) and adds chains only for the few locations a name cannot express safely.
 
 ## Pattern Discovery
 
-With `discover_patterns` set to `true`, the forwarder detects what kind of value it masked, such as an email or a card number, and adds that pattern to the `REDACTED-` token. [Test data generation](./test-data-generation.md) uses the pattern to produce realistic replacements. Detection costs some forwarder CPU, so leave it off when you do not generate test data from production snapshots.
+With `discover_patterns` set to `true`, the forwarder detects what kind of value it masked, such as an email or a card number, and adds that pattern to the `REDACTED-` token. A value masked by a chain that selects a field with a JSON Path transform is also labeled by the field's key when the value has no format of its own, so a masked `firstName` becomes `REDACTED-PERSON_NAME-<hash>`. [Test data generation](./test-data-generation.md) uses the pattern to produce realistic replacements. Detection costs some forwarder CPU, so leave it off when you do not generate test data from production snapshots.
 
 ```json
 {

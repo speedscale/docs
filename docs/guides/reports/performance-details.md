@@ -18,7 +18,7 @@ The performance view gives you information at a glance about how your code is pe
 * **Saturation** measured by looking at CPU and Memory from the environment
 * **Errors** there is an entire dashboard devoted to this information
 
-![Golden Signals](./report.png)
+![The Performance tab of a load test report, with latency percentiles, throughput, virtual users and CPU and memory](./report.png)
 
 ## Latency Summary
 
@@ -29,5 +29,17 @@ etc.  Use this information to identify slow API calls and set
 [goals](/reference/configuration/goals.md) to fail the report when an
 endpoint falls outside service level objectives.
 
-![Performance by URL](./latency-summary.png)
+![The Latency Summary by Endpoint table, with average, P50, P95 and P99 latency, RPS, count and errors for each endpoint](./latency-summary.png)
+
+## Compare with another report
+
+**Compare with...** on the Performance tab lets you pick another report and adds the baseline's latency next to this report's in the latency table. Below it, **Analysis comparison** compares the two reports the way proxymock web compares two runs, with every change shown as this report minus the baseline:
+
+- The performance, reliability and security scores and headline stats of each report.
+- **Budgets**: which latency and error budgets were fixed or regressed.
+- **Slow request outliers**: requests that are slow here but were not among the baseline's slowest, and the reverse. Two replays of the same snapshot pair each request with its counterpart.
+- **Status, baseline vs this report**: the response status breakdown of each.
+- **Error clusters** and **Security findings**: new, persistent and resolved.
+
+Reports analyzed before the analysis was stored cannot be compared and say so. To compare their SQL, use [Compare SQL with...](../databases/sql-statements.md#compare-the-sql-of-two-recordings).
 

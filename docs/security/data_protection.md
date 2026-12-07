@@ -21,12 +21,14 @@ Speedscale access to Customer Data is limited to functions with a business requi
 
 ### Data Loss Prevention
 
-Speedscale can redact sensitive and personally identifiable information found in captured traffic.
-Redaction happens before traffic leaves the customer network, and the original data cannot be recreated.
-View our [Data Loss Prevention](/guides/dlp/) page for more details.
+Speedscale can redact sensitive and personally identifiable information found in captured traffic. Redaction happens before traffic leaves the customer network, so the original values are never sent to Speedscale.
+
+A redacted value is replaced with a one-way hash. The same value always produces the same hash, which keeps distinct IDs distinct for replay. For the same reason, a value with only a few possible inputs, such as a PIN or a date of birth, can be guessed by hashing candidate values and comparing. Where that matters, replace the field with a **Constant** instead, which writes the same text for every value. See [Data Loss Prevention](/guides/dlp/) for more details.
 
 ## Encryption
 Customer submitted data is encrypted when it leaves the customer premises and decrypted by Speedscale.
+
+Connections to Speedscale use TLS 1.2 or TLS 1.3. On TLS 1.3, Speedscale negotiates hybrid post-quantum key exchange based on ML-KEM (NIST FIPS 203) with clients that support it. Sessions that negotiate it are protected against traffic being recorded now and decrypted later by a quantum computer. Current Speedscale agents, the operator and proxymock offer post-quantum key exchange by default. Clients that do not support it, and all TLS 1.2 connections, use classical elliptic-curve key exchange and do not get that protection. Server certificates remain RSA or ECDSA, because public certificate authorities do not yet issue post-quantum certificates.
 
 Data at rest is encrypted using Amazon's S3 default encryption. Backups of data are also encrypted at rest using Amazon's S3 default encryption.
 

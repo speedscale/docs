@@ -8,16 +8,16 @@ description: Practical guidance for writing DLP rules that mask what they should
 
 ## Find What to Mask
 
-- **Discover in a test environment** whose traffic has the same shape as production. Discovery finds formats such as emails and card numbers, so also read representative payloads for names, addresses and internal identifiers that no pattern recognizes. See [Discover Sensitive Data](./discovering-pii.md).
+- **Discover in a test environment** whose traffic has the same shape as production. Discovery finds formats such as emails and card numbers, and names, addresses and similar fields by their key names, so also read representative payloads for sensitive fields under other keys and for internal identifiers that nothing recognizes. See [Discover Sensitive Data](./discovering-pii.md).
 - **Capture every endpoint that carries sensitive data**, including error responses, which often echo the request.
 - **Treat a missing recommendation as unknown, not safe.** Decide for each field whether it is sensitive in your application.
 
 ## Write the Rule
 
 - **Mask distinctive field names by name.** `Authorization`, `CardNumber` or `BirthDate` in the **Mask fields by name** list covers every place the field appears, every array element and every value of a repeated header. See [Masking Fields by Name](./creating-rules.md#masking-fields-by-name).
-- **Use transform chains for the exceptions**: a common name such as `id` that is sensitive in one place only, a replacement other than a hash, or non-HTTP traffic.
-- **Keep distinct values distinct.** Prefer field names or **DLP Redact Field** over **Constant**, so masked IDs still differ and replays and mocks can match on them. Mask numeric IDs by name: a chain writes `0` for every one of them.
-- **Clear Create if missing** on every JSON Path step used for masking, so bodies without the field are left alone.
+- **Use transform chains for the exceptions**: a common name such as `id` that is sensitive in one place only, a replacement other than a hash, or traffic other than HTTP and gRPC.
+- **Keep distinct values distinct.** Prefer field names or **DLP Redact Field** over **Constant**, so masked IDs still differ and replays and mocks can match on them. Mask numeric IDs by name, or set the JSON Path step's `type` to `string`: otherwise a chain writes `0` for every one of them.
+- **Clear Create if missing** on every JSON Path step used for masking, so bodies without the field are left alone. The forwarder already does this before a **DLP Redact Field** step, but not in a chain that ends in **Constant**, and not when the chain is copied into a snapshot.
 - **Mask the whole credential header**, not a part of it. A name in the list keeps the `Bearer` scheme and masks the token.
 
 ## Roll Out
