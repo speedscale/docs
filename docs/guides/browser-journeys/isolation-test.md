@@ -92,6 +92,15 @@ To cover more, write a journey for each screen behind an operation the frontend 
 
 The same replays can scan every page the journeys show for accessibility problems at no cost in calls: set `generator.browser.accessibility.scan` to `true` in the isolation test config, and `failImpact` to fail on violations of at least that impact. See [Accessibility](../../reference/configuration/browser.md#accessibility).
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to measure API coverage</summary>
+
+```text
+Find the contract for the API this frontend calls and run proxymock coverage against the isolation recording, using the contract's import paths if needed. Report the measured operation coverage and identify uncovered operations the frontend actually calls. If there is no contract, report that coverage is unmeasured. If we add journeys for those gaps, record the full suite together again and compare coverage and isolation replay results.
+```
+
+</details>
+
 ## Replay it anywhere
 
 The recording and the test config are the whole test. Commit both, or keep them in Speedscale cloud when the recording holds data that must not be committed. Add `proxymock/` to your formatter and linter ignore files, such as `.prettierignore`, so a pre-commit hook leaves the recording as it was written.
@@ -109,6 +118,15 @@ On your machine, `proxymock replay` starts its own mock server on the recording 
 - `--target` is the frontend's address inside the cluster, never `localhost`.
 - The generator and responder need a Speedscale release with isolation support.
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to replay the isolation test</summary>
+
+```text
+Find the isolation recording and its generated test config. Start the frontend and stop the lab backend, then run proxymock replay with --in and --test-config pointing to those inputs. Report the exit code, browserJourneyPassPct, browserMockMissCount, and any missed calls. If I ask for CI, add the same replay to the existing CI provider and pass the frontend URL with --test-against. If I ask for Kubernetes or Speedscale Cloud, confirm the cluster, namespace, and frontend URL, then use the matching command in this section and report the replay verdict.
+```
+
+</details>
+
 ## Server-rendered frontends
 
 A frontend built with Next.js, Remix or Nuxt also calls the backend from its own server. Record both in one recording by starting the frontend under a recorder and pointing the journeys at it:
@@ -120,6 +138,15 @@ proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --o
 ```
 
 On your machine, replay with the frontend started under `proxymock mock --in proxymock/recorded-app-browser --no-passthrough -- npm run start`, so its server's calls are answered from the same recording. A cluster replay cannot yet mock the frontend server's own calls.
+
+<details className="llm-prompt">
+<summary>Coding agent prompt for a server-rendered frontend</summary>
+
+```text
+In this frontend repository, identify the start command, Playwright journeys, and test backend. Follow the two recording commands in this section, starting the frontend under proxymock record and pointing proxymock journeys record at that recorder with --recorder-url and --recorder-dir. Verify that the combined recording includes the frontend server's dependency calls as well as the browser's calls. Stop the test backend and restart the frontend under proxymock mock with --no-passthrough. Run the isolation replay using its generated test config and report the journey result and missed calls.
+```
+
+</details>
 
 ## Sign-in
 

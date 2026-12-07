@@ -10,6 +10,8 @@ import TabItem from '@theme/TabItem';
 
 This walkthrough uses the [browser journeys lab](https://github.com/speedscale/mock-lab/tree/main/labs/browser-journeys) in mock-lab: a one-page shop whose **Load items** and **Next page** buttons call a separate API. You replay its Playwright journeys with the API answered from a recording, read two failures that look alike, catch a backend change, heal a renamed button, and run the same journeys in a cluster with a Speedscale Cloud report. The blog post [Playwright end-to-end testing with recorded API mocks](https://speedscale.com/blog/playwright-tests-with-recorded-api-mocks/) tells the same story with more background, and [Generate and heal Playwright tests](https://speedscale.com/blog/generate-and-heal-playwright-tests/) goes deeper into heal.
 
+To use a coding agent, copy the prompts for the steps you want to run into the same session so the agent can reuse the lab checkout, recordings, and running processes.
+
 ## Start the lab
 
 Use Node.js 22 or newer, make, and [an installed and initialized proxymock CLI](../../proxymock/getting-started/installation.md).
@@ -30,9 +32,14 @@ The shop loads on `http://localhost:3000`. Its API runs on `http://api.localtest
 
 ![The lab's demo shop after a click on Load items: the heading Demo shop SPA, the Load items and Next page buttons, and the items apple and pear](./images/lab-shop.png)
 
-> **Coding agent prompt**
->
-> Clone speedscale/mock-lab into a scratch directory, run `make install` in `labs/browser-journeys`, and start `make site` in a managed background process. Check that `http://localhost:3000` serves the shop. Keep the API on port 8081 stopped.
+<details className="llm-prompt">
+<summary>Coding agent prompt to start the lab</summary>
+
+```text
+Check for Node.js 22 or newer, make, and an initialized proxymock CLI. Clone https://github.com/speedscale/mock-lab into a scratch directory, run make install in labs/browser-journeys, and start make site in a managed background process. Verify that http://localhost:3000 serves the shop. Leave the frontend running and keep the API on port 8081 stopped. Report the checkout path for the next step.
+```
+
+</details>
 
 ## Record a journey
 
@@ -42,15 +49,24 @@ The lab ships a recording in `proxymock/recording`, so you can skip this step. T
 make record
 ```
 
-This runs `proxymock record --browser http://localhost:3000`, which opens Chromium with Playwright's code generator. Click **Load items**, then close the window. proxymock writes the API calls and a generated journey under `proxymock/my-recording`. The browser sends every request through the recording proxy, including the CORS preflight before the cross-origin `GET /items`. Open the recording to check it:
+This runs `proxymock record --browser http://localhost:3000`, which opens Chromium with Playwright's code generator. Click **Load items**, then close the window. Leave **Next page** unclicked so the later replay can demonstrate a missing request. proxymock writes the API calls and a generated journey under `proxymock/my-recording`. The browser sends every request through the recording proxy, including the CORS preflight before the cross-origin `GET /items`. Open the recording to check it:
 
 ```bash
-proxymock web --in proxymock/recording
+proxymock web --in proxymock/my-recording
 ```
 
 ![proxymock web's Requests grid for the lab recording: two outbound calls to api.localtest.me /items, an OPTIONS preflight answered 204 and a GET answered 200, plus the page load and favicon from localhost](./images/lab-recording.png)
 
-The generated spec clicks but asserts nothing. `journeys/items.spec.ts` is the same click with a named step and an expectation. Add `RECORDING=proxymock/my-recording` to the make commands below to use your own recording, and stop the API before the next step.
+The generated spec clicks but asserts nothing. `journeys/items.spec.ts` is the same click with a named step and an expectation. Set `RECORDING=proxymock/my-recording` on the mock and replay make targets to use your own recording. For direct proxymock commands, set `--in proxymock/my-recording`. Stop the API before the next step.
+
+<details className="llm-prompt">
+<summary>Coding agent prompt to record a journey</summary>
+
+```text
+In labs/browser-journeys, keep make site running, start make api in the background, and run make record. In the Chromium window opened by the recorder, click Load items once and close the window. If you cannot control that window, ask me to do the click and close it, then continue. Leave Next page unclicked. Verify that proxymock/my-recording contains an OPTIONS preflight, a successful GET /items, and a generated Playwright spec. Stop the API and keep the frontend running. Use proxymock/my-recording in subsequent steps. If I ask to skip recording, use proxymock/recording instead and leave the API stopped.
+```
+
+</details>
 
 ## Replay with the API stopped
 
@@ -77,6 +93,15 @@ Web vitals (p95 across journeys): LCP 32ms, FCP 32ms, TTFB 8.8ms, CLS 0
 
 The journey passes with nothing listening on port 8081. `make replay` runs `proxymock replay --browser journeys --test-against http://localhost:3000 --browser-proxy http://localhost:4140`: `--test-against` is the frontend, and `--browser-proxy` sends the browser's API calls to the mock server.
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to verify the mocked replay</summary>
+
+```text
+In labs/browser-journeys, verify the frontend is running and the API on port 8081 is stopped. Start make mock in the background, wait for the proxy on port 4140, and run make replay. Use the same RECORDING value for both targets if we recorded a new journey. Verify that one journey passes with the API still stopped. Report the journey result and web vitals, and leave the frontend and mock running for the next step.
+```
+
+</details>
+
 ## Tell two failures apart
 
 `journeys-failing/` adds two journeys that fail on purpose. With the site and the mock server still running:
@@ -99,6 +124,15 @@ Browser journeys: 1 passed, 2 failed, 0 skipped
 Both journeys are red, but the evidence differs. **shopper sees a checkout button** made only calls the recording answered, so the page itself has no Checkout button. **shopper pages through the items** made a call the recording does not have. Open `proxymock web --in proxymock` and pick the run under **Run**. The **Report** view sorts each failure into its likely cause, and the **Journeys** view shows each step with the calls it made.
 
 ![proxymock web's Report view for the failing run: 2 failures, one App regression for shopper sees a checkout button and one Mock gap for shopper pages through the items](./images/lab-failure-causes.png)
+
+<details className="llm-prompt">
+<summary>Coding agent prompt to diagnose the two failures</summary>
+
+```text
+With the frontend and make mock still running in labs/browser-journeys, run make replay-failing using the same recording. Treat the nonzero exit as expected and verify there is one passing journey and two failing journeys. Use the replay output or the Report and Journeys views in proxymock web to show which failure comes from a missing Checkout button and which comes from the absent GET /items?page=2 recording. Report the evidence for each and leave the frontend and mock running.
+```
+
+</details>
 
 ## Catch a backend change
 
@@ -134,11 +168,16 @@ In proxymock web, the **Journeys** view puts the changed call under the click th
 
 ![proxymock web's Journeys view for the run against the changed API: the expectation received undefined twice instead of apple and pear, and under the click on Load items the call GET http://api.localtest.me:8081/items is flagged as answered differently from the recording (Body JSON)](./images/lab-real-api-changed.png)
 
-Stop the API and the mock server when you finish. `make verify-local` runs the last three sections in one go and checks each result.
+Stop the API and the mock server when you finish. From a clean lab with the demo processes stopped, `make verify-local` runs the last three sections using the shipped recording and checks each result.
 
-> **Coding agent prompt**
->
-> In the browser journeys lab, run the mocked replay, the failing replay, and the observe-mode replay against `make api-changed`. For each failed journey, report whether a call was missing from the recording, answered differently by the real API, or not involved, and quote the line proxymock printed.
+<details className="llm-prompt">
+<summary>Coding agent prompt to catch a backend change</summary>
+
+```text
+In labs/browser-journeys, stop the mock from the previous step. Keep the frontend running, start make api and make mock-real, and run make replay with the same recording. Verify that the journey passes. Replace make api with make api-changed, then run make replay again. Verify the expected failure and quote the evidence that GET /items returned a different JSON body from the recording. Stop the API and observe-mode mock when finished and leave the frontend running.
+```
+
+</details>
 
 ## Heal a renamed button
 
@@ -171,6 +210,15 @@ Patch: journey-heal.diff
 ```
 
 Heal accepts a locator only when the journey passes with it and makes the same API calls as in the passing run. It changes nothing until you apply `journey-heal.diff` with `git apply` or run heal again with `--write`, and with `--pr` it opens a pull request instead. Leave the patch unapplied here: put the button text back to **Load items** and restart `make site` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+
+<details className="llm-prompt">
+<summary>Coding agent prompt to heal the renamed button</summary>
+
+```text
+In labs/browser-journeys, keep the API stopped, start make mock, and use the replay command in this section to save a passing run in a fresh baseline directory. Use the same recording for the mock, baseline, and heal. Stop the mock, change the button with id="load" in app/site/index.html from Load items to Load shop items, and restart make site. Run proxymock journeys heal with the passing baseline and inspect journey-heal.diff. Report the proposed locator and the evidence that GET /items still ran. Leave the patch unapplied, restore the original button text, and restart the frontend.
+```
+
+</details>
 
 ## Read the runs in Speedscale Cloud
 
@@ -222,9 +270,14 @@ proxymock cloud replay --in proxymock/recording --browser journeys-failing \
 
 Add `--no-mocks` to send the frontend's calls to the real API. See [Run journeys in a cluster](./run-in-cluster.md).
 
-> **Coding agent prompt**
->
-> Run the lab's failing journeys in the cluster with a Speedscale Cloud report, then run them with mocks off after `make change-api`. From each report's Journeys tab, name the step and call behind every failure, and restore the API when you finish.
+<details className="llm-prompt">
+<summary>Coding agent prompt to run and inspect the Cloud replays</summary>
+
+```text
+In labs/browser-journeys, check for minikube, a container runtime, kubectl, Helm, and a Speedscale API key in SPEEDSCALE_API_KEY. Ask me to set the key in my environment if it is missing. Use make up to create the disposable lab cluster, then run make cloud-failing. Save the report URL and wait for the final verdict. Run make change-api and make cloud-real, then save that report URL and wait for its verdict. In each report's Journeys tab, identify the failed step and any flagged API call. If you lack dashboard access, give me both report links and tell me where to look. Restore the API with make restore-api and remove the lab cluster you created with make down.
+```
+
+</details>
 
 ## Run the journeys in CI
 
@@ -269,6 +322,15 @@ include:
 </Tabs>
 
 `proxymock ci init github --in proxymock/recording --browser journeys --app-command "node app/serve-site.js" --app-port 3000` writes the workflow for you, and `gitlab` in place of `github` writes the GitLab job. Add `--dry-run` to print it first, or `--heal` to open a pull request with healed locators when a journey fails because its element moved. The same pipeline can review changed screenshots in a pull request, run against preview deployments, and report a check on the commit. See [Browser journeys in CI/CD](../../proxymock/guides/cicd.md#browser-journeys).
+
+<details className="llm-prompt">
+<summary>Coding agent prompt to configure CI</summary>
+
+```text
+Copy labs/browser-journeys into a separate repository and use the CI provider configured there. If neither GitHub Actions nor GitLab CI is configured, ask which one to use. Use proxymock ci init with --dry-run first, then write or update the CI config with the recording in proxymock/recording, the journeys directory, node app/serve-site.js on port 3000, and npm ci before replay. Check that the job uses the provider's stored SPEEDSCALE_API_KEY and preserves failure artifacts. Validate the YAML, show the diff, and tell me which job and artifacts to check on the next run.
+```
+
+</details>
 
 ## Go further
 

@@ -58,6 +58,15 @@ If you followed [Test WebSockets with proxymock](./proxymock.md), push its inbou
 proxymock cloud push snapshot --in ./socket-inbound --name websocket-demo
 ```
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to upload a local recording</summary>
+
+```text
+In the WebSocket demo directory, verify that ./socket-inbound contains an inbound upgrade and both message directions. Use proxymock cloud push snapshot --in ./socket-inbound --name websocket-demo and report the snapshot ID for the regression replay. Use the demo deployment in the designated test namespace as the replay target.
+```
+
+</details>
+
 ## Run a regression replay
 
 1. Open the snapshot in the dashboard and select **Replay**. On the replay page, pick the registered cluster and the demo's namespace in step 1, and a regression test under **API Contract and Correctness** in step 2.
@@ -74,9 +83,22 @@ proxymock cloud push snapshot --in ./socket-inbound --name websocket-demo
 
 See [the replay page](../replay/README.md#run-your-first-dashboard-replay) and [readiness and report details](../reports/README.md) for each step and the report views.
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to check for a WebSocket regression</summary>
+
+```text
+Use the WebSocket snapshot and the demo's registered test cluster and namespace to run the regression replay in this section. Save the baseline report, set REGRESSION=1 on browser-ws-demo, wait for the rollout, and rerun against the same target with the same snapshot. Check that the upgrade and welcome still match and that the echo text changed from check to changed. If I need to run a dashboard step, tell me which snapshot, target, and test to select. Report both replay results and restore the original reply.
+```
+
+</details>
+
 ## Run under load
 
 Restore the original reply with `kubectl -n "$DEMO_NAMESPACE" set env deployment/browser-ws-demo REGRESSION-` and wait for the rollout. On the replay page, pick a test under **Performance and Stress** in step 2, or a [load test config](../replay/load-test.md) with a short, low-concurrency stage, against the same test service. Use virtual-user stages, so each virtual user opens its own connection and replays whole sessions, handshake first. A message replayed without its handshake fails with no open WebSocket session. Start the replay with the original snapshot and compare upgrade latency, message failures, and timeouts with the single-user regression run. Each message counts as a request and there is no separate connection count, so read request rates against the number of messages in a recorded session.
+
+> **Coding agent prompt**
+>
+> Verify that the demo in the test namespace is running with its original reply. Use the original snapshot to run a short virtual-user load replay against the same test service. Compare upgrade latency, message failures, and timeouts with the baseline regression report. Give me both report links and explain what each request count includes.
 
 ## Mock a downstream WebSocket
 
@@ -84,6 +106,6 @@ When the workload under test is the WebSocket client, capture that workload's co
 
 > **Coding agent prompt**
 >
-> Prepare a regression replay and a small load replay using the same WebSocket snapshot. Compare the report's upgrade, server messages, and failures before and after changing the demo reply.
+> Verify the test workload's snapshot contains a complete outbound WebSocket exchange. Configure a replay with the downstream dependency attached as a mock and verify that the client receives the recorded welcome and reply in session order. Report the outcome and any unexpected messages using the replay report.
 
 For frame details and troubleshooting, see [WebSocket Testing](../websocket.md).
