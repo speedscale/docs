@@ -155,13 +155,15 @@ proxymock journeys create "open the latest report and check its summary" --live 
 
 - **It records what it calls.** The browser goes through `proxymock record` into `proxymock/created-<time>` (`--record-to` picks another), and the spec is kept only if it then passes a replay against that recording.
 - **Its clock waits for the model.** The browser's clock starts when the run does and moves only while an action runs, never while the model thinks, and the page's random values are seeded. The replay check starts its clock at the same time with the same seed, so a "last hour" window or a request ID the page makes comes out as recorded however slow the model was.
-- **It changes nothing unless you let it.** Every call that may change data is blocked in the browser before it leaves: any method but `GET`, `HEAD` and `OPTIONS`, except GraphQL queries and gRPC, gRPC-web and Connect calls whose method name starts with a read verb, such as `Get`, `List`, `Retrieve`, `Search`, `Query`, `Preview` or `Export` (`proxymock journeys create --help` lists them all). The model is told the call was blocked, and a journey that needs one is not kept, with the blocked calls named.
+- **It changes nothing unless you let it.** Every call that may change data is blocked in the browser before it leaves: any method but `GET`, `HEAD` and `OPTIONS`, except GraphQL queries and gRPC, gRPC-web and Connect calls whose method name starts with a read verb, such as `Get`, `List`, `Retrieve`, `Search`, `Query`, `Preview` or `Export` (`proxymock journeys create --help` lists them all). The model is told the call was blocked, and a journey that needs one is not kept, with the blocked calls named. Form posts and beacons count too.
+- **Block third-party scripts.** Tag managers, ad pixels and analytics send beacons as POST requests, so the write gate refuses a journey on a page that loads them. List each third-party host as a `--block` pattern, such as `--block '**/*.linkedin.com/**'`. Blocked requests never leave the browser, are not recorded and do not count as writes, and the replay check blocks them too.
 
 | Flag | What it does |
 | --- | --- |
 | `--live` | Use the live backend, record its calls and check the spec against them. `--in` does not apply. |
 | `--allow-writes` | Let the model make calls that may change data. Only against a backend you can test against. |
 | `--reads <names>` | RPC method names that only read although they are not named like a read, such as `ServiceSaturation`, so they are not blocked. |
+| `--block <pattern>` | A URL glob pattern of a third-party host to abort, such as `**/www.googletagmanager.com/**`. Repeat it for each host. |
 | `--record-to <dir>` | Where to record the live API calls (default `proxymock/created-<time>`). |
 
 Describe the journey in the words the page uses, such as the link text a user would click. A model writes what it can do on the page as it is now, so it cannot open a record by an id the page never shows.
@@ -233,6 +235,7 @@ With `--author` the model clicks buttons and submits forms on the live backend, 
 | `--author` | Also write each planned journey against the live backend, recording its calls. |
 | `--allow-writes` | With `--author`, also write the journeys that change data, and let calls that may change data through. |
 | `--reads <names>` | With `--author`, RPC method names that only read although they are not named like a read. |
+| `--block <pattern>` | A URL glob pattern of a third-party host to abort in the crawl and each written journey. Repeat it for each host. |
 | `--record-to <dir>` | Where to record the live API calls (default `proxymock/discovered-<time>`). |
 | `--plan <file>` | Where to write the plan (default `proxymock/journey-plan.md`). |
 

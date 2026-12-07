@@ -88,7 +88,7 @@ Covered: 44/357 operations, 44/360 statuses, 389/122391 fields
 
 A browser's recording holds only the calls it made, outbound, so coverage counts those, gRPC-web included; `--direction` picks inbound or outbound when a recording has both. Many of a contract's operations are not the frontend's, such as admin or service-to-service APIs, so compare the covered operations with the ones the frontend's code calls.
 
-To cover more, write a journey for each screen behind an operation the frontend calls but the recording lacks, with [`proxymock journeys create --live`](./explore-and-heal.md#write-one-against-the-live-backend), which keeps a journey only when it replays clean against the calls it made. Then record all the journeys again with `--force`, so they share one recording and one clock, and measure again.
+To cover more, write a journey for each screen behind an operation the frontend calls but the recording lacks, with [`proxymock journeys create --live`](./explore-and-heal.md#write-one-against-the-live-backend), which keeps a journey only when it replays clean against the calls it made. Pass the test config's `blockPatterns` to it as `--block` patterns, so third-party beacons neither fail the write gate nor land in the recording. Then record all the journeys again with `--force`, so they share one recording and one clock, and measure again.
 
 The same replays can scan every page the journeys show for accessibility problems at no cost in calls: set `generator.browser.accessibility.scan` to `true` in the isolation test config, and `failImpact` to fail on violations of at least that impact. See [Accessibility](../../reference/configuration/browser.md#accessibility).
 
