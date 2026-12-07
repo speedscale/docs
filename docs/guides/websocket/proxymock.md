@@ -21,6 +21,15 @@ node demo.mjs
 
 Leave the server running on port `8080`. Run the following commands in separate terminals in this directory.
 
+<details className="llm-prompt">
+<summary>Coding agent prompt to start the WebSocket demo</summary>
+
+```text
+Check for Node.js 22 or newer and an initialized proxymock CLI. In a scratch directory, initialize npm, install ws, and download demo.mjs and socket-client.mjs using the URLs in this section. Start node demo.mjs in a managed background process, verify port 8080 is listening, and leave the server running. Record the scratch directory and process so you can reuse them in the next steps.
+```
+
+</details>
+
 ## Record the service's inbound session
 
 Start a recorder in front of the application:
@@ -36,6 +45,15 @@ node socket-client.mjs ws://localhost:4143/ws
 ```
 
 Wait for the client to print `Received welcome and echo, closed with 1000`, then stop the recorder. Open `proxymock web --in ./socket-inbound` and find the upgrade and its client and server messages. Keep the whole connection together when preparing the replay.
+
+<details className="llm-prompt">
+<summary>Coding agent prompt to record the inbound session</summary>
+
+```text
+From the demo directory, start proxymock record --app-port 8080 --out ./socket-inbound --out-format json. Wait for port 4143, then run node socket-client.mjs ws://localhost:4143/ws. Verify the client received the welcome and echo and closed with code 1000. Stop the recorder and inspect ./socket-inbound for the upgrade, client and server messages, and close. Leave the demo server running for replay.
+```
+
+</details>
 
 ## Replay against the service
 
@@ -80,7 +98,7 @@ Each virtual user opens its own connection and replays the whole session, handsh
 
 > **Coding agent prompt**
 >
-> Record the demo's inbound WebSocket session and verify that the handshake, welcome, client message, reply, and close are present. Run a baseline and then replay against the changed server. Show the first server message that differs.
+> Replay ./socket-inbound against the unchanged demo using the regression config and response-match gate above. Restart with `REGRESSION=1` and replay to ./socket-regression. Verify exit code 1 and extract the changed echo field from replay-verdict.json. Restore the unchanged server, run the five-user, 30-second load replay above, and report the message count and latency from that run.
 
 ## Mock the downstream endpoint
 
