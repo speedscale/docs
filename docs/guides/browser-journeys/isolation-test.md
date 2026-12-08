@@ -58,6 +58,8 @@ A replay passes only when every call the frontend makes is one the recording has
 
 A dev server's hot reload socket belongs to the frontend, so an isolated run lets it through: Vite's, Next.js's, the Angular CLI's and sockjs-node's are recognized. Name any other in `generator.browser.isolation.frontendSockets`, such as webpack-dev-server's default `/ws`, which is not assumed because apps use that path for their own sockets too.
 
+Files the frontend serves and fetches itself, such as translations under `/locales/`, load from the frontend under test, not the recording, so a change to them shows up in the replay. `proxymock journeys record` finds them in its recording and writes them to `generator.browser.isolation.frontendPaths`. It names a path only when every recorded call under it is a GET for a file with an extension that the frontend answered with an `ETag` or `Last-Modified` header, as static file servers do. A call under a frontend path never reaches the mocks, so isolation cannot catch it; to keep an API path off the frontend, do not list it there. Add a path the recording did not show by hand.
+
 The journeys' own code runs in Node and is not pinned. Keep their test data fixed: a spec that types a random name sends a request the recording never saw.
 
 ## What fails the test

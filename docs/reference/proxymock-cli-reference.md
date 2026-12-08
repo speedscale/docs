@@ -1440,7 +1440,7 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 
 ### `journeys record`
 
-Turn a folder of Playwright journeys into an [isolation test](../guides/browser-journeys/isolation-test.md) of the frontend. The journeys run once against the live frontend and backend through a recorder, with the browser's clock pinned to the time the run starts and its randomness seeded. Only the API calls are kept, in `--out`, and the journeys are copied to `<out>/journeys`. A workspace test config is written with isolation on and goals that every journey passes and no call missed the mocks. Last, the recording is replayed as the isolation test, with nothing but the frontend reachable.
+Turn a folder of Playwright journeys into an [isolation test](../guides/browser-journeys/isolation-test.md) of the frontend. The journeys run once against the live frontend and backend through a recorder, with the browser's clock pinned to the time the run starts and its randomness seeded. Only the API calls are kept, in `--out`, and the journeys are copied to `<out>/journeys`. A workspace test config is written with isolation on and goals that every journey passes and no call missed the mocks. Files the frontend serves itself, such as translations, are named in its `frontendPaths`, so the replay loads them from the frontend. Last, the recording is replayed as the isolation test, with nothing but the frontend reachable.
 
 **Usage**
 
