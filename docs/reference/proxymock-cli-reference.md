@@ -1541,6 +1541,10 @@ proxymock ci init github --app-command "npm start" --app-port 3000
 
 # see the GitLab job without writing it
 proxymock ci init gitlab --dry-run
+
+# the isolation test 'proxymock journeys record --out proxymock/recorded-web' made
+proxymock ci init gitlab --in proxymock/recorded-web --browser proxymock/recorded-web/journeys \
+  --app-command "npm start" --app-port 3000
 ```
 
 **Flags**
@@ -1555,6 +1559,7 @@ proxymock ci init gitlab --dry-run
 - `--screenshots-pr` - With `--browser`, open a pull or merge request with the new images when journeys fail on a screenshot comparison
 - `--in string` - Directory of recorded traffic to replay, relative to the repository root (default `proxymock`)
 - `--no-mock` - Do not start `proxymock mock`; the application calls its real dependencies
+- `--test-config string` - Test config the replay runs with, a built-in or one in `--in`'s workspace (default: with `--browser`, `<recording>-isolation` when `proxymock journeys record` wrote it, otherwise `regression`). An isolation config also sets `mock` to false
 
 ### `ci comment`
 
