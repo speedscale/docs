@@ -124,7 +124,7 @@ Store your API key as the `SPEEDSCALE_API_KEY` repository secret on GitHub or as
 | `--dry-run` | Print the files instead of writing them. |
 | `--force` | Replace a pipeline file that already exists. |
 
-Both packages use the built-in `regression` test config by default. The job fails when a request's status code changes or the replay misses a goal set by the config. Use `fail-if` to gate on response body changes or latency. Give each GitHub condition its own line and separate GitLab conditions with semicolons. Open the [failure bundle](./replay-verdicts.md#failure-bundles) in the replay artifact to compare the exchanges, see dependency calls, and read the likely cause. See [Test configs](./test-configs.md) to define your own goals.
+Both packages use the built-in `regression` test config by default. When `--browser` points into a recording from [`proxymock journeys record`](../../guides/browser-journeys/isolation-test.md), `proxymock ci init` uses its `<recording>-isolation` config instead and sets `mock` to false, so a call the recording does not answer fails the test instead of reaching the real backend. Pass `--test-config <id>` to name another config. The job fails when a request's status code changes or the replay misses a goal set by the config. Use `fail-if` to gate on response body changes or latency. Give each GitHub condition its own line and separate GitLab conditions with semicolons. Open the [failure bundle](./replay-verdicts.md#failure-bundles) in the replay artifact to compare the exchanges, see dependency calls, and read the likely cause. See [Test configs](./test-configs.md) to define your own goals.
 
 For any other CI system, or to build the pipeline yourself, follow the three steps below.
 
