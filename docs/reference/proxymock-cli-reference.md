@@ -267,6 +267,8 @@ proxymock replay --tests-filter '(direction IS OUT) AND (tech IS Oracle)' \
 - `--mocks-out string` - Directory `proxymock mock` wrote while it served this replay's dependencies; evaluates the test config's [`httpOutput`](/reference/configuration/assertions/httpoutput.md) assertion and writes `http-output-diff.json` beside the replay verdict (requires `--test-config`)
 - `--timeout duration` - Command timeout such as `10s`, `5m`, or `1h` (default `12h`)
 - `-n, --times uint` - Number of times to replay the traffic (default `1`)
+- `--upload` - After a browser journey replay, upload the run to Speedscale cloud as a report whose Browser Journeys tab shows it, with the API key proxymock already has. The recording is pushed once as the report's snapshot and reused by later uploads. A replay that passed but could not upload exits `5`. Cannot be combined with `--no-out`. See [Upload a local run to Speedscale](/guides/browser-journeys/upload-local-runs.md)
+- `--upload-traces` - With `--upload`, upload Playwright traces and videos too; they hold the page's requests, cookies included, unscrubbed
 - `-u, --vus uint` - Number of virtual users to run in parallel (default `1`)
 
 **Validation operators**
@@ -940,6 +942,7 @@ proxymock cloud push [command]
 - `dlp` - Push a DLP rule to Speedscale Cloud
 - `filter` - Push a filter to Speedscale Cloud
 - `report` - Push a report and its artifacts
+- `run` - Upload a local browser journey replay's run directory as a report; takes `--snapshot-id`, `--name` and `--include-traces` (see [Upload a local run to Speedscale](/guides/browser-journeys/upload-local-runs.md#upload-a-run-you-already-have))
 - `snapshot` - Create and push a snapshot from RRPair files
 - `spec` - Attach an OpenAPI contract to an existing snapshot
 - `test-config` - Push a test config to Speedscale Cloud

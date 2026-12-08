@@ -541,6 +541,8 @@ The image needs node.
 
 The job installs the journeys' npm dependencies and the Playwright browsers the run needs before the replay; set `browser-install` to `false` when an earlier step or the image already has them. A failed journey fails the job, a journey that passed only on a retry is reported flaky, and the traces, screenshots and videos Playwright kept are kept with the job's artifacts.
 
+To share a run as a Speedscale cloud report with the Journeys tab and its history, run `proxymock replay` in a script step with `--upload`; see [Upload a local run to Speedscale](../../guides/browser-journeys/upload-local-runs.md#in-ci).
+
 | Input | Does |
 | --- | --- |
 | `browser` | Directory of Playwright journeys to run against the application. |
@@ -815,6 +817,7 @@ Exit codes are defined per command, so the same number can mean different things
 | `1` | A test config goal missed, or a `--fail-if` condition was true |
 | `2` | With `--verify-fix`: the fix was not confirmed |
 | `3` | With `--fail-on-new-mismatch`: a pair failed differently than in `--baseline`. With `--verify-fix`: a collateral regression |
+| `5` | With `--upload`: the replay passed but the run could not be uploaded. A replay that failed keeps its own code |
 
 See [Replay Verdicts](./replay-verdicts.md) for how each gate decides.
 

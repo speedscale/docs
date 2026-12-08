@@ -109,6 +109,7 @@ The recording and the test config are the whole test. Commit both, or keep them 
 |---|---|
 | Your machine, against the recorded frontend | `proxymock replay --in proxymock/recorded-shop --test-config recorded-shop-isolation` |
 | Your machine or CI, against another address | The same with `--test-against http://localhost:4173` |
+| Your machine or CI, shared as a report | Either of the above with `--upload`: the run's journeys, goals and history land in a Speedscale cloud report. See [Upload a local run to Speedscale](./upload-local-runs.md). |
 | A cluster, through your kubeconfig | `proxymock cluster replay start --in proxymock/recorded-shop --test-config recorded-shop-isolation --target http://shop-web.shop:80 -n shop --wait` |
 | Speedscale cloud | `proxymock cloud push snapshot --in proxymock/recorded-shop` stores the journeys and the workspace test configs with the snapshot. Replay it from the dashboard's replay launcher with the **Browser journeys** start and the `recorded-shop-isolation` config, or with `proxymock cloud replay`. |
 
