@@ -52,6 +52,26 @@ Start locally while you write or debug a journey. Move it into CI to check chang
 | A CI pipeline | The proxymock GitHub Action or GitLab component, with `browser` set | Run journeys on every pull request or merge request. See [CI/CD](../../proxymock/guides/cicd.md#browser-journeys). |
 | A coding agent | The proxymock MCP server's replay tools, with `browser` set | Let an agent run and fix journeys. See [From a coding agent](./run-in-cluster.md#from-a-coding-agent). |
 
+## Commands at a glance
+
+These commands record, run, write and maintain journeys. Each one links to the guide that covers it. The table above covers where a run happens; this one covers the work around it.
+
+| Command | Use it to | Needs | In the dashboard |
+|---|---|---|---|
+| [`proxymock record --browser <url>`](./write-journeys.md#record-a-journey) | Record a new journey by clicking through it, together with the API calls behind it. | The frontend and its backend running. | No |
+| [`proxymock journeys record`](./isolation-test.md#record-the-test) | Record the backend while your existing journeys run, and write an isolation test of the frontend. | Your journeys, and the live frontend and backend. | No |
+| [`proxymock replay --browser`](./run-locally.md) | Run journeys, with their API calls answered from a recording or sent to the real APIs. See [Where journeys run](#where-journeys-run) for the cluster and cloud commands. | Journeys and a frontend. | The replay launcher, on a snapshot that carries journeys |
+| [`proxymock journeys explore`](./explore-and-heal.md#explore-a-recorded-session) | Write a journey from one recorded user session. | A recording. | **More actions → Inspect data → Browser journeys → Explore journeys** on a snapshot |
+| [`proxymock journeys create`](./explore-and-heal.md#write-a-journey-from-a-description) | Have a model write a journey from a description. | A model, and a recording or `--live`. | No |
+| [`proxymock journeys discover`](./explore-and-heal.md#discover-journeys-without-a-recording) | Crawl a frontend that has no recording yet and plan the journeys to test. | A model and the live backend. | No |
+| [`proxymock journeys heal`](./explore-and-heal.md#heal-a-journey-whose-element-moved) | Propose a new locator for a step whose element moved. | A recording, and a run in which the journey passed. | **Heal** on a failed journey in a report's **Journeys** tab |
+| [`--browser-recover-model`](./explore-and-heal.md#recover-during-the-run) on `proxymock replay` | Let a model find a step's element during the run when its locator finds nothing. | A model. | [`recover.enabled`](../../reference/configuration/browser.md#recovery) in the test config |
+| [`proxymock journeys history`](./run-locally.md#compare-runs) | See how each journey did across recent runs, and which ones are flaky. | Earlier replay output. | The [history](./read-results.md#history) strip beside each journey in a report's **Journeys** tab |
+| [`proxymock journeys quarantine`](./run-locally.md#quarantine-flaky-journeys) | Keep a flaky journey from failing replays while it is fixed. | A journey title. | [**Quarantine**](./read-results.md#quarantine) on an expanded journey in a report's **Journeys** tab |
+| [`proxymock journeys screenshots`](./playwright-config.md#review-changed-screenshots) | Accept or reject the screenshots a replay found changed. | A replay that compared screenshots. | No |
+
+Explore and heal in the dashboard run in your cluster, with every API call answered from the snapshot; see [In the dashboard](./explore-and-heal.md#in-the-dashboard). A quarantine set in the dashboard applies to every replay your team starts, while `proxymock journeys quarantine` writes the workspace's quarantine file. proxymock web's **Journeys** view and the proxymock MCP server's `browser_journeys` tool run most of these too; each guide says which.
+
 ## Try it
 
 Record a journey and the API calls behind it, then replay the journey with those calls answered from the recording:
