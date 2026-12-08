@@ -91,4 +91,4 @@ Use [proxymock web](../../proxymock/guides/web-report.md) on the run directory f
 
 ## From a coding agent
 
-The proxymock MCP server's `replay_traffic` tool takes `upload` and `upload-traces`, which add the matching flags. The process logs end with the report's URL.
+The proxymock MCP server's `replay_traffic` tool takes `upload` and `upload-traces`, which add the matching flags. The process logs end with the report's URL. They appear in the [MCP tools reference](../../proxymock/how-it-works/mcp-tools.md) once it is generated from a proxymock release that has them.
