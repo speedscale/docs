@@ -109,6 +109,7 @@ The recording and the test config are the whole test. Commit both, or keep them 
 |---|---|
 | Your machine, against the recorded frontend | `proxymock replay --in proxymock/recorded-shop --test-config recorded-shop-isolation` |
 | Your machine or CI, against another address | The same with `--test-against http://localhost:4173` |
+| GitHub Actions or GitLab CI | `proxymock ci init gitlab --in proxymock/recorded-shop --browser proxymock/recorded-shop/journeys --app-command "npm run preview" --app-port 4173` (or `github`) writes the job with `test-config: recorded-shop-isolation` and `mock: false`. See [CI/CD](../../proxymock/guides/cicd.md). |
 | A cluster, through your kubeconfig | `proxymock cluster replay start --in proxymock/recorded-shop --test-config recorded-shop-isolation --target http://shop-web.shop:80 -n shop --wait` |
 | Speedscale cloud | `proxymock cloud push snapshot --in proxymock/recorded-shop` stores the journeys and the workspace test configs with the snapshot. Replay it from the dashboard's replay launcher with the **Browser journeys** start and the `recorded-shop-isolation` config, or with `proxymock cloud replay`. |
 
