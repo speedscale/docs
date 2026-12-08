@@ -359,7 +359,7 @@ Explore and heal run in your cluster, in the same browser pod as a browser journ
 
 For an explore or a heal, the replay's command panel prints `proxymock cloud pull snapshot` and the `proxymock journeys explore` or `proxymock journeys heal` command with the same settings, to run against a frontend on your machine. `proxymock cloud pull snapshot` writes the snapshot's traffic to `proxymock/snapshot-<id>` and its journeys to `proxymock/snapshot-<id>/journeys`, so the heal and run commands point `--in` and `--browser` there.
 
-The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
+The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Its **Ways to add journeys** section, open when the snapshot has no journeys yet, lists Explore and the proxymock commands that record, write or discover journeys and push them with a snapshot. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
 
 ## From a coding agent
 
