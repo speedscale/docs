@@ -416,11 +416,7 @@ The filter includes the source and time range because `--filter` replaces the de
 
 For regular refreshes, add a Snapshot action to a [schedule](/concepts/schedules) with the source filters and lookback window.
 
-If CI must toggle eBPF recording, use the [capture annotation](/reference/ebpf-traffic-collection#enabling-via-annotation) with a runner that has Kubernetes access:
-
-- Verify collection starts before the test suite.
-- Disable capture even when tests fail (GitHub: `if: always()`).
-- Allow the final traffic to upload before creating the snapshot.
+To record fresh traffic in CI, turn on eBPF capture, run your end-to-end tests and create one snapshot per service from that window. See [Refresh snapshots from E2E tests](./capture-baseline.md).
 
 ## Use your existing test driver
 

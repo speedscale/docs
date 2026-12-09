@@ -310,6 +310,11 @@ const sidebars = {
             },
             {
               "type": "doc",
+              "id": "guides/integrations/cicd/capture-baseline",
+              "label": "Refresh snapshots from E2E tests"
+            },
+            {
+              "type": "doc",
               "id": "proxymock/guides/cicd",
               "label": "CI/CD with proxymock"
             },
