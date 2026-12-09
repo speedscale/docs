@@ -153,7 +153,7 @@ The SCC annotation should read `speedscale-nettap`. Then check the capture proce
 oc exec -n speedscale $POD -c speedscale-nettap-capture -- sh -c 'id; grep -E "CapPrm|CapEff" /proc/$(pidof nettap)/status'
 ```
 
-Expected output: `uid=2102(nettap) gid=2102(nettap)` and `CapPrm`/`CapEff` both `000000c001280000`, which decodes to exactly `SYS_PTRACE`, `SYS_ADMIN`, `SYS_RESOURCE`, `PERFMON`, and `BPF`. Confirm the probes loaded:
+Expected output: `uid=2102(nettap) gid=2102(nettap)` and `CapPrm`/`CapEff` both `000000c001280000`, which decodes to exactly `SYS_PTRACE`, `SYS_ADMIN`, `SYS_RESOURCE`, `PERFMON`, and `BPF`. Charts older than `2.5.1577` also grant `NET_ADMIN` and show `000000c001281000`. Confirm the probes loaded:
 
 ```bash
 oc logs -n speedscale daemonset/speedscale-nettap -c speedscale-nettap-capture | grep -E "loading bpf objects|program attached"

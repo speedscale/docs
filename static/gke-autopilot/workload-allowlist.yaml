@@ -1,3 +1,8 @@
+# Speedscale nettap WorkloadAllowlist for GKE Autopilot
+#
+# Admits the speedscale-nettap DaemonSet from speedscale-operator chart
+# 2.5.1577 or later. Older charts add NET_ADMIN or load the API key
+# Secret with envFrom, and Warden rejects them under this file.
 apiVersion: auto.gke.io/v1
 kind: WorkloadAllowlist
 minGKEVersion: 1.35.0-gke.0
@@ -6,12 +11,16 @@ metadata:
   annotations:
     autopilot.gke.io/no-connect: "false"
 exemptions:
-  - autogke-default-linux-capabilities
-  - autogke-disallow-hostnamespaces
-  - autogke-no-write-mode-hostpath
-  - autogke-no-host-port
+  - autogke-default-linux-capabilities    # capabilities listed per container below
+  - autogke-disallow-hostnamespaces       # hostNetwork and hostPID, justified under matchingCriteria
+  - autogke-no-write-mode-hostpath        # read-only hostPath mounts, justified under volumes
+  - autogke-no-host-port                  # ports 42424/42425 (capture API, Java agent) and 42426 (ingest health/diagnostics) on hostNetwork
 matchingCriteria:
+  # Node-local Java agents and the ingest container connect to the capture API
+  # on the node IP; one capture pod serves every workload on its node.
   hostNetwork: true
+  # eBPF programs report host PIDs; nettap resolves them to containers and TLS
+  # libraries through the host /proc and cannot attribute traffic without it.
   hostPID: true
   containers:
     - name: speedscale-nettap-capture
@@ -20,11 +29,11 @@ matchingCriteria:
         privileged: false
         capabilities:
           add:
-            - BPF
-            - PERFMON
-            - SYS_ADMIN
-            - SYS_PTRACE
-            - SYS_RESOURCE
+            - BPF            # load eBPF programs and create BPF maps
+            - PERFMON        # attach uprobes to TLS library functions and fentry/fexit tracing programs to kernel socket functions
+            - SYS_ADMIN      # BPF operations and host /proc reads that kernels without the CAP_BPF/CAP_PERFMON split still gate on SYS_ADMIN
+            - SYS_PTRACE     # read /proc/<pid>/maps and /proc/<pid>/root of target workloads to locate their TLS libraries (ptrace access mode check)
+            - SYS_RESOURCE   # raise RLIMIT_MEMLOCK so BPF maps can be allocated
           drop:
             - ALL
       env:
@@ -59,7 +68,7 @@ matchingCriteria:
         privileged: false
         capabilities:
           add:
-            - NET_RAW
+            - NET_RAW        # open a raw socket to read DNS responses so captured IPs are labeled with hostnames
           drop:
             - ALL
       env:
@@ -69,25 +78,22 @@ matchingCriteria:
         - name: ^FORWARDER_ADDR$
         - name: ^PROXY_API_HOST$
         - name: ^SPEEDSCALE_[A-Z0-9_]+$
-      envFrom:
-        - secretRef:
-            name: speedscale-apikey
       volumeMounts:
-        - name: nettap-shared
+        - name: nettap-shared  # emptyDir; unix-socket handoff from capture at /tmp
           mountPath: /tmp
   volumes:
     - name: host-procfs
       hostPath:
-        path: /proc
+        path: /proc            # read-only: map host PIDs to containers and read target TLS libraries via /proc/<pid>/root
     - name: host-cgroup
       hostPath:
-        path: /sys/fs/cgroup
+        path: /sys/fs/cgroup   # read-only: map cgroup IDs reported by eBPF to pods
     - name: host-sys
       hostPath:
-        path: /sys
+        path: /sys             # read-only: kernel BTF at /sys/kernel/btf/vmlinux for CO-RE relocation, and tracefs
     - name: host-netns
       hostPath:
-        path: /var/run/netns
+        path: /var/run/netns   # read-only: identify pod network namespaces
     - name: nettap-config
       configMap:
         name: speedscale-nettap
