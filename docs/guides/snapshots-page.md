@@ -10,8 +10,8 @@ import SnapshotsPageImage from './snapshots-page.jpg';
 
 The [snapshots page](https://app.speedscale.com/snapshots) shows what traffic
 was captured recently, which captures were replayed, and which need a look.
-It covers the last 24 hours, 7 days or 30 days; pick the range above the
-timeline. The default is 7 days.
+It covers the last 24 hours, 7 days or 30 days; pick the range at the top
+right. The default is 7 days.
 
 ![The snapshots page with its summary, capture timeline and grouped list](./snapshots-page.jpg)
 
@@ -20,10 +20,9 @@ timeline. The default is 7 days.
 ## Summary
 
 The sentence under the title counts the snapshots in the range and the
-services they came from, then the ones that need attention: snapshots whose
-last replay failed or whose capture errored, snapshots still recording, and
-completed snapshots that were never replayed. Click a count to show only those
-snapshots in the list.
+services they came from. The chips above the list count the snapshots that
+need attention, are still recording, or were never replayed, and filter the
+list to them.
 
 ## Capture timeline
 
@@ -57,18 +56,20 @@ its own.
 
 A series row shows:
 
-- its services and, when its captures are evenly spaced, its cadence:
-  hourly, daily or weekly;
+- under its name, its services and, when its captures are evenly spaced, its
+  cadence: hourly, daily or weekly;
 - **Missed N runs** when a scheduled capture did not happen, and
   **No capture since** when the next one is more than a full interval late.
   A pause of many intervals, such as a schedule switched off for a few days,
   is not counted as missed runs;
 - a strip of its recent captures, oldest on the left, each bar as tall as
   the capture's request count and coloured like the timeline;
-- the latest snapshot's request count and capture window;
+- how many of its snapshots were replayed;
+- the latest snapshot's request count (hover for its capture window);
 - the newest replay of any snapshot in the series, passing over canceled
-  ones when there is another, and how many of its snapshots were replayed;
-- when the latest snapshot was taken, and **Replay** and **Tune** for it.
+  ones when there is another;
+- when the latest snapshot was taken (hover for the exact time and window),
+  and **Replay** and **Tune** for it.
 
 Click a series row to expand it into its snapshots, newest first. Click a
 snapshot row to open the snapshot. A status tag appears only when a snapshot
