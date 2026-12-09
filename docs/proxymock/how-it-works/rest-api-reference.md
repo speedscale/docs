@@ -177,7 +177,7 @@ Scores a finished replay: accuracy, mock match rate, goals and the outbound HTTP
 | `input` | string | yes | A replay output directory holding replay-verdict.json, a pulled report ID, or a pulled workspace. |
 | `baseline` | string |  | An earlier replay or report to compare with. |
 | `workspace` | string |  | Directory a bare report ID is looked up in. |
-| `mockRun` | string |  | The mocked-* run that served the replay, when the time-overlap pairing picks the wrong one. |
+| `mockRun` | string |  | The mock run that served the replay, when the time-overlap pairing picks the wrong one. |
 | `mocksOut` | string |  | The mock server's outDirectory, to score the outbound HTTP assertion. |
 
 Answers `200` with a [ReplayScore](#replayscore).

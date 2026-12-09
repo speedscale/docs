@@ -2009,7 +2009,7 @@
                     "type": "string"
                   },
                   "mockRun": {
-                    "description": "The mocked-* run that served the replay, when the time-overlap pairing picks the wrong one.",
+                    "description": "The mock run that served the replay, when the time-overlap pairing picks the wrong one.",
                     "type": "string"
                   },
                   "mocksOut": {

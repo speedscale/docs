@@ -92,7 +92,7 @@ proxymock mock --in &lt;recording&gt; --no-passthrough --no-cert-install -- java
 
 Or: proxymock mock --in &lt;recording&gt; --no-passthrough --no-cert-install -- env -u AWS_PROFILE AWS_ACCESS_KEY_ID=dummy java -jar app.jar
 
-Automated runs skip macOS keychain installation with --no-cert-install; configure client CA trust separately. The wrapper sets JVM http/https proxy properties and a CA truststore, preserving existing JAVA_TOOL_OPTIONS. Direct java/javac/jshell and supported env wrappers (assignments, -u NAME, --, nested env) are recognised; env -i/-S, shells, and opaque build launchers are not. Do not assume they inherit JVM setup.
+Automated runs skip macOS keychain installation with --no-cert-install; configure client CA trust separately. The wrapper sets JVM http/https proxy properties and a CA truststore, preserving existing JAVA_TOOL_OPTIONS. Direct java/javac/jshell, supported env wrappers (assignments, -u NAME, --, nested env) and a sh -c script that runs the launcher itself are recognised; env -i/-S, launcher scripts and opaque build launchers are not. Do not assume they inherit JVM setup.
 
 App wrapping, app readiness and database mappings are not supported by mock_server_start. Use CLI --proxy-out-port &lt;port&gt; --health-port &lt;port&gt; --app-health-endpoint `http://localhost:<app-port>/health` and --map &lt;listen-port&gt;=&lt;protocol&gt;://&lt;recorded-host&gt;:&lt;port&gt; as needed. Database clients must connect to the mapped local port. Proxy variables alone do not redirect every client. Keep --no-passthrough for isolated tests; use dummy credentials and verify HIT/MISS/PASSTHROUGH before claiming every dependency is mocked.
 
@@ -194,6 +194,8 @@ Set 'test_config' to run a test config authored in this workspace as the base co
 | `test_config` | string | no | A test config authored in this workspace (proxymock/testconfigs/&lt;name&gt;.json; create and edit one with the test_config tool), or a path to a config JSON file, or the name of a built-in Speedscale config (regression, regression_no_mocks, standard, the performance and chaos configs). It is the base config this replay runs: load shape, chaos and generator behaviour come from it, and the replay is held to its goals and assertion groups. Precedence: the parameters on this tool win over the named config, which wins over the built-in regression config used when this is omitted. Fields a local replay does not honour are reported rather than silently dropped. |
 | `tests-filter` | string | no | Filter choosing which recorded RRPairs to replay as tests; everything else is mocked. Default replays inbound traffic. To load a database the app called, use '(direction IS OUT) AND (tech IS Postgres)', '(direction IS OUT) AND (tech IS MySQL)' '(direction IS OUT) AND (tech IS MongoDB)' '(direction IS OUT) AND (tech IS "SQL Server")' or '(direction IS OUT) AND (tech IS Oracle)' with test-against set to the database address. Keep inbound tests too with '(direction IS IN) OR (tech IS MySQL)'. Each parenthesised group holds one filter type. |
 | `times` | number | no | Number of times to replay the full traffic set (default 1). Mutually exclusive with 'for'. |
+| `upload` | boolean | no | After a browser replay (journeys, from 'browser' or a test config that runs the recording's journeys), upload the run to Speedscale cloud as a report whose Browser Journeys tab shows it, with the API key proxymock already has. The process logs end with the report's URL. The recording is pushed once as the report's snapshot and reused by later uploads. Only the journeys are uploaded: the report's Requests chart and Mocked Responses stay empty. |
+| `upload-traces` | boolean | no | With 'upload', upload Playwright traces and videos too. They hold the page's requests, cookies included, unscrubbed, so they stay local by default. |
 | `verify-fix` | boolean | no | Read recorded-error to observed-success mismatches as a confirmed fix rather than a regression. Narrow which endpoints count with 'expect'. |
 | `vus` | number | no | Number of concurrent virtual users generating load (default 1). Set higher (e.g. 10) together with 'for' or 'times' to run a load test. Each virtual user replays the full traffic set independently. |
 
@@ -428,7 +430,7 @@ For a SQL-specific view of the same recordings (which queries ran, how the datab
 
 _Read-only._
 
-Inventory or compare the SQL workload recorded in RRPair directories. Reads the Postgres, MySQL, SQL Server and Oracle traffic in the given directories and answers "what SQL did this app run?" and "how did the database workload change between two runs?".
+Inventory or compare the SQL workload recorded in RRPair directories. Reads the Postgres, MySQL, SQL Server, Oracle and ClickHouse traffic in the given directories and answers "what SQL did this app run?" and "how did the database workload change between two runs?".
 
 With only in-directory set, returns an inventory: every unique SQL statement with its operation, tables, execution count, latency percentiles, and rows returned or changed per call, ranked busiest-first.
 
@@ -436,7 +438,7 @@ When baseline-directory is also set, returns a comparison (baseline → candidat
 
 When the directories also hold recorded inbound requests, the report shows how many statements each inbound endpoint ran per request (matched to requests by time, so approximate when requests overlap) and, in a comparison, flags an endpoint whose statements per request multiplied as a probable per-row N+1. Counts are executions: a prepared statement's parse, describe and bind messages are not counted again.
 
-Statements are fingerprinted: literal values and bind parameters are masked as '?', so the same query with different values counts once and no recorded data values (which may be sensitive) appear in the output. Only Postgres, MySQL, SQL Server and Oracle traffic contributes; other protocols are ignored.
+Statements are fingerprinted: literal values and bind parameters are masked as '?', so the same query with different values counts once and no recorded data values (which may be sensitive) appear in the output. Only Postgres, MySQL, SQL Server, Oracle and ClickHouse traffic contributes; other protocols are ignored.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
