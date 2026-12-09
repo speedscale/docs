@@ -12,6 +12,14 @@ In a cluster, the responder handles the calls to hosts the recording has traffic
 
 The frontend's own pages and scripts load straight from the frontend. Its API calls to its own origin, such as `/api` served by a dev server or by the same host, are sent to the proxy like any other API call, so a frontend that proxies its API through its own server is mocked too. Streams such as server-sent events are the exception: they go to the frontend directly.
 
+## Recordings of the backend
+
+A recording of the browser, or of the frontend's server, holds the frontend's API calls as outbound calls, which the proxy answers as they are. A recording of the backend holds the same calls inbound, as the API received them. That is the case for a snapshot of an API gateway recorded by its Speedscale sidecar in a cluster, with the browser's calls captured as the gateway's inbound traffic.
+
+The proxy answers those inbound calls too, as outbound calls to the host they were sent to, such as `gateway:8080`. The replay's frontend must call that same host. A call to the frontend's own origin is left out, whether it is the origin the journeys replay against or the one the recording saw (`generator.browser.isolation.recordedBaseUrl`), and so are `OPTIONS` preflights, which the proxy answers itself.
+
+This happens with a responder in the generator pod, from `proxymock cluster replay start --browser`, a cloud replay, or the dashboard. On your machine it happens when an [isolation test config](./isolation-test.md) has `proxymock replay` start its own mock server. A `proxymock mock` you start yourself and name with `--browser-proxy` answers only outbound calls.
+
 ## Mocks on
 
 When you replay a checkout with mocks on, the browser still runs the frontend code that renders the cart and sends the order request. The proxy answers that request from a matching recording. This gives the new frontend build a repeatable input and lets the test check whether the confirmation still renders. [Service mocking](../mocking/mocks.md)
