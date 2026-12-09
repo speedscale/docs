@@ -1,15 +1,24 @@
-# Speedscale nettap WorkloadAllowlist for GKE Autopilot
+# Speedscale nettap WorkloadAllowlist for GKE Autopilot, v2
 #
-# Admits the speedscale-nettap DaemonSet from speedscale-operator chart
-# 2.5.1577 or later. Older charts add NET_ADMIN or load the API key
-# Secret with envFrom, and Warden rejects them under this file.
+# Declares the privileged capabilities, host namespace access, and hostPath
+# mounts that speedscale-nettap-capture and speedscale-nettap-ingest containers
+# require for eBPF traffic capture on Autopilot.
+#
+# Requires speedscale-operator chart 2.5.1577 or later. Changes from
+# speedscale-nettap-capture.yaml:
+#   - speedscale-nettap-capture no longer adds NET_ADMIN; nettap never used it.
+#   - speedscale-nettap-ingest reads SPEEDSCALE_API_KEY and SPEEDSCALE_APP_URL
+#     from the API key Secret by key name; envFrom is no longer allowed.
+#   - speedscale-nettap-ingest may set PROXY_API_HOST, which binds its
+#     diagnostics API to the node IP and loopback instead of all interfaces.
+#   - The nettap-shared emptyDir is not declared under volumes. GKE 1.35.8,
+#     1.36.4, 1.37.1 and 1.37.3 reject emptyDir there, which leaves the
+#     original file Inactive.
 apiVersion: auto.gke.io/v1
 kind: WorkloadAllowlist
 minGKEVersion: 1.35.0-gke.0
 metadata:
-  name: speedscale-nettap-capture
-  annotations:
-    autopilot.gke.io/no-connect: "false"
+  name: speedscale-nettap-capture-v2
 exemptions:
   - autogke-default-linux-capabilities    # capabilities listed per container below
   - autogke-disallow-hostnamespaces       # hostNetwork and hostPID, justified under matchingCriteria

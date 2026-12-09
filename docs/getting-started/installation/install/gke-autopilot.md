@@ -25,22 +25,29 @@ The rest of this page walks through the recommended eBPF path. Jump to [Sidecar 
 - A GKE Autopilot cluster on version `1.35.0-gke.0` or later. Older versions reject the allowlist.
 - `gcloud`, `kubectl`, and `helm`.
 - A Speedscale API key.
-- The two Speedscale allowlist files:
-  - [`workload-allowlist.yaml`](pathname:///gke-autopilot/workload-allowlist.yaml)
-  - [`allowlist-synchronizer.yaml`](pathname:///gke-autopilot/allowlist-synchronizer.yaml)
+- The Speedscale WorkloadAllowlist for your operator chart version, and the AllowlistSynchronizer file.
+
+| File | Operator chart | WorkloadAllowlist name |
+| ---- | -------------- | ---------------------- |
+| [`workload-allowlist-v2.yaml`](pathname:///gke-autopilot/workload-allowlist-v2.yaml) | `2.5.1577` and later | `speedscale-nettap-capture-v2` |
+| [`workload-allowlist-v1.yaml`](pathname:///gke-autopilot/workload-allowlist-v1.yaml) | Older than `2.5.1577` | `speedscale-nettap-capture` |
+| [`allowlist-synchronizer.yaml`](pathname:///gke-autopilot/allowlist-synchronizer.yaml) | All | |
+
+Use v2 unless your cluster runs an older chart. v2 no longer allows `NET_ADMIN` on the capture container or `envFrom` on the API key Secret, so Warden rejects older charts under it. v1 admits older charts and `2.5.1577` and later, so it can stay in place while you upgrade (see [Updating Speedscale versions](#updating-speedscale-versions)).
 
 Download them:
 
 ```bash
-curl -fsSLO https://docs.speedscale.com/gke-autopilot/workload-allowlist.yaml
+curl -fsSLO https://docs.speedscale.com/gke-autopilot/workload-allowlist-v2.yaml
 curl -fsSLO https://docs.speedscale.com/gke-autopilot/allowlist-synchronizer.yaml
 ```
 
-The allowlist admits operator chart `2.5.1577` and later. Warden rejects older charts under it.
+For an older chart, download `workload-allowlist-v1.yaml` instead.
 
 Set these variables for the commands below:
 
 ```bash
+export ALLOWLIST_FILE="workload-allowlist-v2.yaml"  # or workload-allowlist-v1.yaml
 export PROJECT_ID="YOUR_PROJECT_ID"
 export REGION="us-central1"
 export CLUSTER_NAME="YOUR_CLUSTER_NAME"
@@ -94,8 +101,8 @@ gcloud storage buckets create "gs://${BUCKET_NAME}" \
   --project "${PROJECT_ID}" \
   --location "${REGION}"
 
-gcloud storage cp workload-allowlist.yaml \
-  "gs://${BUCKET_NAME}/nettap/workload-allowlist.yaml"
+gcloud storage cp "${ALLOWLIST_FILE}" \
+  "gs://${BUCKET_NAME}/nettap/${ALLOWLIST_FILE}"
 ```
 
 Grant the GKE service agent read access:
@@ -183,6 +190,7 @@ Create a cluster-specific copy of the synchronizer file and apply it:
 sed \
   -e "s/YOUR_PROJECT_NUMBER/${PROJECT_NUMBER}/g" \
   -e "s/YOUR_BUCKET_NAME/${BUCKET_NAME}/g" \
+  -e "s/YOUR_ALLOWLIST_FILE/${ALLOWLIST_FILE}/g" \
   allowlist-synchronizer.yaml > /tmp/speedscale-allowlist-synchronizer.yaml
 
 kubectl apply -f /tmp/speedscale-allowlist-synchronizer.yaml
@@ -193,8 +201,10 @@ Verify the synchronizer and allowlist were created:
 
 ```bash
 kubectl get allowlistsynchronizer speedscale-nettap-sync -o yaml
-kubectl get workloadallowlist speedscale-nettap-capture -o yaml
+kubectl get workloadallowlists
 ```
+
+The list includes `speedscale-nettap-capture-v2` for v2, or `speedscale-nettap-capture` for v1.
 
 If the synchronizer is not Ready, inspect `status.conditions[*].message` and `status.managedAllowlistStatus[*].lastError`.
 
@@ -308,29 +318,33 @@ helm upgrade speedscale-operator speedscale/speedscale-operator \
 
 ## Updating Speedscale versions
 
-The current WorkloadAllowlist admits chart `2.5.1577` and later, and charts in that range upgrade under it without changes.
+Upgrade the chart as usual while it stays in your allowlist's chart range (see [Prerequisites](#prerequisites)).
 
-If your cluster runs an older chart, upgrade the chart first, then replace the allowlist. The previous version of this file, published November 24, 2026, also admits chart `2.5.1577`, so nettap keeps running during the upgrade. The current file rejects older charts, because they add `NET_ADMIN` and load the API key Secret with `envFrom`.
+Clusters set up from this page before December 9, 2026 run v1 from `nettap/workload-allowlist.yaml`. To move from v1 to v2, upgrade the chart to `2.5.1577` or later first. v1 admits the new chart, so nettap keeps running during the upgrade.
 
-Don't upgrade from an older chart with `--reuse-values`. Helm then keeps the older chart's defaults, including `NET_ADMIN`, and the current allowlist rejects nettap. Pass your values file with `-f` instead, or use `--reset-then-reuse-values` with Helm 3.14 or later.
+Don't upgrade from a chart older than `2.5.1577` with `--reuse-values`. Helm then keeps the older chart's defaults, including `NET_ADMIN`, and v2 rejects nettap. Pass your values file with `-f` instead, or use `--reset-then-reuse-values` with Helm 3.14 or later.
 
 If your values set `imageTags.nettap`, for example to pull from a mirror, set it to `v0.1.112` or later before you upgrade. Older nettap images can't start without `NET_ADMIN`, so nettap pods crash with `exec /usr/local/bin/nettap: operation not permitted`.
 
-Older allowlists pinned container image digests to one chart version. If your `workload-allowlist.yaml` contains a `containerImageDigests` section, download the current file (see [Prerequisites](#prerequisites)) before you upgrade, then upload it to the same bucket path:
+After the chart upgrade, upload v2 and point the synchronizer at it:
 
 ```bash
-gcloud storage cp workload-allowlist.yaml \
-  "gs://${BUCKET_NAME}/nettap/workload-allowlist.yaml"
+export ALLOWLIST_FILE="workload-allowlist-v2.yaml"
+curl -fsSLO "https://docs.speedscale.com/gke-autopilot/${ALLOWLIST_FILE}"
+gcloud storage cp "${ALLOWLIST_FILE}" \
+  "gs://${BUCKET_NAME}/nettap/${ALLOWLIST_FILE}"
 ```
 
-Force a sync:
+Then repeat [step 5](#5-install-the-allowlistsynchronizer) and confirm `kubectl get workloadallowlists` lists `speedscale-nettap-capture-v2`.
+
+Older allowlists pinned container image digests to one chart version. If the allowlist in your bucket contains a `containerImageDigests` section, switch to v1 before you upgrade: set `ALLOWLIST_FILE="workload-allowlist-v1.yaml"`, download and upload it as above, and repeat step 5. Then upgrade the chart.
+
+If the synchronizer does not pick up a changed file, force a sync:
 
 ```bash
 kubectl annotate allowlistsynchronizer speedscale-nettap-sync \
   force-sync="$(date +%s)" --overwrite
 ```
-
-Then upgrade the chart.
 
 ## Java Agent notes
 
@@ -364,9 +378,9 @@ The output shows `speedscale-initproxy-java-agent 100Mi`.
 | Nettap pods rejected by Warden | Resource requests and limits do not match | Reinstall with matching requests and limits |
 | Replay init containers rejected by Warden | Missing `ephemeral-storage` values | Reinstall with the `sidecar.resources.*.ephemeral-storage=100Mi` values |
 | `speedscale-initproxy-java-agent` rejected with an `ephemeral-storage` minimum such as `10Mi` | The Java Agent storage setting is disabled, the operator has not restarted, or the chart is older than `2.5.828` | Install chart `2.5.828` or later. Set `ensureMinimumEphemeralStorage=true`, or use the override ConfigMap workaround. Restart the operator, then retry the capture update. |
-| Nettap pods rejected after you upload the current allowlist | The chart is older than `2.5.1577`, or it was upgraded with `--reuse-values` and still adds `NET_ADMIN` | Upgrade the chart without `--reuse-values`, then force a sync (see [Updating Speedscale versions](#updating-speedscale-versions)) |
+| Nettap pods rejected after you switch to v2 | The chart is older than `2.5.1577`, or it was upgraded with `--reuse-values` and still adds `NET_ADMIN` | Switch back to v1, upgrade the chart without `--reuse-values`, then switch to v2 (see [Updating Speedscale versions](#updating-speedscale-versions)) |
 | Nettap pods crash with `exec /usr/local/bin/nettap: operation not permitted` | `imageTags.nettap` pins an image older than `v0.1.112` | Set `imageTags.nettap` to `v0.1.112` or later, or remove it, and upgrade again |
-| Nettap pods rejected after a chart upgrade | The bucket holds an older allowlist that pins image digests | Download the current `workload-allowlist.yaml`, upload it to your bucket and force a sync (see [Updating Speedscale versions](#updating-speedscale-versions)) |
+| Nettap pods rejected after a chart upgrade | The bucket holds an older allowlist that pins image digests | Switch to `workload-allowlist-v1.yaml` (see [Updating Speedscale versions](#updating-speedscale-versions)) |
 | Forwarder crashes with `FATAL: failed to get filter rule` | `filterRule=none` in the configmap | Patch it: `kubectl patch cm speedscale-forwarder -n speedscale --type merge -p '{"data":{"SPEEDSCALE_FILTER_RULE":"standard"}}'` |
 
 ## Sidecar Capture (Dual Proxy Mode)

@@ -6,4 +6,4 @@ spec:
   projectNumber: YOUR_PROJECT_NUMBER
   bucketName: YOUR_BUCKET_NAME
   allowlistPaths:
-    - nettap/workload-allowlist.yaml
+    - nettap/YOUR_ALLOWLIST_FILE
