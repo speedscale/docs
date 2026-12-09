@@ -79,7 +79,7 @@ Re-signing only works when you hold the key that signs your tokens. When your se
 
 ### Recognize the problem
 
-- The **JWT Locations** table for the snapshot shows the recorded tokens as expired, and the launcher summary reports expired JWTs that are not resigned.
+- The **JWT locations** table for the snapshot shows the recorded tokens as expired, and the launcher summary reports expired JWTs that are not resigned.
 - The replay gets 401 responses where the recording had 2xx responses, and misses its goals.
 - The tokens were issued by a third-party identity provider, and the request that obtained them is not in the snapshot.
 
@@ -97,7 +97,7 @@ kubectl create secret generic entra-oauth --from-literal=client_secret='<client 
 
 ### Configure the replay
 
-The option appears when the snapshot has JWT locations, in the **Advanced** section of the replay launcher and in the **Authentication & Resigning** step of the replay wizard.
+The option appears when the snapshot has JWT locations, in the **Advanced** section of the replay launcher and in the **Authentication** step of the replay wizard.
 
 1. Select **Request new access_token with OAuth client credentials (client ID, secret, scope, token URL)**.
 2. Fill in the form:
