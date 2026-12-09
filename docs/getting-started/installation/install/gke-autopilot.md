@@ -36,7 +36,7 @@ curl -fsSLO https://docs.speedscale.com/gke-autopilot/workload-allowlist.yaml
 curl -fsSLO https://docs.speedscale.com/gke-autopilot/allowlist-synchronizer.yaml
 ```
 
-The allowlist is not tied to an operator chart version, so you can keep the same file when you upgrade Speedscale.
+The allowlist admits operator chart `2.5.1577` and later. Warden rejects older charts under it.
 
 Set these variables for the commands below:
 
@@ -308,7 +308,13 @@ helm upgrade speedscale-operator speedscale/speedscale-operator \
 
 ## Updating Speedscale versions
 
-The WorkloadAllowlist is not tied to a chart version. Upgrade the operator chart as usual and keep the same allowlist.
+The current WorkloadAllowlist admits chart `2.5.1577` and later, and charts in that range upgrade under it without changes.
+
+If your cluster runs an older chart, upgrade the chart first, then replace the allowlist. The previous version of this file, published November 24, 2026, also admits chart `2.5.1577`, so nettap keeps running during the upgrade. The current file rejects older charts, because they add `NET_ADMIN` and load the API key Secret with `envFrom`.
+
+Don't upgrade from an older chart with `--reuse-values`. Helm then keeps the older chart's defaults, including `NET_ADMIN`, and the current allowlist rejects nettap. Pass your values file with `-f` instead, or use `--reset-then-reuse-values` with Helm 3.14 or later.
+
+If your values set `imageTags.nettap`, for example to pull from a mirror, set it to `v0.1.112` or later before you upgrade. Older nettap images can't start without `NET_ADMIN`, so nettap pods crash with `exec /usr/local/bin/nettap: operation not permitted`.
 
 Older allowlists pinned container image digests to one chart version. If your `workload-allowlist.yaml` contains a `containerImageDigests` section, download the current file (see [Prerequisites](#prerequisites)) before you upgrade, then upload it to the same bucket path:
 
@@ -358,6 +364,8 @@ The output shows `speedscale-initproxy-java-agent 100Mi`.
 | Nettap pods rejected by Warden | Resource requests and limits do not match | Reinstall with matching requests and limits |
 | Replay init containers rejected by Warden | Missing `ephemeral-storage` values | Reinstall with the `sidecar.resources.*.ephemeral-storage=100Mi` values |
 | `speedscale-initproxy-java-agent` rejected with an `ephemeral-storage` minimum such as `10Mi` | The Java Agent storage setting is disabled, the operator has not restarted, or the chart is older than `2.5.828` | Install chart `2.5.828` or later. Set `ensureMinimumEphemeralStorage=true`, or use the override ConfigMap workaround. Restart the operator, then retry the capture update. |
+| Nettap pods rejected after you upload the current allowlist | The chart is older than `2.5.1577`, or it was upgraded with `--reuse-values` and still adds `NET_ADMIN` | Upgrade the chart without `--reuse-values`, then force a sync (see [Updating Speedscale versions](#updating-speedscale-versions)) |
+| Nettap pods crash with `exec /usr/local/bin/nettap: operation not permitted` | `imageTags.nettap` pins an image older than `v0.1.112` | Set `imageTags.nettap` to `v0.1.112` or later, or remove it, and upgrade again |
 | Nettap pods rejected after a chart upgrade | The bucket holds an older allowlist that pins image digests | Download the current `workload-allowlist.yaml`, upload it to your bucket and force a sync (see [Updating Speedscale versions](#updating-speedscale-versions)) |
 | Forwarder crashes with `FATAL: failed to get filter rule` | `filterRule=none` in the configmap | Patch it: `kubectl patch cm speedscale-forwarder -n speedscale --type merge -p '{"data":{"SPEEDSCALE_FILTER_RULE":"standard"}}'` |
 
