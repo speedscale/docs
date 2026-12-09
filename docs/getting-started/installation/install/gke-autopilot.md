@@ -73,8 +73,8 @@ Description:
 ```text
 We need to run Speedscale's eBPF-based traffic capture agent, nettap, as a
 privileged DaemonSet on GKE Autopilot. The agent requires capabilities BPF,
-PERFMON, NET_ADMIN, SYS_ADMIN, SYS_PTRACE, and SYS_RESOURCE, plus hostNetwork,
-hostPID, and hostPath mounts for /proc, /sys, and /var/run/netns.
+PERFMON, SYS_ADMIN, SYS_PTRACE, and SYS_RESOURCE, plus hostNetwork, hostPID,
+and hostPath mounts for /proc, /sys, and /var/run/netns.
 
 We are requesting eligibility to use customer-owned WorkloadAllowlists.
 
