@@ -1,265 +1,122 @@
 ---
 title: Google Cloud Run
-description: "Set up Google Cloud Run with Speedscale by creating a GKE cluster, deploying components, and configuring your app for effective traffic capture and testing"
+description: "Capture traffic from a Google Cloud Run service with one speedctl command that adds goproxy and the forwarder as sidecars, then replay it against the service."
 sidebar_position: 9
 ---
 
 :::caution
-This workflow is currently in preview status. Speedscale currently works best inside plain Kubernetes clusters
-such as EKS and GKE.
+This workflow is in preview. Please send feedback in our [Slack community](https://slack.speedscale.com).
 :::
 
-## Prerequisites
-
-1. [Helm is installed](https://helm.sh/docs/intro/install/)
-2. [You have your Speedscale API Key](../../../getting-started/quick-start.md#retrieve-your-api-key)
-
-## Working with Google Cloud Run
+`speedctl install cloudrun` adds two sidecar containers to a Cloud Run service and deploys a new revision. No Kubernetes cluster is needed.
 
 ```mermaid
 flowchart LR
-    client["Client / Internet"] --> inbound["goproxy inbound"]
-    inbound --> app["Cloud Run service"]
-    app --> outbound["goproxy outbound"]
-    outbound --> dependencies["Service dependencies"]
+    client["Client"] --> ingress["Cloud Run ingress"]
 
-    subgraph gke["GKE cluster"]
-        inbound
-        outbound
+    subgraph service["Cloud Run service"]
+        goproxy["goproxy<br/>inbound 4143 / outbound 4140"]
+        app["Your container"]
         forwarder["Forwarder"]
-        inbound --> forwarder
-        outbound --> forwarder
+        goproxy --> app
+        app -->|HTTP_PROXY / HTTPS_PROXY| goproxy
+        goproxy --> forwarder
     end
 
+    ingress --> goproxy
+    goproxy --> dependencies["Dependencies"]
     forwarder --> cloud["Speedscale Cloud"]
 ```
 
-In order to capture traffic from Cloud Run, we need to set up a few components shown in the diagram above.
+- **goproxy** takes over the service's ingress port and passes each request to your container on the port it listened on before. Your container's outbound calls go through goproxy on `localhost:4140`, which captures them, including HTTPS.
+- **The forwarder** sends the captured traffic to Speedscale. It runs in each instance, so it needs no network access other than Speedscale Cloud and is not reachable from outside the service.
 
-### Create a cluster
+## Prerequisites
 
-We need to create a GKE cluster in order to run our proxy and forwarding components. Follow the prompts in the Google Cloud console to create a standard GKE cluster. Do not create an Autopilot cluster for this setup. If you specifically need Autopilot, follow the [GKE Autopilot guide](/getting-started/installation/install/gke-autopilot) instead. All other standard settings should be fine. Cluster creation can take a few minutes and we need to wait till it's finished in order to deploy Speedscale components to it. Once it's done, setup `kubectl` access by running
+1. [speedctl is installed](../../quick-start.md) and set up with your API key.
+2. The [gcloud CLI](https://cloud.google.com/sdk/docs/install) is installed and logged in as a user who can deploy the service and manage Secret Manager secrets in its project, for example with the roles Cloud Run Admin, Service Account User and Secret Manager Admin.
+3. The Secret Manager API is enabled in the project.
 
-```
-gcloud container clusters get-credential <cluster-name> --region <region>
-```
+## Install
 
-### Deploy Speedscale components
-
-Now that the cluster is set up, deploy the needed components by applying the provided manifests. We'll need to modify the manifests with custom values from `~/.speedctl/config`. Replace the following values in the [capture.yaml](#manifest):
-
-- `APP_LABEL`, `APP_POD_NAME`, `APP_POD_NAMESPACE` with your app name
-- `REVERSE_PROXY_HOST` with the full URL of your cloud run app
-
-Then run
-
-```
-helm install speedscale-operator speedscale/speedscale-operator \
-	-n speedscale \
-	--create-namespace \
-	--set apiKey=<YOUR-SPEEDSCALE-API-KEY> \
-	--set clusterName=<YOUR-CLUSTER-NAME>
-
-kubectl create ns capture
-kubectl -n speedscale get secret speedscale-certs -o json | jq -r '.data["tls.crt"]' | base64 -D >> tls.crt
-kubectl -n speedscale get secret speedscale-certs -o json | jq -r '.data["tls.key"]' | base64 -D >> tls.key
-kubectl -n capture create secret tls tls-certs --cert=tls.crt --key=tls.key
-kubectl apply -f capture.yaml
+```bash
+speedctl install cloudrun <service> --region <region> --project <project>
 ```
 
-Now you'll need the IP of the goproxy instance you just created which you can get by running
+The command:
 
-```
-kubectl -n capture get svc goproxy-capture
-NAME              TYPE           CLUSTER-IP   EXTERNAL-IP   PORT(S)                         AGE
-goproxy-capture   LoadBalancer   10.2.4.180   35.222.2.222   8080:30116/TCP,8081:31841/TCP   101m
-```
+1. Reads the service's current definition with `gcloud run services describe`.
+2. Creates the Secret Manager secrets `speedscale-tls-crt` and `speedscale-tls-key`, a certificate authority goproxy uses to capture HTTPS calls, if they do not exist. Every service in the project shares this CA.
+3. Creates or updates the secret `speedscale-api-key-<tenant>` with your Speedscale API key. Services in one project can send to different tenants.
+4. Lets the service's runtime service account read the three secrets.
+5. Adds the sidecars, sets the environment variables below on your container, and deploys a new revision with `gcloud run services replace`.
 
-Grab the external IP (35.222.2.222 here). It may take some time to show up as a TCP Load Balancer is provisioned when you deploy the manifests.
+To see the service definition it would deploy without changing anything, add `--dry-run`. The output contains no secret values.
 
-This step also creates a Network Endpoint Group (NEG) that can be used as a backend in a Load Balancer.
+Captured traffic appears in Speedscale under the service's name, in cluster `cloudrun` and a namespace named after the project. Change them with `--cluster` and `--namespace`.
 
-```
-kubectl -n capture describe svc goproxy
-Name:                     goproxy
-Namespace:                speedscale
-Labels:                   app=goproxy
-Annotations:              cloud.google.com/neg: {"exposed_ports": {"8080":{}, "8081":{}}}
-                          cloud.google.com/neg-status:
-                            {"network_endpoint_groups":{"8081":"k8s1-0fb6446b-speedscale-goproxy-8081-e0c33991","8080":"k8s1-0fb6446b-speedscale-goproxy-8080-7e876f3b...
-                          networking.gke.io/load-balancer-type: Internal
-```
+### What changes in your container
 
-If you are using a Load Balancer to route to your Cloud Run service, you will need to configure it to use the backend NEG for 8080 in this case called `k8s1-0fb6446b-speedscale-goproxy-8080-7e876f3b...`.
+| Variable | Value | Why |
+|---|---|---|
+| `PORT` | The port your container listened on | Cloud Run sets `PORT` only on the container that receives requests, which is now goproxy. |
+| `HTTP_PROXY`, `HTTPS_PROXY` and their lowercase forms | `http://localhost:4140` | Sends outbound calls through goproxy. |
+| `NO_PROXY`, `no_proxy` | `localhost`, `127.0.0.1`, `::1`, the metadata server, and any hosts you already listed | Keeps local calls and the service's Google credentials off the proxy. |
+| `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH`, `AWS_CA_BUNDLE`, `CURL_CA_BUNDLE` | `/etc/ssl/speedscale/ca-bundle.crt` | Trusts goproxy for HTTPS. The bundle holds the usual public root CAs plus the Speedscale CA, so calls that bypass the proxy still verify. |
 
-### Create the Google secret
+The bundle is mounted from an in-memory volume; your container never mounts the CA key. Your container runs as the same service account as the sidecars, though, so it can read the CA key and API key secrets through Secret Manager. Give the service its own [runtime service account](https://cloud.google.com/run/docs/securing/service-identity) instead of the Compute Engine default, which every service and VM in the project can use. Languages that ignore these variables need their own setting. See [proxy server configuration](/getting-started/installation/sidecar/proxy-modes.md#runtime-configuration-for-outbound-traffic) and [trusting TLS certificates](/getting-started/installation/sidecar/tls.md#trusting-tls-certificates). Java is the common case.
 
-In order to establish TLS connections to our proxy, we'll need to add the TLS cert to our trust store. We'll use Google Secret Manager to do this.
+### Redact the identity token
 
-```
-gcloud secrets create speedscale-certs --replication-policy="automatic"
-gcloud secrets versions add speedscale-certs --data-file=tls.crt
+Cloud Run passes the caller's `Authorization` header to your service. For a service that requires authentication, that is a Google identity token, and goproxy captures it like any other header. Install with a [DLP rule](/guides/dlp/index.md) that redacts it, such as the built-in `standard` rule:
+
+```bash
+speedctl install cloudrun <service> --region <region> --dlp-config standard
 ```
 
-This pulls the TLS cert from Kubernetes and creates the same secret in Google Secret Manager. It is now available for our Cloud Run app to use.
+The command stops without changing the service when your container already sets `HTTP_PROXY` or `HTTPS_PROXY` (goproxy cannot chain to another proxy), sets one of the CA variables above (the bundle would drop the CA it names), or reads `NO_PROXY` from a secret.
 
-### Configure the Cloud Run app
+If the service sends its traffic to named revisions, the new revision gets none until you move traffic to it. The command warns you when this is the case.
 
-Now that all our infrastructure is setup, we can modify our app to capture traffic. In Cloud Run, navigate to the app and in the YAML tab, hit edit. We're going to add the env variables and mount the secret we created in the above step. The `ports` and `resources` section are shown just to indicate the level of indentation needed for our settings. Make sure to replace the IP in proxy settings to the one we grabbed from the Kubernetes service above (the port will remain unchanged ie. `8081`).
+## Verify
 
-```yaml
-containers:
-  - image: gcr.io/speedscale-demos/payment
-    ports:
-      - name: http1
-        containerPort: 8080
-    env:
-      - name: SSL_CERT_FILE
-        value: /etc/ssl/speedscale/tls.crt
-      - name: HTTP_PROXY
-        value: http://35.222.2.222:8081
-      - name: HTTPS_PROXY
-        value: http://35.222.2.222:8081
-    resources:
-      limits:
-        cpu: 1000m
-        memory: 512Mi
-    volumeMounts:
-      - name: tls
-        readOnly: true
-        mountPath: /etc/ssl/speedscale
-volumes:
-  - name: tls
-    secret:
-      secretName: speedscale-certs
-      items:
-        - key: latest
-          path: tls.crt
+Send a few requests to the service as you normally would, then check that it is listed with recent traffic:
+
+```bash
+speedctl get services --search <service>
 ```
 
-The environment variables depend on the language of your app so refer to [proxy server configuration](/getting-started/installation/sidecar/proxy-modes.md#configuring-your-application-proxy-server)
-and [trusting TLS certificates](/getting-started/installation/sidecar/tls.md#trusting-tls-certificates).
+The traffic viewer shows each inbound request with the outbound calls it made.
 
-### Verification
+## Upgrade and remove
 
-Now if you run `curl http://35.222.2.222:8080/<some path for your app>`, you should be able to access your Cloud Run app and also see the traffic in Speedscale.
+Run the install command again to move the sidecars to your speedctl's version or change their settings. It replaces the earlier sidecars instead of adding more. Use `--tag` to pick a different goproxy and forwarder version.
 
-## Running Replays
+To restore the service as it was before the install:
 
-Replays can be run against the service through the Kubernetes cluster as detailed [here](../../../guides/replay/README.md). The HTTP Proxy settings and TLS settings set on the Cloud Run service above need to remain as is. It's recommended to set the `collect-logs` option to `false` since the Kubernetes service logs are not relevant in this setup.
-
-:::info
-Note that the CPU and memory graphs displayed in the report will be those for the proxy container and not the actual cloud run service.
-:::
-
-:::danger
-Do not set the cleanup mode setting (`replay.speedscale.com/cleanup`) to `all` as this will delete the proxy container which is acting as the entrypoint and HTTP Proxy for your Cloud Run app.
-:::
-
-## Advanced setup
-
-This setup assumes the Cloud Run service being instrumented is available publicly. If you want to make the service load balancer internal only, you can add this annotation `networking.gke.io/load-balancer-type: "Internal"` to the Kubernetes service definition. This requires the Cloud Run service to be on the same VPC as the GKE cluster and requires you to connect your Cloud Run app to your VPC as detailed [here](https://cloud.google.com/vpc/docs/configure-serverless-vpc-access)
-
-## Manifest
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  labels:
-    app: goproxy-capture
-  name: goproxy-capture
-  namespace: capture
-spec:
-  progressDeadlineSeconds: 600
-  replicas: 1
-  revisionHistoryLimit: 10
-  selector:
-    matchLabels:
-      app: goproxy-capture
-  template:
-    metadata:
-      labels:
-        app: goproxy-capture
-    spec:
-      containers:
-        - image: gcr.io/speedscale/goproxy:v2.3.586
-          imagePullPolicy: Always
-          name: goproxy-capture
-          env:
-            - name: APP_LABEL
-              value: payment
-            - name: APP_POD_NAME
-              value: payment
-            - name: APP_POD_NAMESPACE
-              value: payment
-            - name: CAPTURE_MODE
-              value: proxy
-            - name: FORWARDER_ADDR
-              value: speedscale-forwarder.speedscale.svc:80
-            - name: PROXY_TYPE
-              value: dual
-            - name: PROXY_PROTOCOL
-              value: http
-            - name: TLS_OUT_UNWRAP
-              value: "true"
-            - name: TLS_CERT_DIR
-              value: /etc/ssl/capture
-            - name: REVERSE_PROXY_HOST
-              value: "https://payment-cloud-run.a.run.app"
-            - name: REVERSE_PROXY_PORT
-              value: "443"
-            - name: PROXY_IN_PORT
-              value: "8080"
-            - name: PROXY_OUT_PORT
-              value: "8081"
-            - name: LOG_LEVEL
-              value: info
-          ports:
-            - containerPort: 8080
-              name: proxy-in
-              protocol: TCP
-            - containerPort: 8081
-              name: proxy-out
-              protocol: TCP
-          volumeMounts:
-            - mountPath: /etc/ssl/capture
-              name: tls-out
-              readOnly: true
-          resources: {}
-          securityContext:
-            readOnlyRootFilesystem: false
-            runAsGroup: 2102
-            runAsUser: 2102
-          terminationMessagePath: /dev/termination-log
-          terminationMessagePolicy: File
-      volumes:
-        - name: tls-out
-          secret:
-            defaultMode: 420
-            optional: false
-            secretName: tls-certs
----
-apiVersion: v1
-kind: Service
-metadata:
-  labels:
-    app: goproxy-capture
-  name: goproxy-capture
-  namespace: capture
-  annotations:
-    cloud.google.com/neg: '{"exposed_ports": {"8080":{}, "8081":{}}}'
-spec:
-  ports:
-    - name: in
-      port: 8080
-      protocol: TCP
-      targetPort: 8080
-    - name: out
-      port: 8081
-      protocol: TCP
-      targetPort: 8081
-  selector:
-    app: goproxy-capture
-  type: LoadBalancer
+```bash
+speedctl install cloudrun <service> --region <region> --remove
 ```
+
+This deploys a revision without the sidecars and puts back your container's port and environment variables. The secrets stay, because other services in the project may use them. Delete them with `gcloud secrets delete` when nothing needs them.
+
+## Running replays
+
+Replay a snapshot of the captured traffic against the service's URL with [proxymock](/proxymock/getting-started/quickstart/quickstart-cli.md):
+
+```bash
+proxymock cloud pull snapshot <snapshot-id>
+proxymock replay --in proxymock --test-against https://<service-url>:443
+```
+
+Include `:443`. Cloud Run delivers requests to your container over plain HTTP, so the recording holds port 80, which the public URL does not serve.
+
+Recorded identity tokens expire within an hour, and a redacted one is never valid. For a service that requires authentication, use [Replace credentials](/guides/replay/replace-credentials.md) to send a fresh token in each replay.
+
+## Limits
+
+- End-to-end HTTP/2 (a port named `h2c`) is not supported. The command stops without changing the service.
+- Your container's outbound proxy and custom CA settings are not supported, as described in [What changes in your container](#what-changes-in-your-container).
+- Your container's outbound calls are captured only when its HTTP client honors `HTTPS_PROXY`. Database connections are not proxied.
+- Each instance runs its own goproxy and forwarder, which add 1 CPU and 768 MiB of memory to each instance's limits. Check that your service's limits and quotas allow for them.
+- When CPU is allocated only during requests, captured traffic can reach Speedscale late, with the next request or when the instance shuts down. With instance-based billing the forwarder sends it right away.
