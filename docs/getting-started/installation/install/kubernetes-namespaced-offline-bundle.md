@@ -79,7 +79,9 @@ helm upgrade --install speedscale \
   --set image.registry=registry.example.internal/speedscale
 ```
 
-Every Speedscale image then comes from your registry, including the images the replay coordinator pulls at replay time. With an air-gap license installed, so does the CoreDNS sidecar a replay adds when it overrides DNS. Without one, CoreDNS still comes from Docker Hub. Don't set an `image` block in your values file: the chart's tags already match the bundle's release.
+Every Speedscale image then comes from your registry, including the images the replay coordinator pulls at replay time. With an air-gap license installed, so does the CoreDNS sidecar a replay adds when it overrides DNS. Without one, CoreDNS still comes from Docker Hub. Don't set `image.registry` or `image.tag` in your values file: the chart's tags already match the bundle's release.
+
+If your registry needs credentials to pull, set `image.pullSecrets` to an existing pull Secret in the namespace, for example `[{name: my-regcred}]`. The Docker credentials `proxymock bundle load` uses only authenticate the push; the cluster needs its own.
 
 The chart renders no `Namespace` object, so create the namespace before you install, as for any [namespaced install](./kubernetes-namespaced.md). The bundle's chart sets images at the top level (`image.registry`), not under `namespaced.` as the public `speedscale-operator` chart does.
 

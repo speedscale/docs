@@ -705,7 +705,8 @@ const sidebars = {
                   },
                   "items": [
                     "getting-started/installation/install/kubernetes-namespaced-limitations",
-                    "getting-started/installation/install/kubernetes-namespaced-runbooks"
+                    "getting-started/installation/install/kubernetes-namespaced-runbooks",
+                    "getting-started/installation/install/kubernetes-namespaced-offline-bundle"
                   ],
                   "collapsed": true
                 },
