@@ -97,7 +97,7 @@ The mock loads only the chosen user's calls and the calls no session claims, suc
 ### Which recordings work
 
 - **A recording of the browser**, from `proxymock record --browser` or a browser sent through `proxymock record`, has the frontend's calls as it made them.
-- **A recording of the backend**, such as a snapshot of the API service, has the same calls inbound. proxymock answers them as outbound calls for the browser, and leaves out the page, its scripts and its images so the frontend loads as it is now.
+- **A recording of the backend**, such as a snapshot of the API service, has the same calls inbound. proxymock answers them as outbound calls for the browser, and leaves out the page, its scripts and its images so the frontend loads as it is now. A replay of the journey answers them the same way: see [Recordings of the backend](./mocks-and-real-apis.md#recordings-of-the-backend).
 - **A recording made under another host**, such as an API recorded in a cluster as `orders.shop.svc`, needs `--api-host` set to the host the frontend calls, such as `--api-host localhost:8080`.
 - **A frontend on the recorded host.** Calls are matched by host, so explore at the address the recording saw: a session recorded at `http://127.0.0.1:8080` does not match one explored at `http://localhost:8080`.
 

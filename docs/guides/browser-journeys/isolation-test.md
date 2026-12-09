@@ -121,6 +121,18 @@ On your machine, `proxymock replay` starts its own mock server on the recording 
 - `--target` is the frontend's address inside the cluster, never `localhost`.
 - The generator and responder need a Speedscale release with isolation support.
 
+### Replay a snapshot of the backend
+
+A recording of the backend works as the isolation recording too, such as a snapshot of the API gateway recorded by its sidecar while the journeys ran against a staging environment. It holds the browser's calls as the gateway's inbound traffic, and every replay above answers them as outbound calls to the host the browser sent them to, so no conversion step is needed. Run the frontend with its API address set to that recorded host, such as `http://gateway:8080`, and replay the pulled snapshot as it is:
+
+```bash
+proxymock cloud pull snapshot <snapshot-id>
+proxymock replay --in proxymock/snapshot-<snapshot-id> --browser journeys \
+  --test-against http://localhost:4173 --test-config staging-isolation
+```
+
+Set `generator.browser.isolation.recordedBaseUrl` to the frontend's address in the recording, such as `http://web:8080`, so calls to the frontend's own origin load from the frontend instead of the mocks. [Recordings of the backend](./mocks-and-real-apis.md#recordings-of-the-backend) explains which calls are answered.
+
 <details className="llm-prompt">
 <summary>Coding agent prompt to replay the isolation test</summary>
 
