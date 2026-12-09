@@ -169,6 +169,7 @@ const sidebars = {
           "items": [
             "guides/manual_snapshot",
             "guides/creating-a-snapshot",
+            "guides/snapshots-page",
             "guides/creating-filters",
             "guides/advanced-filters",
             "guides/edit-snapshot-traffic",
