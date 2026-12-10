@@ -5,17 +5,60 @@ sidebar_position: 0
 ---
 
 
+import ReportsPageImage from './reports-page.jpg';
+
 # Reports
 
-Reports are an artifact of replays and a new report is created for every one.
+Reports are an artifact of replays and a new report is created for every one. After a replay runs, its report details how successful the replay was.
 
-After a replay is run the associated report will detail how successful the
+## The reports page
 
-replay was. Starting at the [reports page](https://app.speedscale.com/reports)
+The [reports page](https://app.speedscale.com/reports) shows what was replayed recently, which tests are failing, and which stopped running. It covers the last 24 hours, 7 days or 30 days; pick the range at the top right. The default is 7 days.
 
-you can find reports sorted with the most recent at the top.
+![The reports page with its summary, replay timeline and the list grouped by test](./reports-page.jpg)
 
-Use search to find a specific report:
+<a href={ReportsPageImage}>Open screenshot full size</a>
+
+The sentence under the title counts the replays in the range and the services they tested.
+
+### Replay timeline
+
+Each service has a lane, busiest first, with one mark per replay. A mark is as wide as the replay ran, and a replay still running extends up to now. A replay of several services has a mark in each of their lanes.
+
+The colour of a mark is the replay's result:
+
+- green, passed;
+- orange, missed its goals or errored;
+- blue, still running;
+- grey, canceled.
+
+Hover over or focus a mark to see the snapshot, test config, start time, duration, status and accuracy. Click a mark to open the report. Click a service name to show only that service's replays in the list, and click it again to clear the filter. The timeline shows eight services at first; **Show N more services** lists the rest.
+
+### Grouped by test
+
+By default the list groups reports into tests. A test is the replays of one snapshot series with one test config against the same services. Snapshots whose names differ only by a counter, date, timestamp or ID suffix are one series, so `nightly-checkout-041` and `nightly-checkout-042` replayed with the same test config are one test named `nightly-checkout`.
+
+A test row shows:
+
+- under its name, its services, its test config and, when its runs are evenly spaced, its cadence, such as hourly, daily or "14 runs hourly once a week";
+- in red before those, the one thing that needs a look: **Failing since** a time when it passed earlier in the range, **Failing N runs in a row** (or **Missed goals** or **Errored**) when every graded run in the range failed, or **No run since** a time when a scheduled test is overdue;
+- a strip of its recent runs, oldest on the left, each bar as tall as the run's accuracy and coloured like the timeline. Canceled and errored runs have no accuracy and draw short;
+- the accuracy of its latest graded run and how far it moved from the run before; hover for both values. When the newest run was canceled, errored or is still running, a second line says so;
+- when it last ran (hover for the exact time), how long that run took, and **Replay again**, which opens the replay page with the latest run's snapshot and settings.
+
+Canceled and running replays do not break or extend a streak.
+
+Click a test row to expand it into its runs, newest first, each with its status, accuracy, start time, duration and image tag. Click a run to open its report. A test with one run in the range opens its report directly.
+
+The chips above the list filter it to tests that are **Failing now**, **Started failing** in the range, **Stopped running** (overdue against their own schedule), or **Running**. Each chip counts the tests inside the current service and search filters and is hidden when that count is 0. A weekly schedule that runs in bursts is not counted as stopped between bursts, and a test that stopped before the range started is still listed under **Stopped running**.
+
+Search matches the snapshot name and ID, test config, service, build tag, image tag and report ID.
+
+The overview reads up to the 3,000 most recent replays from the last 30 days. When a tenant runs more than that, the sentence under the title says how far back it reaches.
+
+### Every report
+
+**Every report** lists each report on its own, most recent first, with filters for services, tags, image tags, test configs and statuses:
 
 ![The Reports list filtered to banking-gateway, with the snapshot, test config, duration, accuracy and status of each replay](./reports-list.png)
 
@@ -25,7 +68,7 @@ Click into any report to see more detailed information.
 
 Every report records the container image the system under test was running, so you can tell which build a replay exercised without asking whoever launched it. At replay start the operator reads the target workload's pod template and records the image, then fills in what the pods actually ran once one is up.
 
-The report list filters and sorts on two tags:
+The **Every report** list filters and sorts on two tags:
 
 | Tag | Value |
 | --- | --- |
@@ -45,7 +88,7 @@ The report itself carries a structured `sutBuild` for the primary container and 
 
 The primary container is the first container in the pod that is not a known sidecar. Speedscale's own proxy and the Istio and Linkerd sidecars are recognized by image and container name and left out of `sutContainers`. A Job with an app container and an exporter lists both, with the app container as the primary.
 
-The image tag appears beside the build tag in the report list and on the report page, where hovering it shows the containers, digest, revision, replicas, node and config hash. The report list can be filtered by image tag. From the CLI, `speedctl get report <report-id>` prints `sutBuild` and `sutContainers` with the rest of the report and `speedctl get reports --image-tag <tag>` lists the replays that ran that tag.
+The image tag appears beside the build tag in **Every report**, on each run of an expanded test, and on the report page, where hovering it shows the containers, digest, revision, replicas, node and config hash. **Every report** can be filtered by image tag, and search on the grouped list matches it. From the CLI, `speedctl get report <report-id>` prints `sutBuild` and `sutContainers` with the rest of the report and `speedctl get reports --image-tag <tag>` lists the replays that ran that tag.
 
 Captured traffic carries the same identity. Every RRPair recorded through the sidecar or through nettap is tagged with `sutImage`, `sutImageTag` and, when the pod status reports a registry digest, `sutImageDigest` for the container that served it, so a snapshot says which build it was recorded from and a report says which build it tested. nettap resolves that container from the process on the eBPF path and from the container name the operator injects beside the Java agent, so a pod with several application containers tags each request with the container that served it.
 
