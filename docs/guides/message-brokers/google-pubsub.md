@@ -176,7 +176,7 @@ The mock refuses a `Publish` that Pub/Sub would refuse, with `INVALID_ARGUMENT`,
 - no messages, or more than 1,000
 - a request larger than 10 MiB (10,485,760 bytes)
 - a message with neither data nor attributes
-- more than 100 attributes on a message, an attribute key that is empty, starts with `goog` or is longer than 256 bytes, or an attribute value longer than 1,024 bytes
+- more than 100 attributes on a message, an attribute key that is empty, starts with `goog` (other than the `googclient_` keys the client libraries add) or is longer than 256 bytes, or an attribute value longer than 1,024 bytes
 
 Where Pub/Sub's error message is known, the mock uses the same wording. It does not check messages against a topic's schema, because the schema is not in the recording.
 
