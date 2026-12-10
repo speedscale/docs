@@ -71,7 +71,7 @@ A `StreamingPull` for a subscription with no recorded `StreamingPull` or `Pull` 
 
 Every call is saved to the mock's observed output as a match or a miss. A `StreamingPull` is saved when the stream ends, with the requests the client sent and the messages the mock sent.
 
-The mock does not simulate exactly-once delivery or ordering-key delivery rules.
+The mock does not simulate exactly-once delivery.
 
 ### Redelivery
 
@@ -85,6 +85,17 @@ The mock redelivers a message the way Pub/Sub does when no retry policy is set:
 The ack deadline of a `StreamingPull` delivery is the `stream_ack_deadline_seconds` of the stream. A `ModifyAckDeadline` with more than 0 seconds extends it from the time it arrives. A `Pull` delivery has the Pub/Sub default deadline of 10 seconds, because the subscription's own deadline is not in the recording.
 
 Redelivery lets a recording test your subscriber's retry path, a poison message it keeps nacking, and the dead-letter handling it does itself. The mock has no dead-letter topic of its own.
+
+### Message ordering
+
+When the recorded subscription had message ordering turned on, the mock follows Pub/Sub's ordering-key rules for messages that carry an ordering key:
+
+- A key stays on the `StreamingPull` stream it was first sent on while that stream is open. Messages with that key wait for that stream, even when another stream on the subscription has room, and messages with other keys go to whichever stream asks. A `Pull` does not take a key a stream holds. When the stream ends, its keys go to the next stream or `Pull` that asks.
+- When a message is redelivered after a nack or an expired ack deadline, every message with the same key that was sent after it is redelivered too, in the order they were first sent, including messages already acknowledged. Messages with other keys are not affected.
+
+The mock reads whether ordering was on from the subscription properties that Pub/Sub sends on `StreamingPull` responses. A subscription recorded only with `Pull` or REST `:pull` calls has no such properties, so its messages are delivered without the ordering-key rules, as on a subscription without ordering. Each message keeps its ordering key either way.
+
+Messages always go out in the order they were recorded. Without ordering, two streams on the subscription can each receive messages with the same key, as they can from Pub/Sub.
 
 ### Faults and chaos
 
@@ -159,13 +170,24 @@ When the service under test publishes to Pub/Sub, the mock answers its `Publish`
 
 The mock answers a `Publish` to any topic that the recording holds a `Publish` to on the same host. It returns a new message ID for each message, whatever the messages hold and however they are batched. A `Publish` to a topic the recording never published to is matched by signature, like any other gRPC call.
 
+The mock refuses a `Publish` that Pub/Sub would refuse, with `INVALID_ARGUMENT`, and publishes none of its messages:
+
+- no messages, or more than 1,000
+- a request larger than 10 MiB (10,485,760 bytes)
+- a message with neither data nor attributes
+- more than 100 attributes on a message, an attribute key that is empty, starts with `goog` or is longer than 256 bytes, or an attribute value longer than 1,024 bytes
+
+Where Pub/Sub's error message is known, the mock uses the same wording. It does not check messages against a topic's schema, because the schema is not in the recording.
+
+A message can be as large as Pub/Sub allows, although a recording keeps at most about 256 KiB of a gRPC message. A published message too large to keep is saved to the observed output without its body, as a partial call that still carries its message ID.
+
 Each published message is saved to the observed output as its own `Publish` call, with that one message and its message ID, so a comparison with the recording sees messages instead of batches. The call is tagged with `pubsubTopic`, `pubsubMessageId`, and `pubsubPublishCall`, which the messages of one batch share.
 
 ## Catch a publisher regression
 
 When the service under test publishes, its `Publish` calls are outbound calls, so a replay mocks them. With the [`httpOutput` assertion](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) in the test config, the replay also compares what the service published with the recording.
 
-It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. JSON data is compared field by field, along with each attribute and the ordering key. A changed amount or event type is reported on its field, such as `data.amount` or `attributes.eventType`, while IDs and timestamps that differ in every message are not compared. A message sent to another topic, or one fewer message than recorded, is reported too.
+It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. A REST `:publish` is compared the same way, under the same topic, so a publisher that moved between the REST API and gRPC is compared too. JSON data is compared field by field, along with each attribute and the ordering key. A changed amount or event type is reported on its field, such as `data.amount` or `attributes.eventType`, while IDs and timestamps that differ in every message are not compared. A message sent to another topic, or one fewer message than recorded, is reported too.
 
 To compare only one topic, set `includeOnly` to its endpoint:
 
@@ -380,7 +402,7 @@ The mock answers these calls for a Pub/Sub host once the recording holds a subsc
 
 A pull that finds no message ready waits up to one second for a nacked or expired message to come back before it answers `{}`, as Pub/Sub holds an idle pull open. A pull with `returnImmediately` set answers at once.
 
-The mock refuses a request Pub/Sub would refuse with the REST error Pub/Sub sends. A pull with `maxMessages` of 0, for example, gets HTTP 400 with `"status": "INVALID_ARGUMENT"`. A pull of a subscription with no recorded `:pull`, `Pull` or `StreamingPull` call, and a publish to a topic never published to, are matched by signature like any other HTTP request.
+The mock refuses a request Pub/Sub would refuse with the REST error Pub/Sub sends. A pull with `maxMessages` of 0, for example, gets HTTP 400 with `"status": "INVALID_ARGUMENT"`, and so does a publish that breaks one of the [publish limits](#mock-a-pubsub-publisher). A pull of a subscription with no recorded `:pull`, `Pull` or `StreamingPull` call, and a publish to a topic never published to, are matched by signature like any other HTTP request.
 
 The mock answers these calls through the same path as any HTTP match, so response transforms and chaos rules apply to them. A fault that fails a pull leaves its messages outstanding until their ack deadline passes, 10 seconds for a pull, and then redelivers them.
 
