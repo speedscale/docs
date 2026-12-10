@@ -1,6 +1,6 @@
 ---
 title: Google Pub/Sub
-description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock, and drive a subscriber under test by republishing the messages it received."
+description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock, and drive a subscriber under test by republishing the messages it received, or load a topic with the messages a publisher sent."
 sidebar_position: 11
 ---
 
@@ -12,6 +12,7 @@ sidebar_position: 11
 | Check retry behavior without a broker | [Mock a Pub/Sub subscriber](#mock-a-pubsub-subscriber) |
 | See whether a subscriber keeps up under load | [Republish recorded deliveries](#drive-a-subscriber-by-republishing) and [check the subscriber's backlog and acknowledgements](#check-that-the-subscriber-kept-up) |
 | Check what a publisher sent | [Catch a publisher regression](#catch-a-publisher-regression) |
+| Load a topic with what a publisher sent | [Load Pub/Sub from a publisher's recording](#load-from-a-publisher) |
 | Replay a push subscriber's HTTP handler | [Push subscriptions](#push-subscriptions) |
 
 ## Background
@@ -28,12 +29,12 @@ For more information about Google Pub/Sub, see the [Google Cloud Pub/Sub documen
 
 | Call | Capture | Mock | Replay |
 |---|---|---|---|
-| `Publish` | Yes, as gRPC | Yes, by topic with new message IDs ([mock a publisher](#mock-a-pubsub-publisher)) | Yes, as gRPC |
+| `Publish` | Yes, as gRPC | Yes, by topic with new message IDs ([mock a publisher](#mock-a-pubsub-publisher)) | Yes, as gRPC, or its messages can be [republished to load a topic](#load-from-a-publisher) |
 | `Acknowledge` and `ModifyAckDeadline` | Yes, as gRPC | Yes, without matching ([mock a subscriber](#mock-a-pubsub-subscriber)) | Yes, as gRPC |
 | Other unary calls, such as `GetSubscription` | Yes, as gRPC | Yes, as gRPC | Yes, as gRPC |
 | `Pull` | Yes, as gRPC | Yes, from the recorded messages ([mock a subscriber](#mock-a-pubsub-subscriber)) | Its messages can be republished to drive a subscriber |
 | `StreamingPull` | Yes, as a streamed gRPC call, kept in parts when it runs long | Yes, from the recorded messages ([mock a subscriber](#mock-a-pubsub-subscriber)) | Its messages can be republished to drive a subscriber |
-| REST `:pull`, `:acknowledge`, `:modifyAckDeadline` and `:publish` | Yes, as HTTP | Yes, as their gRPC equivalents are ([REST clients](#rest-clients)) | `:pull` messages can be republished to drive a subscriber |
+| REST `:pull`, `:acknowledge`, `:modifyAckDeadline` and `:publish` | Yes, as HTTP | Yes, as their gRPC equivalents are ([REST clients](#rest-clients)) | `:pull` messages can be republished to drive a subscriber, and `:publish` messages to load a topic |
 | Push deliveries to your service | Yes, as inbound HTTP | Not needed | Yes, as inbound HTTP ([push subscriptions](#push-subscriptions)) |
 
 Capture needs TLS interception, as for any gRPC service. A subscriber keeps its `StreamingPull` stream open and ends it by cancelling it; capture keeps such a stream as one or more parts of a [long-lived stream](/proxymock/grpc/long-lived-streams/), which the mock serves as one stream. proxymock and cloud capture both record streamed calls.
@@ -204,7 +205,7 @@ To compare only one topic, set `includeOnly` to its endpoint:
 
 When the service under test is a subscriber, replaying its recorded calls to Pub/Sub would pull from the live subscription instead of feeding your service. Republish mode turns each message a recorded `StreamingPull` or `Pull` call received into a `Publish` of the same data, attributes and ordering key to the subscription's topic. Your subscriber then receives the messages again and acknowledges them itself.
 
-The recorded `Acknowledge`, `ModifyAckDeadline` and other subscriber calls are not replayed, because your subscriber makes them. `Publish` calls your service made still replay as gRPC.
+The recorded `Acknowledge`, `ModifyAckDeadline` and other subscriber calls are not replayed, because your subscriber makes them. `Publish` calls your service made still replay as gRPC, unless [`republishPublishes`](#load-from-a-publisher) is on too.
 
 Each message is one request on the report, shown as `/google.pubsub.v1.Publisher/Publish` with the topic it went to. The latency is the time Pub/Sub took to accept the message, not the time your subscriber took to process it. A message Pub/Sub refuses fails the request.
 
@@ -386,6 +387,46 @@ Every vUser republishes the same data. A subscriber that deduplicates on a busin
 `pubsub_message` hands the message's data to `json_path`, which reaches the `orderId` field, and `rand_string` gives every published message a new value. To rewrite an attribute instead, set `name` to its key. The same extractor works on the `Publish` calls a publisher recorded.
 
 Republished messages get new message IDs and publish times. Exactly-once delivery is not simulated.
+
+## Load Pub/Sub from a publisher's recording {#load-from-a-publisher}
+
+A publisher's recording can drive load into Pub/Sub itself: to load a topic and the subscriptions behind it, or to see how fast a project accepts messages. With `republishPublishes`, each message a recorded `Publish` or REST `:publish` call sent becomes one `Publish` of the same data, attributes and ordering key, sent with the replay's credentials instead of the recorded token. A client library batch of 100 messages becomes 100 requests on the report, each shown as `/google.pubsub.v1.Publisher/Publish` with the topic it went to and the time Pub/Sub took to accept it. A message Pub/Sub refuses fails the request.
+
+Add `generator.pubsub` to the test config, and map each recorded topic you want to move with full names:
+
+```json
+{
+  "generator": {
+    "pubsub": {
+      "republishPublishes": true,
+      "topics": {
+        "projects/shop/topics/orders": "projects/shop-staging/topics/orders"
+      }
+    }
+  }
+}
+```
+
+A topic that is not mapped is published to as recorded, so check the mapping before you point a replay at a production project. A short name such as `orders` is refused when the test config is validated. The [credentials, endpoint](#credentials-and-endpoint) and [emulator](#replay-into-the-pubsub-emulator) settings are the same as for republishing deliveries, and the credentials need `pubsub.topics.publish` on each topic.
+
+Choose the publisher's calls as the replay's tests:
+
+```bash
+proxymock replay --in proxymock/recorded-<timestamp> --tests-filter '(location CONTAINS "google.pubsub.v1.Publisher") OR (location CONTAINS ":publish")' --test-config pubsub-publisher-load
+```
+
+In your cluster, create the snapshot with the same `--tests-filter`.
+
+What is republished:
+
+- A publish that Pub/Sub refused in the recording is skipped. The client library's retry was recorded as a call of its own, and that one is republished.
+- Other publisher calls, such as `GetTopic`, are not replayed.
+- A `Publish` that was recorded without its messages is left out of the replay, and the replay reports it.
+- The publishes are not measured as deliveries: the report has no Pub/Sub ack metrics for them, and the replay does not wait for a backlog to drain. Watch the subscriptions behind the topic in Cloud Monitoring.
+
+vUsers, `--vus`, `--times` and request delay set the volume and pace, as in [load test a subscriber](#load-test-a-subscriber). Every vUser republishes the same messages, so add a [`pubsub_message`](#give-every-vuser-its-own-keys) transform when the subscribers deduplicate on a key. Messages that share an ordering key are published in recorded order within one vUser.
+
+`republish` and `republishPublishes` are independent. Turn both on to replay a service that receives and publishes, such as a worker that publishes a result for each message it handles.
 
 ## REST clients
 

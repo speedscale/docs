@@ -89,7 +89,7 @@ Use Approach 1 for fast, repeatable tests in development and CI, where a broker 
 | Kafka | [Kafka](./kafka.md) | Recorded, mocked, and replayed by producing recorded `Fetch` responses |
 | RabbitMQ (AMQP 0.9.1) | [RabbitMQ](./rabbitmq.md) | Recorded, mocked, and replayed by publishing recorded deliveries |
 | Amazon MQ for RabbitMQ | [Amazon MQ](./amazon-mq.md) | As RabbitMQ, over AMQPS on 5671. Amazon MQ for ActiveMQ is not supported yet. |
-| Google Pub/Sub | [Google Pub/Sub](./google-pubsub.md) | Mock recorded pull deliveries to test retry behavior, or republish them to a test topic to see if your subscriber keeps up. Push deliveries replay as inbound HTTP. |
+| Google Pub/Sub | [Google Pub/Sub](./google-pubsub.md) | Mock recorded pull deliveries to test retry behavior, or republish them to a test topic to see if your subscriber keeps up. A publisher's recorded messages can be republished to load a topic. Push deliveries replay as inbound HTTP. |
 | Redis Pub/Sub | [Redis Pub/Sub](../../proxymock/message-brokers/record/redis-pubsub.md) | Recorded, mocked, and replayed with `PUBLISH` |
 | Amazon SQS | [AWS SQS](./aws-sqs.md) | HTTP API: recorded, mocked and replayed as HTTP |
 | Amazon SNS | [AWS SNS](./aws-sns.md) | HTTP API: recorded, mocked and replayed as HTTP |

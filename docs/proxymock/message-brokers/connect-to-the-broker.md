@@ -11,7 +11,7 @@ A replay that [tests a consumer](./test-a-consumer.md) publishes to a real broke
 |---|---|---|---|
 | Kafka | `generator.kafka` | `username`, `password`, `saslMechanism`, `tlsMode` | Nothing |
 | RabbitMQ and Amazon MQ | `generator.amqp` | `username`, `password`, `database` (the virtual host), `tlsMode` | Nothing |
-| Google Pub/Sub | `generator.pubsub` | `republish`, `subscriptionTopics`, `credentialsJson`, `credentialsFile`, `endpoint`, `emulatorHost` | Application Default Credentials and `PUBSUB_EMULATOR_HOST` |
+| Google Pub/Sub | `generator.pubsub` | `republish`, `subscriptionTopics`, `republishPublishes`, `topics`, `credentialsJson`, `credentialsFile`, `endpoint`, `emulatorHost` | Application Default Credentials and `PUBSUB_EMULATOR_HOST` |
 | Redis | `generator.redis` | `username`, `password`, `database`, `tlsMode`, `connectTimeout` | `REDISCLI_AUTH` |
 
 The address to publish to comes from `--test-against`, or from the recording when you leave it out. Credentials in an address are not used: for Redis they are rejected, and for AMQP only the host and port of an `amqp://` or `amqps://` address apply.
@@ -118,6 +118,8 @@ Speedscale mounts every Secret that the `generator` and `responder` credential b
 Set one or the other, not both. Service account, authorized user, impersonated service account and external account files are accepted; a file of another type is refused.
 
 **Permissions.** The topic is looked up from the subscription with `GetSubscription`, so the replay's credentials need `pubsub.subscriptions.get` on the subscription and `pubsub.topics.publish` on the topic. To publish to another topic, or when the replay cannot read the subscription, map the subscription to a topic in `subscriptionTopics`, with full names. A subscription whose topic was deleted must be mapped.
+
+**Publisher recordings.** With `republishPublishes`, the messages a recorded publisher sent are republished to their recorded topics; `topics` maps a recorded topic onto another, with full names. The credentials need `pubsub.topics.publish` on each topic. See [Load Pub/Sub from a publisher's recording](../../guides/message-brokers/google-pubsub.md#load-from-a-publisher).
 
 **Endpoint.** The replay publishes over TLS to `pubsub.googleapis.com:443`. Set `endpoint` to a `host:port` such as `us-east1-pubsub.googleapis.com:443` to publish through a regional endpoint.
 
