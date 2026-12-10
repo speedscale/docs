@@ -65,7 +65,7 @@ utc_now() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
 
 wait_for_java_agent() {
   local svc=$1 want=$2
-  kubectl rollout status "deployment/$svc" -n "$NAMESPACE" --timeout "$TIMEOUT"
+  kubectl rollout status "deployment/$svc" -n "$NAMESPACE" --timeout "$TIMEOUT" || return 1
   # After the rollout, every available pod runs this template.
   local has_agent
   has_agent=$(kubectl get deployment "$svc" -n "$NAMESPACE" -o json | jq '
@@ -93,13 +93,16 @@ start() {
 }
 
 stop() {
+  # Clean up every service, then fail if any step failed so no snapshot is taken.
+  local failed=0
   for svc in $SERVICES; do
-    proxymock cluster capture uninject --namespace "$NAMESPACE" --workload "$svc" -o json || true
+    proxymock cluster capture uninject --namespace "$NAMESPACE" --workload "$svc" -o json || failed=1
   done
   utc_now >> "$STATE_FILE"
   for svc in $JAVA_SERVICES; do
-    wait_for_java_agent "$svc" false || true
+    wait_for_java_agent "$svc" false || failed=1
   done
+  return "$failed"
 }
 
 snapshots() {
@@ -142,7 +145,7 @@ snapshots() {
 What each step checks:
 
 - **`start`** waits for the eBPF collector to be ready on every node, then turns capture on. eBPF attaches to running pods, so services without the Java Agent do not restart. For each JVM service, `--java-agent` starts a rollout, and the script waits until the new pods are available and their template loads the agent.
-- **`stop`** turns capture off for every service, even if one call fails. For JVM services this removes the agent and starts a second rollout. The script waits for it so the next pipeline step sees a stable service.
+- **`stop`** turns capture off for every service, even if one call fails, then exits with an error if any call failed so no snapshots are taken. For JVM services this removes the agent and starts a second rollout. The script waits for it so the next pipeline step sees a stable service.
 - **`snapshots`** creates one snapshot per service for the capture window, waits for processing, and fails if a snapshot is incomplete or has no traffic. It writes each ID to `snapshots.env`, for example `SNAPSHOT_ID_CHECKOUT`.
 
 Capture is on only between `start` and `stop`, so other traffic to these services during that window lands in the snapshot too. Run the pipeline in an environment where the end-to-end tests are the only traffic, or add filters to the snapshot.
