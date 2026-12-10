@@ -21,7 +21,7 @@ Each snapshot covers only the time capture was on, so it holds the traffic from 
 ## Prerequisites
 
 - The Speedscale Operator with eBPF capture enabled (`ebpf.enabled: true`). See [Kubernetes capture with eBPF and Java Agent](/guides/capture/kubernetes).
-- A CI runner with a kubeconfig for the cluster. It must be able to patch the target Deployments and read the `speedscale-nettap` DaemonSet in the `speedscale` namespace.
+- A CI runner with a kubeconfig for the cluster. It must be able to patch the target Deployments and read the `speedscale-nettap` DaemonSet and the `speedscale-nettap-targets` ConfigMap in the `speedscale` namespace.
 - A Speedscale API key for creating snapshots, stored as the `SPEEDSCALE_API_KEY` secret.
 - `kubectl`, `jq` and GNU `date` on the runner. GitHub-hosted Ubuntu runners include all three.
 
@@ -40,6 +40,7 @@ If Argo CD or Flux manages these workloads, its next sync reverts the annotation
 | SERVICES           | `cart checkout` | Deployments to capture, separated by spaces.                                        |
 | JAVA_SERVICES      | `checkout`      | The JVM services from `SERVICES`. These get the Java Agent and restart.             |
 | TIMEOUT            | 10m             | Maximum wait for each rollout and each snapshot.                                    |
+| CAPTURE_SETTLE     | 15              | Seconds to wait after capture targets appear, before the tests start.               |
 | UPLOAD_WAIT        | 120             | Seconds to wait after capture stops, so the last traffic reaches Speedscale.        |
 | SPEEDSCALE_API_KEY | (secret)        | API key created at https://app.speedscale.com/tenant.                               |
 
@@ -58,6 +59,7 @@ set -euo pipefail
 JAVA_SERVICES=${JAVA_SERVICES:-}
 TIMEOUT=${TIMEOUT:-10m}
 UPLOAD_WAIT=${UPLOAD_WAIT:-120}
+CAPTURE_SETTLE=${CAPTURE_SETTLE:-15}
 STATE_FILE=${STATE_FILE:-.speedscale-capture}
 
 is_java() { [[ " $JAVA_SERVICES " == *" $1 "* ]]; }
@@ -77,6 +79,19 @@ wait_for_java_agent() {
   fi
 }
 
+wait_for_capture_target() {
+  local svc=$1 deadline=$((SECONDS + 300))
+  # The operator adds a target to this ConfigMap and nettap reloads it on change.
+  until kubectl get configmap speedscale-nettap-targets -n speedscale \
+      -o jsonpath='{.data.config\.yaml}' | grep -qx "  - name: $NAMESPACE/$svc"; do
+    if (( SECONDS > deadline )); then
+      echo "$svc: no nettap capture target after 300s" >&2
+      return 1
+    fi
+    sleep 5
+  done
+}
+
 start() {
   kubectl rollout status daemonset/speedscale-nettap -n speedscale --timeout "$TIMEOUT"
   utc_now > "$STATE_FILE"
@@ -87,9 +102,13 @@ start() {
     fi
     proxymock cluster capture inject "${args[@]}"
   done
+  for svc in $SERVICES; do
+    wait_for_capture_target "$svc"
+  done
   for svc in $JAVA_SERVICES; do
     wait_for_java_agent "$svc" true
   done
+  sleep "$CAPTURE_SETTLE"
 }
 
 stop() {
@@ -144,7 +163,7 @@ snapshots() {
 
 What each step checks:
 
-- **`start`** waits for the eBPF collector to be ready on every node, then turns capture on. eBPF attaches to running pods, so services without the Java Agent do not restart. For each JVM service, `--java-agent` starts a rollout, and the script waits until the new pods are available and their template loads the agent.
+- **`start`** waits for the eBPF collector to be ready on every node, then turns capture on. It waits until the operator has added each service as a capture target for the collector, then waits `CAPTURE_SETTLE` seconds for the collector to load it. eBPF attaches to running pods, so services without the Java Agent do not restart. For each JVM service, `--java-agent` starts a rollout, and the script waits until the new pods are available and their template loads the agent.
 - **`stop`** turns capture off for every service, even if one call fails, then exits with an error if any call failed so no snapshots are taken. For JVM services this removes the agent and starts a second rollout. The script waits for it so the next pipeline step sees a stable service.
 - **`snapshots`** creates one snapshot per service for the capture window, waits for processing, and fails if a snapshot is incomplete or has no traffic. It writes each ID to `snapshots.env`, for example `SNAPSHOT_ID_CHECKOUT`.
 
