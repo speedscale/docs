@@ -9,6 +9,12 @@ sidebar_position: 1.8
 
 A network with no route to gcr.io or Docker Hub cannot pull Speedscale images. The offline bundle carries everything the [namespaced install](./kubernetes-namespaced.md) needs for one release in one directory. You check it inside your network and load it into your own registry, and the cluster never pulls from a public registry.
 
+## Release lines and end of support
+
+Offline bundles come from long-term release lines, not from the continuous build. Each line is named for the year and order it was cut, for example `2026.1`. Its releases are tagged with the release the line started from and a counter, for example `v2.5.1553-lts.2`. A fix reaches the line you run as a new release on that line, in a new bundle.
+
+Every line has an end-of-support date, and every binary on the line carries it. `proxymock version` and `proxymock bundle verify` show the line and its date. After the date, proxymock prints a warning on every run, and the forwarder logs one once a day. Nothing stops working. How long Speedscale fixes a line is set in your contract.
+
 ## What the bundle holds
 
 | Path | Contents |
@@ -32,7 +38,14 @@ The images are:
 
 ## Verify the bundle
 
-Run `proxymock bundle verify` on a machine inside your network. It contacts nothing outside that machine and needs no license or API key.
+The bundle arrives as `speedscale-airgap-<release>.tar` with a `.sha256` file next to it. Check the archive and unpack it:
+
+```bash
+sha256sum -c speedscale-airgap-<release>.tar.sha256
+tar -xf speedscale-airgap-<release>.tar
+```
+
+Then run `proxymock bundle verify` on a machine inside your network. It contacts nothing outside that machine and needs no license or API key.
 
 ```bash
 proxymock bundle verify ./speedscale-airgap-<release>
