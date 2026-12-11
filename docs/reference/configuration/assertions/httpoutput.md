@@ -63,9 +63,9 @@ Calls are compared for the whole run. There is no attribution of an outbound cal
 
 ### Google Pub/Sub publishes {#google-pubsub-publishes}
 
-A Google Pub/Sub `Publish` call is compared message by message, not call by call. Client libraries batch messages by count, size and delay, so the same messages can arrive in fewer or more calls under load, and a batch grouped differently is not a difference.
+A Google Pub/Sub `Publish` call, or a REST `:publish` call, is compared message by message, not call by call. Client libraries batch messages by count, size and delay, so the same messages can arrive in fewer or more calls under load, and a batch grouped differently is not a difference.
 
-Each message is grouped under its topic, as the endpoint `/google.pubsub.v1.Publisher/Publish/<topic>`, for example `/google.pubsub.v1.Publisher/Publish/projects/shop/topics/orders`. Counts are counts of messages. Use the endpoint in `includeOnly` or `ignore` to compare or leave out one topic, or `/google.pubsub.v1.Publisher/Publish` for every topic.
+Each message is grouped under its topic, as the endpoint `/google.pubsub.v1.Publisher/Publish/<topic>` whichever API sent it, for example `/google.pubsub.v1.Publisher/Publish/projects/shop/topics/orders`. Counts are counts of messages. Use the endpoint in `includeOnly` or `ignore` to compare or leave out one topic, or `/google.pubsub.v1.Publisher/Publish` for every topic.
 
 A message's fields are:
 
@@ -78,7 +78,7 @@ A message's fields are:
 
 The usual rules apply to these fields, so an order ID or timestamp that changes from message to message is not compared, while a changed amount or event type is an `ARGUMENT` difference on that field. Avro and protobuf data is compared as a whole value.
 
-A `Publish` call that cannot be decoded as a Pub/Sub request is compared as one call, like any other gRPC call.
+A `Publish` or `:publish` call that cannot be decoded as a Pub/Sub request is compared as one call, like any other call.
 
 ### Differences <a href="#differences" id="differences"></a>
 

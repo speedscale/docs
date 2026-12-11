@@ -1,6 +1,6 @@
 ---
 title: Google Pub/Sub
-description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock, and drive a subscriber under test by republishing the messages it received."
+description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock, and drive a subscriber under test by republishing the messages it received, or load a topic with the messages a publisher sent."
 sidebar_position: 11
 ---
 
@@ -12,6 +12,7 @@ sidebar_position: 11
 | Check retry behavior without a broker | [Mock a Pub/Sub subscriber](#mock-a-pubsub-subscriber) |
 | See whether a subscriber keeps up under load | [Republish recorded deliveries](#drive-a-subscriber-by-republishing) and [check the subscriber's backlog and acknowledgements](#check-that-the-subscriber-kept-up) |
 | Check what a publisher sent | [Catch a publisher regression](#catch-a-publisher-regression) |
+| Load a topic with what a publisher sent | [Load Pub/Sub from a publisher's recording](#load-from-a-publisher) |
 | Replay a push subscriber's HTTP handler | [Push subscriptions](#push-subscriptions) |
 
 ## Background
@@ -28,12 +29,12 @@ For more information about Google Pub/Sub, see the [Google Cloud Pub/Sub documen
 
 | Call | Capture | Mock | Replay |
 |---|---|---|---|
-| `Publish` | Yes, as gRPC | Yes, by topic with new message IDs ([mock a publisher](#mock-a-pubsub-publisher)) | Yes, as gRPC |
+| `Publish` | Yes, as gRPC | Yes, by topic with new message IDs ([mock a publisher](#mock-a-pubsub-publisher)) | Yes, as gRPC, or its messages can be [republished to load a topic](#load-from-a-publisher) |
 | `Acknowledge` and `ModifyAckDeadline` | Yes, as gRPC | Yes, without matching ([mock a subscriber](#mock-a-pubsub-subscriber)) | Yes, as gRPC |
 | Other unary calls, such as `GetSubscription` | Yes, as gRPC | Yes, as gRPC | Yes, as gRPC |
 | `Pull` | Yes, as gRPC | Yes, from the recorded messages ([mock a subscriber](#mock-a-pubsub-subscriber)) | Its messages can be republished to drive a subscriber |
 | `StreamingPull` | Yes, as a streamed gRPC call, kept in parts when it runs long | Yes, from the recorded messages ([mock a subscriber](#mock-a-pubsub-subscriber)) | Its messages can be republished to drive a subscriber |
-| REST `:pull`, `:acknowledge`, `:modifyAckDeadline` and `:publish` | Yes, as HTTP | Yes, as their gRPC equivalents are ([REST clients](#rest-clients)) | `:pull` messages can be republished to drive a subscriber |
+| REST `:pull`, `:acknowledge`, `:modifyAckDeadline` and `:publish` | Yes, as HTTP | Yes, as their gRPC equivalents are ([REST clients](#rest-clients)) | `:pull` messages can be republished to drive a subscriber, and `:publish` messages to load a topic |
 | Push deliveries to your service | Yes, as inbound HTTP | Not needed | Yes, as inbound HTTP ([push subscriptions](#push-subscriptions)) |
 
 Capture needs TLS interception, as for any gRPC service. A subscriber keeps its `StreamingPull` stream open and ends it by cancelling it; capture keeps such a stream as one or more parts of a [long-lived stream](/proxymock/grpc/long-lived-streams/), which the mock serves as one stream. proxymock and cloud capture both record streamed calls.
@@ -71,7 +72,7 @@ A `StreamingPull` for a subscription with no recorded `StreamingPull` or `Pull` 
 
 Every call is saved to the mock's observed output as a match or a miss. A `StreamingPull` is saved when the stream ends, with the requests the client sent and the messages the mock sent.
 
-The mock does not simulate exactly-once delivery or ordering-key delivery rules.
+The mock does not simulate exactly-once delivery.
 
 ### Redelivery
 
@@ -85,6 +86,17 @@ The mock redelivers a message the way Pub/Sub does when no retry policy is set:
 The ack deadline of a `StreamingPull` delivery is the `stream_ack_deadline_seconds` of the stream. A `ModifyAckDeadline` with more than 0 seconds extends it from the time it arrives. A `Pull` delivery has the Pub/Sub default deadline of 10 seconds, because the subscription's own deadline is not in the recording.
 
 Redelivery lets a recording test your subscriber's retry path, a poison message it keeps nacking, and the dead-letter handling it does itself. The mock has no dead-letter topic of its own.
+
+### Message ordering
+
+When the recorded subscription had message ordering turned on, the mock follows Pub/Sub's ordering-key rules for messages that carry an ordering key:
+
+- A key stays on the `StreamingPull` stream it was first sent on while that stream is open. Messages with that key wait for that stream, even when another stream on the subscription has room, and messages with other keys go to whichever stream asks. A `Pull` does not take a key a stream holds. When the stream ends, its keys go to the next stream or `Pull` that asks.
+- When a message is redelivered after a nack or an expired ack deadline, every message with the same key that was sent after it is redelivered too, in the order they were first sent, including messages already acknowledged. Messages with other keys are not affected.
+
+The mock reads whether ordering was on from the subscription properties that Pub/Sub sends on `StreamingPull` responses. A subscription recorded only with `Pull` or REST `:pull` calls has no such properties, so its messages are delivered without the ordering-key rules, as on a subscription without ordering. Each message keeps its ordering key either way.
+
+Messages always go out in the order they were recorded. Without ordering, two streams on the subscription can each receive messages with the same key, as they can from Pub/Sub.
 
 ### Faults and chaos
 
@@ -159,13 +171,24 @@ When the service under test publishes to Pub/Sub, the mock answers its `Publish`
 
 The mock answers a `Publish` to any topic that the recording holds a `Publish` to on the same host. It returns a new message ID for each message, whatever the messages hold and however they are batched. A `Publish` to a topic the recording never published to is matched by signature, like any other gRPC call.
 
+The mock refuses a `Publish` that Pub/Sub would refuse, with `INVALID_ARGUMENT`, and publishes none of its messages:
+
+- no messages, or more than 1,000
+- a request larger than 10 MB (10,000,000 bytes), the `request_size` limit that the client libraries batch under
+- a message with neither data nor attributes
+- more than 100 attributes on a message, an attribute key that is empty, starts with `goog` (other than the `googclient_` keys the client libraries add) or is longer than 256 bytes, or an attribute value longer than 1,024 bytes
+
+Where Pub/Sub's error message is known, the mock uses the same wording. It does not check messages against a topic's schema, because the schema is not in the recording.
+
+A message can be as large as Pub/Sub allows, although a recording keeps at most about 256 KiB of a gRPC message. A published message too large to keep is saved to the observed output without its body, as a partial call that still carries its message ID.
+
 Each published message is saved to the observed output as its own `Publish` call, with that one message and its message ID, so a comparison with the recording sees messages instead of batches. The call is tagged with `pubsubTopic`, `pubsubMessageId`, and `pubsubPublishCall`, which the messages of one batch share.
 
 ## Catch a publisher regression
 
 When the service under test publishes, its `Publish` calls are outbound calls, so a replay mocks them. With the [`httpOutput` assertion](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) in the test config, the replay also compares what the service published with the recording.
 
-It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. JSON data is compared field by field, along with each attribute and the ordering key. A changed amount or event type is reported on its field, such as `data.amount` or `attributes.eventType`, while IDs and timestamps that differ in every message are not compared. A message sent to another topic, or one fewer message than recorded, is reported too.
+It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. A REST `:publish` is compared the same way, under the same topic, so a publisher that moved between the REST API and gRPC is compared too. JSON data is compared field by field, along with each attribute and the ordering key. A changed amount or event type is reported on its field, such as `data.amount` or `attributes.eventType`, while IDs and timestamps that differ in every message are not compared. A message sent to another topic, or one fewer message than recorded, is reported too.
 
 To compare only one topic, set `includeOnly` to its endpoint:
 
@@ -182,7 +205,7 @@ To compare only one topic, set `includeOnly` to its endpoint:
 
 When the service under test is a subscriber, replaying its recorded calls to Pub/Sub would pull from the live subscription instead of feeding your service. Republish mode turns each message a recorded `StreamingPull` or `Pull` call received into a `Publish` of the same data, attributes and ordering key to the subscription's topic. Your subscriber then receives the messages again and acknowledges them itself.
 
-The recorded `Acknowledge`, `ModifyAckDeadline` and other subscriber calls are not replayed, because your subscriber makes them. `Publish` calls your service made still replay as gRPC.
+The recorded `Acknowledge`, `ModifyAckDeadline` and other subscriber calls are not replayed, because your subscriber makes them. `Publish` calls your service made still replay as gRPC, unless [`republishPublishes`](#load-from-a-publisher) is on too.
 
 Each message is one request on the report, shown as `/google.pubsub.v1.Publisher/Publish` with the topic it went to. The latency is the time Pub/Sub took to accept the message, not the time your subscriber took to process it. A message Pub/Sub refuses fails the request.
 
@@ -365,6 +388,46 @@ Every vUser republishes the same data. A subscriber that deduplicates on a busin
 
 Republished messages get new message IDs and publish times. Exactly-once delivery is not simulated.
 
+## Load Pub/Sub from a publisher's recording {#load-from-a-publisher}
+
+A publisher's recording can drive load into Pub/Sub itself: to load a topic and the subscriptions behind it, or to see how fast a project accepts messages. With `republishPublishes`, each message a recorded `Publish` or REST `:publish` call sent becomes one `Publish` of the same data, attributes and ordering key, sent with the replay's credentials instead of the recorded token. A client library batch of 100 messages becomes 100 requests on the report, each shown as `/google.pubsub.v1.Publisher/Publish` with the topic it went to and the time Pub/Sub took to accept it. A message Pub/Sub refuses fails the request.
+
+Add `generator.pubsub` to the test config, and map each recorded topic you want to move with full names:
+
+```json
+{
+  "generator": {
+    "pubsub": {
+      "republishPublishes": true,
+      "topics": {
+        "projects/shop/topics/orders": "projects/shop-staging/topics/orders"
+      }
+    }
+  }
+}
+```
+
+A topic that is not mapped is published to as recorded, so check the mapping before you point a replay at a production project. A short name such as `orders` is refused when the test config is validated. The [credentials, endpoint](#credentials-and-endpoint) and [emulator](#replay-into-the-pubsub-emulator) settings are the same as for republishing deliveries, and the credentials need `pubsub.topics.publish` on each topic.
+
+Choose the publisher's calls as the replay's tests:
+
+```bash
+proxymock replay --in proxymock/recorded-<timestamp> --tests-filter '(location CONTAINS "google.pubsub.v1.Publisher") OR (location CONTAINS ":publish")' --test-config pubsub-publisher-load
+```
+
+In your cluster, create the snapshot with the same `--tests-filter`.
+
+What is republished:
+
+- A publish that Pub/Sub refused in the recording is skipped. The client library's retry was recorded as a call of its own, and that one is republished.
+- Other publisher calls, such as `GetTopic`, are not replayed.
+- A `Publish` that was recorded without its messages is left out of the replay, and the replay reports it.
+- The publishes are not measured as deliveries: the report has no Pub/Sub ack metrics for them, and the replay does not wait for a backlog to drain. Watch the subscriptions behind the topic in Cloud Monitoring.
+
+vUsers, `--vus`, `--times` and request delay set the volume and pace, as in [load test a subscriber](#load-test-a-subscriber). Every vUser republishes the same messages, so add a [`pubsub_message`](#give-every-vuser-its-own-keys) transform when the subscribers deduplicate on a key. Messages that share an ordering key are published in recorded order within one vUser.
+
+`republish` and `republishPublishes` are independent. Turn both on to replay a service that receives and publishes, such as a worker that publishes a result for each message it handles.
+
 ## REST clients
 
 A client on the Pub/Sub REST API, such as the PHP library without its gRPC extension, calls custom methods over HTTP instead of gRPC. Capture records each call as HTTP with JSON bodies, in which message `data` is base64. The mock and republish read these calls as the gRPC calls they stand for:
@@ -380,7 +443,7 @@ The mock answers these calls for a Pub/Sub host once the recording holds a subsc
 
 A pull that finds no message ready waits up to one second for a nacked or expired message to come back before it answers `{}`, as Pub/Sub holds an idle pull open. A pull with `returnImmediately` set answers at once.
 
-The mock refuses a request Pub/Sub would refuse with the REST error Pub/Sub sends. A pull with `maxMessages` of 0, for example, gets HTTP 400 with `"status": "INVALID_ARGUMENT"`. A pull of a subscription with no recorded `:pull`, `Pull` or `StreamingPull` call, and a publish to a topic never published to, are matched by signature like any other HTTP request.
+The mock refuses a request Pub/Sub would refuse with the REST error Pub/Sub sends. A pull with `maxMessages` of 0, for example, gets HTTP 400 with `"status": "INVALID_ARGUMENT"`, and so does a publish that breaks one of the [publish limits](#mock-a-pubsub-publisher). A pull of a subscription with no recorded `:pull`, `Pull` or `StreamingPull` call, and a publish to a topic never published to, are matched by signature like any other HTTP request.
 
 The mock answers these calls through the same path as any HTTP match, so response transforms and chaos rules apply to them. A fault that fails a pull leaves its messages outstanding until their ack deadline passes, 10 seconds for a pull, and then redelivers them.
 
