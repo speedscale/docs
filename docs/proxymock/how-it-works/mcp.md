@@ -115,6 +115,21 @@ The second command explicitly selects every detected client and omits skills. `p
 
 Codex project setup writes `.codex/config.toml` and optional `.agents/skills`. The host still decides whether to trust project configuration. Installation never approves hooks or changes host trust settings.
 
+### GitHub Copilot in VS Code
+
+Sign in to GitHub Copilot and open the application folder in VS Code. Select **Copilot** in Chat. Open the Command Palette, run **MCP: Add Server**, and choose **Command (stdio)**. Enter `proxymock mcp run`, name the server `proxymock`, and choose **Global > Copilot Global**. If VS Code cannot find proxymock on Windows, get its executable path with `(Get-Command proxymock.exe).Source` in PowerShell and use that path in the server command. Keep the server on the same host as the Copilot session. [VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+
+On releases that accept `--client copilot`, you can register the server from PowerShell instead:
+
+```powershell
+proxymock mcp install --client copilot --scope user --dry-run
+proxymock mcp install --client copilot --scope user
+```
+
+User scope writes Copilot's `mcp-config.json` under `COPILOT_HOME` or `~/.copilot`. Project scope writes `.mcp.json` in the application folder. On both paths, Copilot starts proxymock over stdio.
+
+Start a fresh Copilot session in a synthetic training repository. Ask it to run the proxymock `inventory` tool with `offline: true`. Verify that the chat shows the tool invocation and an inventory result. Follow your organization's Copilot MCP policy and confirm that the selected recording can be shared with the model before you use recorded customer data. [Inventory tool reference](./mcp-tools.md#inventory)
+
 ### Preserve edits and remove an integration
 
 Managed installation leaves unowned or edited skills unchanged and refuses to overwrite an unowned or edited proxymock MCP entry. Keep the ownership record next to the client config (the config filename plus `.proxymock-install.json`). Older installations without a record remain unchanged; use `proxymock mcp json` for a manual config block instead of deleting unfamiliar entries.

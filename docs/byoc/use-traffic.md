@@ -21,7 +21,7 @@ There are three ways to run the pull, over the same bucket layout:
 
 The BYOC OpenTelemetry `awss3` exporter writes OTLP-JSON objects under the `byoc/` prefix, in hive-style `year=/month=/day=/hour=/minute=` partitions. When the bucket contains `_speedscale/byoc-layout.json`, proxymock reads it to enumerate workload-specific `namespace=/app=/…` prefixes directly, which makes a narrow pull cheap. The legacy Fluent Bit layout, with objects at the bucket root and hour-granularity partitions, is also supported.
 
-Point `--prefix` at `byoc/` for the current S3 and native GCS collector layouts. The [Azure chart uses a different layout](#azure-blob-storage). proxymock prunes the object listing by the time window before it downloads anything, so a tight `--from`/`--to` keeps the pull fast even against a large bucket.
+Point `--prefix` at `byoc/` for the current S3 and native GCS collector layouts. For Hive-style partitions, proxymock uses the time window to narrow the object listing before downloading. The [Azure chart uses a different layout](#azure-blob-storage).
 
 ### Direct S3 replay storage layout
 
@@ -132,6 +132,20 @@ The account URL contains the HTTPS storage account endpoint only, without a cont
 For connection-string authentication, set `AZURE_STORAGE_CONNECTION_STRING` securely in the process environment and omit `--azure-account-url`. Identity authentication uses `--azure-account-url` or `AZURE_STORAGE_ACCOUNT_URL`. Do not put a connection string or SAS token in command arguments, source-controlled values, or chat. Azure account-URL identity and connection-string settings are mutually exclusive.
 
 Azure imports share the traffic filters, DLP, limits, output formats, retries, cancellation, and `--follow` behavior of the other native importers. A limited viewing sample can omit dependencies or part of a journey; check completeness before replay. Azure cluster-reader discovery is unavailable, so the CLI, web server, or MCP process uses credentials on its own host. These traffic imports are separate from the snapshot-repository `--bucket-provider` workflows.
+
+#### Scope a pull to one dependency
+
+Use the prefix of a known capture date to restrict which objects Azure lists. Verify the blob names in your container first. For the standard chart, the date prefix is `YYYY/MM/DD/` in UTC. If your range spans midnight or you need to find delayed uploads outside that prefix, include the relevant date prefixes in separate pulls or use their common parent.
+
+```shell
+proxymock import azureblob \
+  --azure-account-url https://mystorageacct.blob.core.windows.net --bucket byoc \
+  --prefix 2026/06/13/ --from 2026-06-13T10:00:00Z --to 2026-06-13T10:10:00Z \
+  --namespace app-test --service checkout --direction out --endpoint /pricing/quote \
+  --out proxymock/pricing-sample --output json
+```
+
+The namespace and service select the captured application that made the dependency call. The endpoint filter matches a substring. These filters select records after proxymock reads each candidate blob. For an entire replay, include the inbound request and all required outbound calls. If the capture carries a shared trace ID, use `--trace-id` to select that flow.
 
 Older proxymock clients can upgrade or use the chart repository's [`azure-gather.py`](https://github.com/speedscale/speedscale-byoc/blob/main/scripts/azure-gather.py) fallback.
 
