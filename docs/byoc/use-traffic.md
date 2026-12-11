@@ -163,7 +163,16 @@ Set `storage-provider` to `gcs` for Google Cloud Storage or `azureblob` for Azur
 
 ## Pull from proxymock web {#web}
 
-In `proxymock web`, the import source picker offers a BYOC bucket as a source alongside local files. Select **Google Cloud Storage** for a native GCS pull using the proxymock process's Google ADC credentials, or **Azure Blob Storage** for a native Azure pull using its local Azure credentials. For Azure identity, supply the account URL; leave that field empty when using an environment connection string. Then give it the bucket, prefix, and a time window, and the imported run appears in the Run selector like any other recording, ready to explore in the Requests grid or replay.
+Open **Get traffic** in `proxymock web`. Select **Google Cloud Storage** to use the proxymock process's Google ADC credentials, or **Azure Blob Storage** to use its local Azure credentials.
+
+### Explore Azure traffic and drill into a request
+
+1. **Find the source.** In the [Azure portal](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-data-operations-portal#navigate-to-blobs-in-the-azure-portal), open your storage account, then **Data storage > Containers**. Select the container where your collector sends traffic. For the reference collector, blob names start with the UTC date, such as `2026/06/13/`. Use the container name and date folder in **Get traffic**. Enter the storage account URL when using Azure identity. Leave it blank when the proxymock process uses a connection string.
+2. **Start with the period you want to investigate.** Set **From** and **To** to the hours you care about. Use **Prefix** to keep the pull in the corresponding folder when you know where the traffic was written. Start with **Namespace** and **Service** if you know the application. A low **Limit** gives you a sample of matching records. It can still take time to find those matches, and a sample can omit parts of a request flow.
+3. **Drill into the sample.** When the pull completes, choose the imported recording in the **Run** selector. In **Requests**, narrow to an endpoint or status and select a row to inspect the request and response. Use the **Trace** view to follow related calls when the recording contains trace context.
+4. **Pull the slice you want to keep.** Reopen **Get traffic** with the same source. Use **Trace ID** for a known transaction, or use **Endpoint contains** and **Direction** for a dependency sample. For replay, include the inbound request and the outbound calls it needs, and verify the full flow is present before creating a snapshot.
+
+The **Get traffic** form imports records before the Requests grid can show them. The Azure container is the place to find the date folders before a pull.
 
 ## Next steps
 
