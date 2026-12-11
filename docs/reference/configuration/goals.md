@@ -43,3 +43,25 @@ These goals are evaluated on a cloud report, on a cluster replay with no Speedsc
 ## Pub/Sub subscriber goals
 
 A replay that republishes Google Pub/Sub deliveries reports whether the subscriber kept up: its backlog and ack rate from Cloud Monitoring, and, where the subscriber's own calls were captured, how many republished messages it acked and how fast. Use **too high**, for example `pubsubUnackedCount` too high at `0` or `pubsubBacklogEnd` too high at `0`. See [Check that the subscriber kept up](../../guides/message-brokers/google-pubsub.md#check-that-the-subscriber-kept-up) for every metric name.
+
+## Goals relative to a baseline report
+
+A goal can compare the metric with another report instead of a fixed value, to catch a release that got slower than the one before it:
+
+| Type | Fails when |
+|---|---|
+| `TOO_HIGH_VS_BASELINE` | The metric is higher than in the baseline report by more than `value` percent. |
+| `TOO_LOW_VS_BASELINE` | The metric is lower than in the baseline report by more than `value` percent. |
+
+```json
+{ "metricName": "browserLcpP95", "type": "TOO_HIGH_VS_BASELINE", "value": 10, "action": "ALERT" }
+```
+
+`baselineReportId` names the report to compare with. Left empty, the baseline is the previous release:
+
+- In Speedscale cloud, the most recent earlier report of the same snapshot and test config that measured the metric. When the report records the image of the system under test, reports of the same image are skipped, so a rerun of a release is compared with the release before it.
+- In proxymock, the workspace's most recent earlier run of the same test config that measured the metric.
+
+The baseline's value is read with the same location, method and labels as the goal. The goal's expected value shows the limit it computed, such as `<= 1,100 (baseline 1,000 +10%)`. With no baseline, the goal passes and reads `no baseline report`, so the first release measured becomes the baseline of the next.
+
+These types work on any report metric, such as `latencyP95` or `browserInpP95`. They are not available as [load plan](./endpoint-load-plans.md) goals.

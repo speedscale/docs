@@ -56,7 +56,9 @@ A run made by an older proxymock has only some of these files, so its report sho
 
 ## Browser journeys
 
-Pick a run that ran journeys on the **Requests** page and switch to **Journeys**. Each journey shows the web vitals of its last page: Largest Contentful Paint, First Contentful Paint, Time to First Byte and Cumulative Layout Shift. Above the journeys, the p95 of each vital across the run appears.
+Pick a run that ran journeys on the **Requests** page and switch to **Journeys**. Each journey shows the web vitals of its last page: Largest Contentful Paint, Interaction to Next Paint, time to interactive, Total Blocking Time, First Contentful Paint, Time to First Byte and Cumulative Layout Shift. Above the journeys, the p95 of each vital across the run appears. [Web vitals](/guides/browser-journeys/read-results.md#web-vitals) defines each.
+
+**Compare** on the Report view with an earlier run that ran journeys adds a **Web vitals** section: the p95 of each vital in both runs and each journey's vitals side by side, the largest slowdown first. A goal of type `TOO_HIGH_VS_BASELINE` in the test config compares with the workspace's previous run of that config on its own; see [Compare with the previous release](/guides/browser-journeys/read-results.md#compare-with-the-previous-release).
 
 A journey also lists the files Playwright kept for it. Screenshots and video play in the page, and every file can be downloaded. To open a trace, download it and run `npx playwright show-trace trace.zip`. For a failed screenshot comparison, **Accept as baseline** on the image marked actual writes it over the baseline in your journeys folder; see [Review changed screenshots](/guides/browser-journeys/playwright-config.md#review-changed-screenshots).
 

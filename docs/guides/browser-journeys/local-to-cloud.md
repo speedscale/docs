@@ -88,7 +88,7 @@ make replay
   ✓ shopper loads the item list (items.spec.ts:3) 272ms
 
 Browser journeys: 1 passed, 0 failed, 0 skipped
-Web vitals (p95 across journeys): LCP 32ms, FCP 32ms, TTFB 8.8ms, CLS 0
+Web vitals (p95 across journeys): LCP 32ms, INP 16ms, TTI 40ms, TBT 0ms, FCP 32ms, TTFB 8.8ms, CLS 0
 ```
 
 The journey passes with nothing listening on port 8081. `make replay` runs `proxymock replay --browser journeys --test-against http://localhost:3000 --browser-proxy http://localhost:4140`: `--test-against` is the frontend, and `--browser-proxy` sends the browser's API calls to the mock server.

@@ -19,7 +19,7 @@ Browser journey replays give you:
 - **No API tier to deploy.** The browser's calls to your APIs can be answered from a recording, so the frontend runs on its own with realistic data.
 - **Each step tied to the calls it made.** The report credits every request the browser sent to the Playwright action or step that caused it, and flags the calls the recording could not answer.
 - **Real APIs checked against the recording.** With mocks off, the browser calls the real APIs and the report names the calls whose answer differs from the recording.
-- **Web vitals as goals.** Largest Contentful Paint, First Contentful Paint, Time to First Byte and Cumulative Layout Shift are measured on every journey and can fail the replay like any other goal.
+- **Web vitals as goals.** Largest Contentful Paint, Interaction to Next Paint, time to interactive, Total Blocking Time, First Contentful Paint, Time to First Byte and Cumulative Layout Shift are measured on every journey and can fail the replay like any other goal, either above a fixed limit or by getting slower than the previous release.
 - **A screenshot and trace of every failure.** Playwright keeps them for failed journeys, and videos when you ask for them. The report shows the screenshot, plays the video and opens the trace in Playwright's trace viewer, without the trace leaving your browser.
 
 ## Watch Browser Journeys in action

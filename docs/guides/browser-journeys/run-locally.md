@@ -68,7 +68,7 @@ proxymock prints each journey as it finishes, then a summary:
   ✓ shopper sees a checkout button (checkout.spec.ts:3) 2.104s
 
 Browser journeys: 1 passed, 1 failed, 0 skipped
-Web vitals (p95 across journeys): LCP 412ms, FCP 388ms, TTFB 21ms, CLS 0
+Web vitals (p95 across journeys): LCP 412ms, INP 48ms, TTI 430ms, TBT 0ms, FCP 388ms, TTFB 21ms, CLS 0
 Traces, screenshots and videos Playwright kept: /var/folders/.../speedscale-browser/<run>/test-results
 ```
 
@@ -107,7 +107,9 @@ JOURNEY                                      RUNS  PASS  FLAKE RATE  P50    P95 
   proxymock journeys quarantine add 'shopper checks out' --file pay.spec.ts --project webkit --reason 'flake rate 75% over 4 runs'
 ```
 
-The journeys that pass least often come first. A journey is one test in one Playwright project, so the same test in two browsers is two rows. `~` marks a run where the journey passed only on a retry. `--limit` picks how many recent runs to include (20 by default, at most 50), `--dir` reads other output folders, and `--json` writes the history as JSON. proxymock web's **Journeys** view shows the same recent runs as a strip beside each journey, and the MCP `browser_journeys` tool's `history` action gives it to a coding agent.
+The journeys that pass least often come first. A journey is one test in one Playwright project, so the same test in two browsers is two rows. `~` marks a run where the journey passed only on a retry. `--limit` picks how many recent runs to include (20 by default, at most 50), `--dir` reads other output folders, and `--json` writes the history as JSON. proxymock web's **Journeys** view shows the same recent runs as a strip beside each journey, and the MCP `browser_journeys` tool's `history` action gives it to a coding agent. With `--json`, each run of a journey also carries its web vitals.
+
+To see how fast each page rendered compared with an earlier run, open the later run's **Report** view in proxymock web and **Compare** it with the earlier one: its **Web vitals** section puts each journey's LCP, INP, TTI and the rest side by side. To fail a run that got slower than the previous one, give the test config a [goal relative to a baseline](./read-results.md#compare-with-the-previous-release).
 
 The flake rate counts the runs a journey passed only on a retry, plus the times it went from passing to failing or back between runs. A journey is marked **flaky** when it passed on a retry in any run, or flipped at least twice: it broke and recovered with nothing changed for it. A journey that broke once and stayed broken flipped once, which is a regression, not a flake.
 
