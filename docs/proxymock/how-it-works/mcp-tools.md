@@ -326,8 +326,9 @@ Run:
 
 #### `browser_journeys`
 
-Write and repair Playwright browser journeys with the frontend's API calls answered from a recording by proxymock mock, so nothing clicked writes to a real system. Needs Node.js, @playwright/test (from the journeys directory or SPEEDSCALE_PLAYWRIGHT_DIR) and its Chromium.
+Run Playwright browser journeys against a frontend, and write and repair them with the frontend's API calls answered from a recording by proxymock mock, so nothing clicked writes to a real system. Needs Node.js, @playwright/test (from the journeys directory or SPEEDSCALE_PLAYWRIGHT_DIR) and its Chromium.
 
+- action=run runs the journeys (journeys-directory, default proxymock/journeys) against the frontend at url and returns each journey's result; the call fails when a journey fails. The frontend's API calls go to the real APIs, so no recording is needed, and capture records the services they reach. mock-from answers them from a recording instead, and a call it cannot answer fails its journey. cluster=true runs the journeys in a generator pod in the cluster the kubeconfig reaches (kube-context, namespace), with url as the cluster reaches the frontend, such as http://frontend.shop:80; it needs the Speedscale operator, and the report stays in the cluster. test-config names a config the journeys sign in with. Use this to run end-to-end journeys; the cluster tool's replay-start with browser takes more settings. Takes a minute or more.
 - action=record turns a journeys directory into an isolation test of the frontend: the frontend is real and every call it makes is answered from a recording. It runs the journeys (journeys-directory) once against the live frontend (url) and backend through a recorder, with the browser's clock pinned and its randomness seeded so requests that carry the time or a fresh ID repeat exactly, keeps only the API calls in out-directory with the journeys copied to &lt;out-directory&gt;/journeys, writes the workspace test config test-config (isolation on, goals: every journey passes, no call missed the mocks), then replays it with nothing but the frontend reachable. Sign-in comes from the test config named by from. The journeys must pass against the live app first, and their calls reach the real backend, so use a backend the user said is safe to test against. Replay it later with replay_traffic (test_config), in a cluster, or push it as a snapshot. Takes a few minutes.
 - action=sessions lists the recording's users, longest first.
 - action=create has a model write a journey from a description such as "sign in and open order #2": the model uses the frontend one action at a time, sees which API calls each action made and whether the recording answered them, and the actions that worked become a plain spec ending in the assertions it made. The spec is written to the journeys directory only when it passes a replay against the recording; otherwise the result has the spec and the reason. live=true uses the live backend instead and checks the spec against the calls it made itself, recorded to proxymock/created-&lt;time&gt;: for screens no recording reaches. Set it only when the user said the backend is one to test against; calls that may change data are blocked unless allow-writes, which needs the user's agreement. The page's accessibility tree goes to the model; secrets are filled from JOURNEY_&lt;NAME&gt; environment variables and never sent. Needs model (and model-endpoint for a local server such as Ollama). Takes a few minutes.
@@ -347,22 +348,26 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | `author` | boolean | no | discover: also write each planned journey against the live backend. Only when the user said that backend is one to test against. |
 | `baseline` | array | no | heal: replay output to find the newest run where each journey passed. history: replay output to read. Default: the workspace's results. |
 | `block` | array | no | create and discover: URL glob patterns of third-party hosts (tag managers, ad pixels, analytics), such as **/*.linkedin.com/**, aborted in the browser so they are not recorded and their beacons do not count as writes. |
+| `cluster` | boolean | no | run: run the journeys in the cluster the kubeconfig reaches instead of on this machine. |
 | `description` | string | no | create: what the journey does, such as "sign in and open order #2". Required for create. |
 | `file` | string | no | quarantine add: the journey's spec file relative to the journeys root. |
 | `from` | string | no | record: the test config the journeys sign in with (storage state, roles, tokens, env), copied into the new one. Default: the built-in regression config. |
 | `hint` | string | no | create and discover: notes such as which account to sign in with or pages to leave alone. Never a secret. |
 | `in-directory` | array | no | Recording of the browser or of the backend. Default: the proxymock workspace in the working directory. |
 | `journey` | string | no | heal: only journeys whose title contains this. quarantine add: the journey's title as history shows it (describe blocks and test title joined with " &gt; "). quarantine release: the title or the quarantine id. |
-| `journeys-directory` | string | no | create, discover and explore: where to write specs (default proxymock/journeys). heal: the journeys to heal (required). |
+| `journeys-directory` | string | no | create, discover and explore: where to write specs (default proxymock/journeys). run: the journeys to run (default proxymock/journeys). heal: the journeys to heal (required). |
+| `kube-context` | string | no | run with cluster: kubeconfig context to target. Default: the current-context. |
 | `limit` | number | no | history: most recent runs to include (default 20, at most 50). |
 | `live` | boolean | no | create: use the live backend, record its calls and check the spec against them, instead of answering from a recording. Only when the user said that backend is one to test against. |
 | `max-journeys` | number | no | discover: most journeys the plan proposes (default 5). |
 | `max-pages` | number | no | discover: most pages the crawl visits (default 25). |
+| `mock-from` | array | no | run: answer the frontend's API calls from this recording instead of the real APIs. |
 | `model` | string | no | create and discover: the model that plans, such as claude-sonnet-5-5 or qwen3:14b. Required for both. |
 | `model-api-key-env` | string | no | create and discover: the environment variable holding the model's API key (openai, anthropic, azure-openai). |
 | `model-endpoint` | string | no | create and discover: API root of an openai-compatible server, such as http://localhost:11434/v1 for Ollama. |
 | `model-provider` | string | no | create and discover: the provider of model. Default: openai-compatible with model-endpoint, else bedrock. |
 | `name` | string | no | create: the spec file name without .spec.ts. Default: from the description. |
+| `namespace` | string | no | run with cluster: namespace the journeys' generator runs in. Default: default. |
 | `out-directory` | string | no | record: the new recording, such as proxymock/recorded-app. Required for record. |
 | `project` | string | no | quarantine add: only in this Playwright project. Default: every project. |
 | `quarantine-action` | string | no | quarantine: list (default), add or release. |
@@ -371,9 +376,9 @@ Replay the journeys with replay_traffic (browser) through mock_server_start.
 | `session` | string | no | explore: the recorded session to follow, or a prefix of it. Default: the longest. |
 | `sign-in` | string | no | discover: a goal reached before the crawl, such as "sign in as alice@example.com". |
 | `start` | string | no | create, discover and explore: the page the user starts on, relative to the URL. Default: /. |
-| `test-config` | string | no | record: the workspace test config to write. Default: &lt;out-directory's name&gt;-isolation. |
+| `test-config` | string | no | record: the workspace test config to write. Default: &lt;out-directory's name&gt;-isolation. run: the test config the journeys run with, such as one that signs them in. Default: the built-in regression config. |
 | `ttl` | string | no | quarantine add: end it by itself after this Go duration, such as 336h. Default: until released. |
-| `url` | string | no | The running frontend, such as http://localhost:5173. Required for explore and heal. |
+| `url` | string | no | The running frontend, such as http://localhost:5173. Required for run, explore and heal. |
 | `verify` | boolean | no | record: replay the new recording as the isolation test (default true). |
 
 ### Analyze
