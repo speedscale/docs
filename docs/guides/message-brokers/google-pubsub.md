@@ -52,7 +52,7 @@ Your service is a Pub/Sub client when it publishes to a topic, reads a subscript
 
 ### Record your service
 
-Both options start from the same recording. Run your service against Pub/Sub, or the [Pub/Sub emulator](https://cloud.google.com/pubsub/docs/emulator), through proxymock, and send it the requests that make it publish:
+Both options start from the same recording. The steps below use proxymock on your machine; to record and replay in Kubernetes with Speedscale cloud, see [in your cluster](#client-recording-in-your-cluster). Run your service against Pub/Sub, or the [Pub/Sub emulator](https://cloud.google.com/pubsub/docs/emulator), through proxymock, and send it the requests that make it publish:
 
 ```mermaid
 flowchart LR
@@ -176,6 +176,73 @@ proxymock replay --in proxymock/recording --test-config publisher-load \
 Each message in the recorded calls becomes one `Publish` of the same data, attributes and ordering key, however the client library batched them. A recording of five published messages replayed by two vUsers three times sends 30 publishes, and a subscription on the target topic receives 30 messages, six copies of each. The report shows them under `/google.pubsub.v1.Publisher/Publish`, with the time Pub/Sub took to accept each one, and a message Pub/Sub refuses fails its request. The replay does not wait for the subscribers, so watch them in Cloud Monitoring, or pull the subscription, to see whether they kept up.
 
 To publish to a project instead of the emulator, leave out `emulatorHost` and give the replay credentials with `pubsub.topics.publish` on each target topic, as described in [credentials and endpoint](#credentials-and-endpoint). A recorded topic with no entry in `topics` is published to as recorded, so map every topic before you point a replay at a production project. Every vUser publishes the same messages, so when the subscribers deduplicate on a field, give each message its own value with a [`pubsub_message`](#give-every-vuser-its-own-keys) transform. The full rules are in [load Pub/Sub from a publisher's recording](#load-from-a-publisher).
+
+### In your cluster {#client-recording-in-your-cluster}
+
+The steps above use proxymock on your machine. The same two options run in Kubernetes: the Speedscale sidecar records your service where it runs, and Speedscale cloud replays the snapshot in the cluster, with the Speedscale responder in place of Pub/Sub.
+
+```mermaid
+flowchart LR
+  subgraph cluster[Your cluster]
+    gen[Speedscale generator] -->|recorded requests| svc[Your service with the sidecar]
+    svc -->|Publish, StreamingPull, Acknowledge| resp[Speedscale responder, in place of Pub/Sub]
+  end
+  snap[(Snapshot in Speedscale cloud)] --> gen
+  snap --> resp
+```
+
+**1. Record your service with the sidecar.** Add the inject annotation to its deployment:
+
+```yaml
+metadata:
+  annotations:
+    sidecar.speedscale.com/inject: "true"
+```
+
+Against Pub/Sub itself the calls go over TLS to `pubsub.googleapis.com:443`, so also [turn on outbound TLS interception](../../getting-started/installation/sidecar/tls.md). An emulator is reached in plaintext and needs nothing more. Send the service the requests that make it publish, then restart it, so that its `StreamingPull` stream ends and the sidecar writes it:
+
+```bash
+kubectl rollout restart deployment/orders-loop
+```
+
+When the pod stops, the sidecar waits up to 10 seconds for the service to close its connections, so the stream is written with every message the service received. In the **Traffic** viewer, the service shows its inbound requests and its calls to Pub/Sub, including the `StreamingPull` stream:
+
+![The Traffic viewer for orders-loop, with its inbound POST /orders requests and its Publish, StreamingPull, Acknowledge and ModifyAckDeadline calls to Pub/Sub](./google-pubsub/traffic.png)
+
+**2. Create a snapshot** of the time you recorded, from the Traffic viewer's **Save** button or with speedctl:
+
+```bash
+speedctl create snapshot --name orders-loop --service orders-loop --start 30m
+```
+
+The requests your service received become the snapshot's tests, and its Pub/Sub calls become its mocks.
+
+![The orders-loop snapshot, with five POST /orders requests as tests and the service's calls to the Pub/Sub emulator as mocks](./google-pubsub/snapshot.png)
+
+**3. Option 1: replay the snapshot against your service.** Start a replay of the snapshot on the service's workload from the dashboard's **Replay** button, or with speedctl:
+
+```bash
+speedctl infra replay orders-loop -n pubsub-roundtrip --snapshot-id <snapshot-id> --test-config-id regression
+```
+
+The replay restarts your service with the responder in place of Pub/Sub, and the responder answers its calls as the [mock](#run-against-the-mock) does: it accepts each `Publish` with a new message ID, sends the recorded messages on the service's `StreamingPull` stream, and answers its acknowledgements. To deliver the messages faster or more than once, set [`gapMultiple`](#deliver-faster-or-slower-than-recorded) and [`passes`](#serve-more-than-the-recorded-volume) under `responder.pubsub` in the test config.
+
+The report compares each response your service returned with the recording. Its **Mocked Responses** tab lists the Pub/Sub calls the responder answered:
+
+![The Mocked Responses tab of a passed replay of orders-loop, with the five Publish calls and the Acknowledge and ModifyAckDeadline calls the responder answered](./google-pubsub/report.png)
+
+To compare what the service published with the recording, add the [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) assertion shown in [option 1](#run-against-the-mock) to the test config. In the cluster the responder records what the service published, so no other setting is needed.
+
+**4. Option 2: drive messages into Pub/Sub** from the same recording. Create the snapshot with the publisher's calls as its tests, then replay it with a test config that turns on [`republishPublishes`](#load-from-a-publisher), as in [option 2](#drive-pubsub-from-a-recording):
+
+```bash
+speedctl create snapshot --name orders-publishes --service orders-loop --start 30m \
+  --tests-filter '(location CONTAINS "google.pubsub.v1.Publisher") OR (location CONTAINS ":publish")'
+```
+
+Replay it with that test config as described in [replay in your cluster](#replay-in-your-cluster). The generator publishes from the cluster with the credentials described in [credentials and endpoint](#credentials-and-endpoint), such as Workload Identity on GKE.
+
+The [Pub/Sub round trip lab](https://github.com/speedscale/mock-lab/tree/main/labs/pubsub-roundtrip) has Kubernetes manifests that run its service and the Pub/Sub emulator in a cluster for these steps.
 
 ## Record a subscriber in your cluster
 
