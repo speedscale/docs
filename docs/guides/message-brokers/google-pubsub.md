@@ -174,7 +174,7 @@ The mock answers a `Publish` to any topic that the recording holds a `Publish` t
 The mock refuses a `Publish` that Pub/Sub would refuse, with `INVALID_ARGUMENT`, and publishes none of its messages:
 
 - no messages, or more than 1,000
-- a request larger than 10 MiB (10,485,760 bytes)
+- a request larger than 10 MB (10,000,000 bytes), the `request_size` limit that the client libraries batch under
 - a message with neither data nor attributes
 - more than 100 attributes on a message, an attribute key that is empty, starts with `goog` (other than the `googclient_` keys the client libraries add) or is longer than 256 bytes, or an attribute value longer than 1,024 bytes
 
