@@ -25,7 +25,7 @@ Then:
 3. Enter the **URL**. It must be an https URL without a user name or password in it.
 4. Optional: enter a **Signing secret**. With one, every request carries a signature your endpoint can verify. See [Verify the signature](#verify-the-signature).
 5. Optional: add **Request headers**, such as an `Authorization` header your endpoint expects. Up to 10.
-6. Click **Check connection**, then **Send alert**. Confirm the request arrives at your endpoint, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
+6. Click **Check connection**. The alert is sent at once. Confirm the request arrives at your endpoint, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
 7. Click **Save**, then add the connection to a monitor under **Send alerts to**.
 
 The URL, the signing secret and the header values are secrets. Once saved, Speedscale shows only the URL's host, the header names and whether the connection is signed.

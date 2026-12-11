@@ -19,7 +19,7 @@ You need the Admin role in Speedscale and permission to add an incoming webhook 
 3. In Speedscale, open **Settings > Connections** and click **Add connection**.
 4. Choose **Slack** as the tool and enter a name. Naming the channel in it helps whoever picks connections for a monitor.
 5. Paste the **Incoming webhook URL**.
-6. Click **Check connection**, then **Send alert**. Confirm the message arrives in the channel, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
+6. Click **Check connection**. The alert is sent at once. Confirm the message arrives in the channel, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
 7. Click **Save**, then add the connection to a monitor under **Send alerts to**.
 
 The webhook URL is a secret: anyone who has it can post to the channel. Speedscale shows only its host once it is saved.

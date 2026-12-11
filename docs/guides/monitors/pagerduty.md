@@ -21,7 +21,7 @@ You need the Admin role in Speedscale and permission to add an integration to th
 5. Choose **PagerDuty** as the tool and enter a name. Naming the PagerDuty service in it helps whoever picks connections for a monitor.
 6. Choose the **Service region**: **US** unless your PagerDuty account is in the EU service region.
 7. Paste the **Integration key**.
-8. Click **Check connection**, then **Send alert**. This opens a real incident and pages whoever is on call for the service. Confirm the page arrives, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
+8. Click **Check connection**. The alert is sent at once. This opens a real incident and pages whoever is on call for the service. Confirm the page arrives, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
 9. Click **Save**, then add the connection to a monitor under **Send alerts to**.
 
 One connection sends to one PagerDuty service. To page different teams, add a connection for each service and give each monitor the right one.

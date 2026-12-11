@@ -47,7 +47,7 @@ An admin does this once for each PagerDuty service.
 1. In PagerDuty, add an **Events API V2** integration to the service whose on-call engineer should be paged, and copy its **Integration Key**.
 2. In Speedscale, open **Settings > Connections**, click **Add connection**, and choose **PagerDuty**.
 3. Enter a name such as `Checkout on-call`, choose the **Service region**, and paste the **Integration key**.
-4. Click **Check connection**, then **Send alert**. This pages whoever is on call, so tell them first. When the page has arrived, click **Send recovery**.
+4. Tell whoever is on call, then click **Check connection**. The alert is sent at once and pages them. When the page has arrived, click **Send recovery**.
 5. Click **Save**.
 
 See [Send alerts to PagerDuty](./pagerduty.md) for the details.

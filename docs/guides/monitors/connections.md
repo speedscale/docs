@@ -25,7 +25,7 @@ Connections are in **Settings**, on the **Connections** tab. Every role can see 
 2. Choose the **Tool**. It cannot change once the connection is saved.
 3. Enter a **Name**. Monitors list the connection by this name, and it must be unique among your connections, whatever the letter case.
 4. Enter what the tool needs. The page for each tool lists it.
-5. Click **Check connection** to send an alert through the connection before saving. See [Check a connection](#check-a-connection).
+5. Click **Check connection** to send an alert through the connection before saving. The alert is sent at once. See [Check a connection](#check-a-connection).
 6. Click **Save**.
 
 ![The Add connection dialog with PagerDuty chosen: a name, the service region and the integration key, with Check connection next to Save](./images/connections-add.png)
@@ -46,12 +46,12 @@ An API key, an integration key, a webhook URL, a signing secret and header value
 
 A connection check sends a real alert through the connection. It goes out the way a monitor's alert does, at the severity a monitor in breach uses, and it notifies whoever the tool notifies. It shows that an alert reaches a person, and not only that the tool accepts the key.
 
-1. Click **Check** on the connection's row, or **Check connection** in the add and edit dialog.
-2. Click **Send alert**. The dialog shows whether the tool accepted it, the HTTP status and the start of the tool's response.
+1. In the add or edit dialog, click **Check connection**. The alert is sent at once, with the settings in the dialog, saved or not. For a saved connection, click **Check** on its row, then **Send alert**.
+2. Read the answer. The dialog shows whether the tool accepted the alert, the HTTP status and the start of the tool's response.
 3. Confirm the alert arrived where you expect: the event in Datadog, the incident and the page in PagerDuty, the message in Slack, or the request at your webhook.
 4. Click **Send recovery** to close it.
 
-![The connection check dialog after Send alert: the alert was accepted, with the HTTP status and the tool's response](./images/connections-check.png)
+![The check dialog of a saved connection after Send alert: the alert was accepted, with the HTTP status and the tool's response](./images/connections-check.png)
 
 Things to know about a check:
 

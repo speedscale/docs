@@ -1,6 +1,6 @@
 ---
 title: Send alerts to Datadog
-description: "Send Speedscale traffic monitor alerts to Datadog as events: set up the connection with an API key and site, and see the event fields, tags and status each alert, re-send and resolve carries."
+description: "Send Speedscale traffic monitor alerts to Datadog as events: create the API key, add and check the connection, build a Datadog event monitor on the tags, and see the fields each alert, re-send and resolve carries."
 sidebar_position: 3
 ---
 
@@ -16,29 +16,96 @@ This page is about alerts from traffic monitors. To stream captured traffic and 
 
 ## Set up the connection
 
-You need the Admin role in Speedscale and an API key of the Datadog organization.
+The setup has six steps: create an API key, find your Datadog site, add the connection, check it, save it, and send a monitor's alerts to it.
 
-1. In Datadog, open **Organization Settings > API Keys** and create a key for Speedscale, or copy an existing one. An API key is enough. An application key is not needed.
-2. In Speedscale, open **Settings > Connections** and click **Add connection**.
-3. Choose **Datadog** as the tool and enter a name.
-4. Choose your **Datadog site**. It is the domain you sign in to Datadog on, without `app.`.
-5. Paste the **API key**.
-6. Click **Check connection**, then **Send alert**. Find the event in Datadog, then click **Send recovery**. See [Check a connection](./connections.md#check-a-connection).
-7. Click **Save**, then add the connection to a monitor under **Send alerts to**.
+You need the Admin role in Speedscale and a Datadog user who can create API keys. Sending a monitor's alerts to the connection takes the Developer role or above.
 
-The sites a connection can send to:
+### 1. Create an API key in Datadog
 
-| Site | Value |
+1. In Datadog, open **Organization Settings** and click the **API Keys** tab.
+2. Click **New Key**.
+3. Enter a name that says what the key is for, such as `speedscale-traffic-monitors`.
+4. Click **Create API key** and copy the key.
+
+An API key is enough. An application key is not needed.
+
+Use a key of its own for Speedscale. You can then revoke it without touching your Datadog Agents.
+
+### 2. Find your Datadog site
+
+The site is the domain you sign in to Datadog on, without `app.`.
+
+| You sign in at | Site | Datadog calls it |
+| --- | --- | --- |
+| `app.datadoghq.com` | `datadoghq.com` | US1 |
+| `us3.datadoghq.com` | `us3.datadoghq.com` | US3 |
+| `us5.datadoghq.com` | `us5.datadoghq.com` | US5 |
+| `app.datadoghq.eu` | `datadoghq.eu` | EU1 |
+| `ap1.datadoghq.com` | `ap1.datadoghq.com` | AP1 |
+| `ap2.datadoghq.com` | `ap2.datadoghq.com` | AP2 |
+| `uk1.datadoghq.com` | `uk1.datadoghq.com` | UK1 |
+| `app.ddog-gov.com` | `ddog-gov.com` | US1-FED |
+| `us2.ddog-gov.com` | `us2.ddog-gov.com` | US2-FED |
+
+An API key only works on the site of its own organization. A key sent to another site is refused with `403`.
+
+### 3. Add the connection in Speedscale
+
+1. In Speedscale, open **Settings** and click the **Connections** tab.
+2. Click **Add connection**.
+3. Choose **Datadog** as the tool. The tool cannot change once the connection is saved.
+4. Enter a **Name**, such as `Platform Datadog`. Monitors list the connection by this name.
+5. Choose your **Datadog site** from step 2.
+6. Paste the **API key** from step 1.
+
+![The Add connection dialog with Datadog chosen: the name Platform Datadog, the site datadoghq.com and an API key, with Check connection next to Save](./images/datadog-connection-add.png)
+
+Do not save yet. Check the connection first.
+
+### 4. Check the connection
+
+A check sends a real alert to Datadog with the settings in the dialog, at the status a monitor in breach uses. A Datadog monitor whose query matches the event fires.
+
+1. Click **Check connection**. The alert is sent at once.
+2. Read the answer in the dialog. **Alert accepted** with `HTTP status 202` means Datadog took the event. The text under it is the start of Datadog's answer.
+3. In Datadog, open the Events Explorer and search for `speedscale_connection_check:true`. The event is titled `Speedscale connection check: Platform Datadog` and has the status `error`.
+4. Back in Speedscale, click **Send recovery**. Datadog gets a second event with the status `ok` and the same aggregation key.
+
+![The Add connection dialog after Check connection: Alert accepted, HTTP status 202 and the start of Datadog's answer, with Send recovery under it](./images/datadog-connection-checked.png)
+
+If the alert is not accepted:
+
+| The dialog says | What to change |
 | --- | --- |
-| US1 | `datadoghq.com` |
-| US3 | `us3.datadoghq.com` |
-| US5 | `us5.datadoghq.com` |
-| EU1 | `datadoghq.eu` |
-| AP1 | `ap1.datadoghq.com` |
-| AP2 | `ap2.datadoghq.com` |
-| UK1 | `uk1.datadoghq.com` |
-| US1-FED | `ddog-gov.com` |
-| US2-FED | `us2.ddog-gov.com` |
+| **Alert not accepted** with `HTTP status 403` | The API key is not valid on that site. Check the site against the table in step 2, and that the key was copied whole and has not been revoked |
+| **Alert not accepted** with `HTTP status 429` or a `5xx` status | Datadog is limiting or failing requests. Wait a minute and click **Check connection** again |
+| **The tool could not be reached** | Speedscale got no answer from Datadog. Try again, and check the Datadog status page for your site |
+
+If the alert is accepted and you cannot find the event, check that you are signed in to the organization the key belongs to and that the time range of the Events Explorer includes the last few minutes.
+
+See [Check a connection](./connections.md#check-a-connection) for what else a check does.
+
+### 5. Save the connection
+
+Click **Save**. The connection is listed with its site. The API key is never shown again.
+
+![The Connections tab listing Platform Datadog with the tool Datadog, the site datadoghq.com, and Check, Edit and Delete on its row](./images/datadog-connections-list.png)
+
+To check a saved connection again, click **Check** on its row, then **Send alert** and **Send recovery**.
+
+To replace the key later, click **Edit**, paste the new key and save. Leave the field empty to keep the saved key.
+
+### 6. Send a monitor's alerts to the connection
+
+1. Open **Monitors** and click **New monitor**, or open a monitor and click **Edit**.
+2. Under **Send alerts to**, choose `Platform Datadog`. A monitor can send to up to 10 connections.
+3. Click **Create monitor** or **Save**.
+
+![The New monitor form with Platform Datadog chosen under Send alerts to](./images/monitor-form.png)
+
+From then on, the monitor posts an event to Datadog when its alert opens, each time the alert is sent again, and when it resolves. The alert's history on the monitor's page shows whether Datadog accepted each one.
+
+See [Create a traffic monitor](./create-a-monitor.md) for the rest of the form.
 
 ## What Datadog receives
 
@@ -167,19 +234,47 @@ An alert for one service in breach:
 | **Monitor cannot run**, sent once when a monitor stops being checked | `warn` | The tag `speedscale_monitor_error:true` |
 | **Monitor runs again**, sent when that clears | `ok` | The tag `speedscale_monitor_error:true` |
 
-A connection check has a real status, so a Datadog monitor built on Speedscale events fires on it. Add `-speedscale_connection_check:true` to that monitor's query to leave checks out.
+A connection check has a real status, so a Datadog monitor whose query matches it fires, such as one on `source:speedscale status:error`. Add `-speedscale_connection_check:true` to that monitor's query to leave checks out. A query on `speedscale_event` leaves them out already.
 
 The two monitor notices share the aggregation key `ss:<tenant id>:<monitor id>:error`, which is not the key of the monitor's alerts.
 
 ## Page from an alert
 
-To page someone from Datadog, create an event monitor in Datadog that matches the events you care about, for example:
+Speedscale posts events. Who is paged is decided by a Datadog event monitor that you build on them.
+
+1. In Datadog, open **Monitors > New Monitor** and choose **Event**.
+2. Under **Define the search query**, enter a query on the [tags](#tags). For alerts of the `checkout` service:
+
+   ```text
+   speedscale_event:(trigger OR renotify) service:checkout
+   ```
+
+3. Leave the monitor on the count of events. Under **Set alert conditions**, trigger when the count is **above or equal to** `1` over the last 15 minutes.
+4. Under **Configure notifications & automations**, write the message and notify the team or the on-call rotation that owns the service. `{{event.title}}` is the alert's title and `{{event.text}}` is its text.
+5. Save the monitor.
+
+More queries:
+
+| To match | Use |
+| --- | --- |
+| Alerts of one Speedscale monitor | `speedscale_event:(trigger OR renotify) speedscale_monitor:<monitor id>`. The id is the last part of the monitor page's address |
+| Alerts of one type | `speedscale_event:(trigger OR renotify) speedscale_type:payload_rule`, or `speedscale_type:new_surface` |
+| Alerts from a cluster or a namespace | `speedscale_event:(trigger OR renotify) kube_cluster_name:<cluster>`, or `kube_namespace:<namespace>` |
+| A monitor that cannot run | `speedscale_monitor_error:true status:warn` |
+| Connection checks | `speedscale_connection_check:true status:error` |
+
+A connection check carries no `speedscale_event` tag, so a query on `speedscale_event` never matches one. To prove the whole path to a person with a check, add checks to the query while you check, then take them out again:
 
 ```text
-source:speedscale speedscale_event:trigger service:checkout -speedscale_connection_check:true
+(speedscale_event:(trigger OR renotify) service:checkout) OR speedscale_connection_check:true
 ```
 
-Send its notification to the team or the on-call rotation that owns the service.
+A Datadog event monitor recovers when its window holds no matching event. It does not wait for the resolve from Speedscale. To keep it alerting for as long as the breach lasts:
+
+- match re-sends as well as the first alert, as the query above does
+- in Speedscale, set the monitor's **Send an open alert again** to an interval shorter than the Datadog monitor's window, such as every 10 minutes for a 15-minute window
+
+The Datadog monitor then recovers within one window of the last re-send.
 
 ## Delivery
 
