@@ -71,12 +71,12 @@ A message's fields are:
 
 | Field | What it holds |
 | --- | --- |
-| `data.<path>` | One field of JSON data, such as `data.amount` or `data.customer.id`. |
+| `data.<path>` | One field of JSON data, such as `data.currency` or `data.customer.id`. |
 | `data` | Data that is not JSON, as text, or as `base64:` followed by the bytes when it is not text. |
 | `attributes.<key>` | One attribute, such as `attributes.eventType`. |
 | `orderingKey` | The ordering key, when the message has one. |
 
-The usual rules apply to these fields, so an order ID or timestamp that changes from message to message is not compared, while a changed amount or event type is an `ARGUMENT` difference on that field. Avro and protobuf data is compared as a whole value.
+The usual rules apply to these fields. A field that has the same value in every recorded message is compared, so a changed currency or event type is an `ARGUMENT` difference on that field, such as `data.currency` or `attributes.eventType`. A field whose recorded values differ from message to message, such as an order ID, an amount or a timestamp, is not compared. Avro and protobuf data is compared as a whole value.
 
 A `Publish` or `:publish` call that cannot be decoded as a Pub/Sub request is compared as one call, like any other call.
 
