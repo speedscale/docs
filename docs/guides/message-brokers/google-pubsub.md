@@ -1,6 +1,6 @@
 ---
 title: Google Pub/Sub
-description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock, and drive a subscriber under test by republishing the messages it received, or load a topic with the messages a publisher sent."
+description: "Capture, mock and replay Google Pub/Sub traffic with Speedscale and proxymock: run a Pub/Sub client against the mock, drive a subscriber under test by republishing the messages it received, or load a topic with the messages a publisher sent."
 sidebar_position: 11
 ---
 
@@ -9,6 +9,8 @@ sidebar_position: 11
 | If you want to | Start here |
 | --- | --- |
 | Capture a publisher or subscriber on your machine | [Record Google Pub/Sub traffic](../../proxymock/message-brokers/record/google-pubsub.md) |
+| Run your service with no Pub/Sub, answered from its own recording | [Run your service against the mock](#run-against-the-mock) |
+| Send the messages your service published into a topic, at any volume | [Drive messages into Pub/Sub](#drive-pubsub-from-a-recording) |
 | Check retry behavior without a broker | [Mock a Pub/Sub subscriber](#mock-a-pubsub-subscriber) |
 | See whether a subscriber keeps up under load | [Republish recorded deliveries](#drive-a-subscriber-by-republishing) and [check the subscriber's backlog and acknowledgements](#check-that-the-subscriber-kept-up) |
 | Check what a publisher sent | [Catch a publisher regression](#catch-a-publisher-regression) |
@@ -39,6 +41,209 @@ For more information about Google Pub/Sub, see the [Google Cloud Pub/Sub documen
 
 Capture needs TLS interception, as for any gRPC service. A subscriber keeps its `StreamingPull` stream open and ends it by cancelling it; capture keeps such a stream as one or more parts of a [long-lived stream](/proxymock/grpc/long-lived-streams/), which the mock serves as one stream. proxymock and cloud capture both record streamed calls.
 
+## Use a recording of your Pub/Sub client {#client-recording}
+
+Your service is a Pub/Sub client when it publishes to a topic, reads a subscription, or does both, such as a service that queues its own work on a topic and processes it from a subscription on that topic. You record the service once, running for real against Pub/Sub. The recording can then be used in two ways:
+
+| Option | Your service | Pub/Sub | Use it to |
+| --- | --- | --- | --- |
+| [Run your service against the mock](#run-against-the-mock) | Runs for real and receives the recorded requests | Not needed: proxymock or the Speedscale responder answers in its place | Test the service on a laptop or in CI with the same messages every time, with no project, emulator or credentials |
+| [Drive messages into Pub/Sub](#drive-pubsub-from-a-recording) | Not needed | A real project or the emulator | Load a topic and the subscribers behind it with the messages your service published, at any volume |
+
+### Record your service
+
+Both options start from the same recording. The steps below use proxymock on your machine; to record and replay in Kubernetes with Speedscale cloud, see [in your cluster](#client-recording-in-your-cluster). Run your service against Pub/Sub, or the [Pub/Sub emulator](https://cloud.google.com/pubsub/docs/emulator), through proxymock, and send it the requests that make it publish:
+
+```mermaid
+flowchart LR
+  client[Your test client] -->|requests| inbound[proxymock :4143]
+  inbound --> svc[Your service :8080]
+  svc -->|Publish, StreamingPull, Acknowledge| outbound[proxymock :18085]
+  outbound --> pubsub[(Pub/Sub or the emulator :8085)]
+  inbound -.-> rec[(Recording)]
+  outbound -.-> rec
+```
+
+With the emulator on port 8085:
+
+```bash
+proxymock record --out proxymock/recording --app-port 8080 --map 18085=localhost:8085
+PUBSUB_EMULATOR_HOST=localhost:18085 ./your-service
+curl -X POST localhost:4143/orders -H 'Content-Type: application/json' -d '{"orderId":"ord-001","amount":10.5}'
+```
+
+The client library connects to `localhost:18085` directly, so `--map` puts proxymock between the service and Pub/Sub. Against the Pub/Sub service itself, record through proxymock's outbound proxy instead, as described in [Record Google Pub/Sub traffic](../../proxymock/message-brokers/record/google-pubsub.md).
+
+The recording holds the requests your service received under `localhost`, and its Pub/Sub calls under the Pub/Sub host: a `Publish` for each batch the client library sent and, when the service also subscribes, its `StreamingPull` stream with the messages it received and its `Acknowledge` and `ModifyAckDeadline` calls. Stop the service before you stop the recording, so its `StreamingPull` stream ends and is kept.
+
+### Option 1: Run your service against the mock {#run-against-the-mock}
+
+Your service runs for real in the recording and in the replay. What changes is the Pub/Sub it talks to: in the replay it is the mock, which plays Pub/Sub's publisher and subscriber roles from the recording, and the replay sends the service the requests you recorded.
+
+```mermaid
+flowchart LR
+  rec[(Recording)] --> replay[proxymock replay]
+  replay -->|recorded requests| svc[Your service :8080]
+  svc -->|Publish: accepted with new message IDs| mock[proxymock mock :18085, in place of Pub/Sub]
+  mock -->|StreamingPull: the recorded messages| svc
+  rec --> mock
+```
+
+Start the mock on the port the service recorded through, start the service against it, then replay the recorded requests:
+
+```bash
+proxymock mock --in proxymock/recording --map 18085=localhost:8085 --no-passthrough
+PUBSUB_EMULATOR_HOST=localhost:18085 ./your-service
+proxymock replay --in proxymock/recording --test-against http://localhost:8080 --fail-if 'requests.failed!=0'
+```
+
+No emulator or project is needed, and with `--no-passthrough` nothing reaches Pub/Sub. For each Pub/Sub call the service makes, the mock does this:
+
+- `Publish`: accepts the messages for any topic the recording published to, with a new message ID for each, as described in [mock a publisher](#mock-a-pubsub-publisher). A publish that Pub/Sub would refuse is refused.
+- `StreamingPull`: matches the stream by its subscription and sends the messages the recording received on that subscription, with their data, attributes, ordering key and message ID, at the recorded pace. See [mock a subscriber](#mock-a-pubsub-subscriber).
+- `Acknowledge` and `ModifyAckDeadline`: end or extend each delivery, and redeliver a message the service nacks or lets expire.
+
+The replay compares each response your service returns with the recorded one. Every call the mock served is in its observed output, tagged `HIT` when it came from the recording. To check what the service did with the messages it received, check its own state or output after the replay.
+
+To compare what the service published with the recording too, add the [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) assertion to a test config, for example in `proxymock/testconfigs/publish-check.json` made with `proxymock test-config new publish-check --from standard`:
+
+```json
+{
+  "type": "httpOutput",
+  "config": {
+    "includeOnly": "/google.pubsub.v1.Publisher/Publish"
+  }
+}
+```
+
+A local replay has no responder of its own, so it compares the publishes only when you give it that test config and the directory the mock wrote its observed output to:
+
+```bash
+proxymock mock --in proxymock/recording --out proxymock/results/mocked --map 18085=localhost:8085 --no-passthrough
+PUBSUB_EMULATOR_HOST=localhost:18085 ./your-service
+proxymock replay --in proxymock/recording --test-against http://localhost:8080 \
+  --test-config publish-check --mocks-out proxymock/results/mocked
+```
+
+A service that now publishes `order.placed` where the recording has `order.created` then fails the replay with an `ARGUMENT` difference on `attributes.eventType`. Without `--mocks-out` the assertion is reported as not evaluated and the replay can pass. A field whose recorded values differ from message to message, such as an order ID or an amount, is not compared, as described in [how calls are compared](../../reference/configuration/assertions/httpoutput.md#how-calls-are-compared).
+
+Two things to know before you rely on the subscription:
+
+- The service receives the messages that were recorded on its subscription, not the ones it publishes during the replay. The mock times them from the moment the service opens its stream, at the recorded gaps, whether or not the replay has sent the request that published them yet. A change that makes the service publish different data still delivers the recorded data, so compare what it published with `httpOutput`, as shown above.
+- The subscription has to be in the recording. When the service subscribed while you recorded, the mock has its messages. A recording of the publisher alone has no `StreamingPull` for the subscription, so the service receives nothing during the replay, even though the replay of its requests can pass.
+
+The mock serves each recorded message once per run. To serve them several times or faster than recorded, use [`--pubsub-passes`](#serve-more-than-the-recorded-volume) and [`--pubsub-gap-multiple`](#deliver-faster-or-slower-than-recorded). In your cluster, a replay of a snapshot that holds the service's Pub/Sub calls has the Speedscale responder answer them the same way.
+
+The [Pub/Sub round trip lab](https://github.com/speedscale/mock-lab/tree/main/labs/pubsub-roundtrip) in mock-lab runs this option end to end with a Go service that publishes orders to a topic and processes them from a subscription on the same topic.
+
+### Option 2: Drive messages into Pub/Sub {#drive-pubsub-from-a-recording}
+
+Your service does not run in this option. The replay reads the `Publish` calls it recorded and publishes the same messages to Pub/Sub itself, so the topic, and every subscriber behind it, gets the traffic your service sent, at the volume you choose.
+
+```mermaid
+flowchart LR
+  rec[(Recording)] -->|recorded Publish calls| replay[proxymock replay with republishPublishes]
+  replay -->|one Publish per message, for each vUser| topic[(Topic in Pub/Sub or the emulator)]
+  topic --> subA[Subscriber]
+  topic --> subB[Subscriber]
+```
+
+Create the target topic and a subscription on it, then save a test config that turns on [`republishPublishes`](#load-from-a-publisher) and maps the recorded topic to the target, with full names. This one publishes to the emulator:
+
+```json
+{
+  "id": "publisher-load",
+  "generator": {
+    "pubsub": {
+      "republishPublishes": true,
+      "emulatorHost": "localhost:8085",
+      "topics": {
+        "projects/shop/topics/orders": "projects/shop/topics/orders-load"
+      }
+    }
+  }
+}
+```
+
+Save it as `proxymock/testconfigs/publisher-load.json` and replay only the publisher's calls:
+
+```bash
+proxymock replay --in proxymock/recording --test-config publisher-load \
+  --tests-filter '(location CONTAINS "google.pubsub.v1.Publisher") OR (location CONTAINS ":publish")' \
+  --vus 2 --times 3
+```
+
+Each message in the recorded calls becomes one `Publish` of the same data, attributes and ordering key, however the client library batched them. A recording of five published messages replayed by two vUsers three times sends 30 publishes, and a subscription on the target topic receives 30 messages, six copies of each. The report shows them under `/google.pubsub.v1.Publisher/Publish`, with the time Pub/Sub took to accept each one, and a message Pub/Sub refuses fails its request. The replay does not wait for the subscribers, so watch them in Cloud Monitoring, or pull the subscription, to see whether they kept up.
+
+To publish to a project instead of the emulator, leave out `emulatorHost` and give the replay credentials with `pubsub.topics.publish` on each target topic, as described in [credentials and endpoint](#credentials-and-endpoint). A recorded topic with no entry in `topics` is published to as recorded, so map every topic before you point a replay at a production project. Every vUser publishes the same messages, so when the subscribers deduplicate on a field, give each message its own value with a [`pubsub_message`](#give-every-vuser-its-own-keys) transform. The full rules are in [load Pub/Sub from a publisher's recording](#load-from-a-publisher).
+
+### In your cluster {#client-recording-in-your-cluster}
+
+The steps above use proxymock on your machine. The same two options run in Kubernetes: the Speedscale sidecar records your service where it runs, and Speedscale cloud replays the snapshot in the cluster, with the Speedscale responder in place of Pub/Sub.
+
+```mermaid
+flowchart LR
+  subgraph cluster[Your cluster]
+    gen[Speedscale generator] -->|recorded requests| svc[Your service with the sidecar]
+    svc -->|Publish, StreamingPull, Acknowledge| resp[Speedscale responder, in place of Pub/Sub]
+  end
+  snap[(Snapshot in Speedscale cloud)] --> gen
+  snap --> resp
+```
+
+**1. Record your service with the sidecar.** Add the inject annotation to its deployment:
+
+```yaml
+metadata:
+  annotations:
+    sidecar.speedscale.com/inject: "true"
+```
+
+Against Pub/Sub itself the calls go over TLS to `pubsub.googleapis.com:443`, so also [turn on outbound TLS interception](../../getting-started/installation/sidecar/tls.md). An emulator is reached in plaintext and needs nothing more. Send the service the requests that make it publish, then restart it, so that its `StreamingPull` stream ends and the sidecar writes it:
+
+```bash
+kubectl rollout restart deployment/orders-loop
+```
+
+When the pod stops, the sidecar waits up to 10 seconds for the service to close its connections, so the stream is written with every message the service received. In the **Traffic** viewer, the service shows its inbound requests and its calls to Pub/Sub, including the `StreamingPull` stream:
+
+![The Traffic viewer for orders-loop, with its inbound POST /orders requests and its Publish, StreamingPull, Acknowledge and ModifyAckDeadline calls to Pub/Sub](./google-pubsub/traffic.png)
+
+**2. Create a snapshot** of the time you recorded, from the Traffic viewer's **Save** button or with speedctl:
+
+```bash
+speedctl create snapshot --name orders-loop --service orders-loop --start 30m
+```
+
+The requests your service received become the snapshot's tests, and its Pub/Sub calls become its mocks.
+
+![The orders-loop snapshot, with five POST /orders requests as tests and the service's calls to the Pub/Sub emulator as mocks](./google-pubsub/snapshot.png)
+
+**3. Option 1: replay the snapshot against your service.** Start a replay of the snapshot on the service's workload from the dashboard's **Replay** button, or with speedctl:
+
+```bash
+speedctl infra replay orders-loop -n pubsub-roundtrip --snapshot-id <snapshot-id> --test-config-id regression
+```
+
+The replay restarts your service with the responder in place of Pub/Sub, and the responder answers its calls as the [mock](#run-against-the-mock) does: it accepts each `Publish` with a new message ID, sends the recorded messages on the service's `StreamingPull` stream, and answers its acknowledgements. To deliver the messages faster or more than once, set [`gapMultiple`](#deliver-faster-or-slower-than-recorded) and [`passes`](#serve-more-than-the-recorded-volume) under `responder.pubsub` in the test config.
+
+The report compares each response your service returned with the recording. Its **Mocked Responses** tab lists the Pub/Sub calls the responder answered:
+
+![The Mocked Responses tab of a passed replay of orders-loop, with the five Publish calls and the Acknowledge and ModifyAckDeadline calls the responder answered](./google-pubsub/report.png)
+
+To compare what the service published with the recording, add the [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) assertion shown in [option 1](#run-against-the-mock) to the test config. In the cluster the responder records what the service published, so no other setting is needed.
+
+**4. Option 2: drive messages into Pub/Sub** from the same recording. Create the snapshot with the publisher's calls as its tests, then replay it with a test config that turns on [`republishPublishes`](#load-from-a-publisher), as in [option 2](#drive-pubsub-from-a-recording):
+
+```bash
+speedctl create snapshot --name orders-publishes --service orders-loop --start 30m \
+  --tests-filter '(location CONTAINS "google.pubsub.v1.Publisher") OR (location CONTAINS ":publish")'
+```
+
+Replay it with that test config as described in [replay in your cluster](#replay-in-your-cluster). The generator publishes from the cluster with the credentials described in [credentials and endpoint](#credentials-and-endpoint), such as Workload Identity on GKE.
+
+The [Pub/Sub round trip lab](https://github.com/speedscale/mock-lab/tree/main/labs/pubsub-roundtrip) has Kubernetes manifests that run its service and the Pub/Sub emulator in a cluster for these steps.
+
 ## Record a subscriber in your cluster
 
 eBPF capture and the legacy sidecar record a subscriber's `StreamingPull` with no extra setting, including the messages it received. Check that the recording holds `/google.pubsub.v1.Subscriber/StreamingPull` calls with messages before you create a snapshot from it.
@@ -68,7 +273,7 @@ The mock honors the `max_outstanding_messages` and `max_outstanding_bytes` that 
 
 Each recorded message is sent once per mock instance and subscription, unless you [serve more than the recorded volume](#serve-more-than-the-recorded-volume). Two subscribers on the same subscription share the recorded messages, as they share a real subscription, instead of both receiving all of them. A `Pull` takes from the same messages, so it gets only what the streams have not taken. Restart or reload the mock to send the messages again.
 
-A `StreamingPull` for a subscription with no recorded `StreamingPull` or `Pull` call returns `NOT_FOUND`. A `Pull` for such a subscription goes to the normal gRPC match instead, which can answer it from a `Pull` recorded by an older release. A subscription whose recordings hold no messages keeps its stream open and answers `Pull` with an empty response.
+When the recording holds a subscriber call for the Pub/Sub host, a `StreamingPull` for a subscription with no recorded `StreamingPull` or `Pull` call returns `NOT_FOUND`. A `Pull` for such a subscription goes to the normal gRPC match instead, which can answer it from a `Pull` recorded by an older release. A subscription whose recordings hold no messages keeps its stream open and answers `Pull` with an empty response. When the recording holds no subscriber call for the host at all, such as a recording of a publisher alone, the subscriber calls are matched by signature like any other gRPC call. With `--no-passthrough` they find no match and fail, so the subscriber receives nothing.
 
 Every call is saved to the mock's observed output as a match or a miss. A `StreamingPull` is saved when the stream ends, with the requests the client sent and the messages the mock sent.
 
@@ -188,7 +393,7 @@ Each published message is saved to the observed output as its own `Publish` call
 
 When the service under test publishes, its `Publish` calls are outbound calls, so a replay mocks them. With the [`httpOutput` assertion](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) in the test config, the replay also compares what the service published with the recording.
 
-It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. A REST `:publish` is compared the same way, under the same topic, so a publisher that moved between the REST API and gRPC is compared too. JSON data is compared field by field, along with each attribute and the ordering key. A changed amount or event type is reported on its field, such as `data.amount` or `attributes.eventType`, while IDs and timestamps that differ in every message are not compared. A message sent to another topic, or one fewer message than recorded, is reported too.
+It compares each published message on its own, grouped by topic, so a client library that batches the messages differently is not a difference. A REST `:publish` is compared the same way, under the same topic, so a publisher that moved between the REST API and gRPC is compared too. JSON data is compared field by field, along with each attribute and the ordering key. A field that has the same value in every recorded message is compared, so a changed currency or event type is reported on its field, such as `data.currency` or `attributes.eventType`. A field whose recorded values differ from message to message, such as an order ID, an amount or a timestamp, is not compared, so a publisher that sends the wrong amount for each order is not caught. A message sent to another topic, or one fewer message than recorded, is reported too.
 
 To compare only one topic, set `includeOnly` to its endpoint:
 

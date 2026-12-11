@@ -33,7 +33,7 @@ The mocks follow one model, with the differences listed per broker below:
 |---|---|---|---|
 | Kafka | Each `Fetch` returns the next recorded batch for its topic, partition and offset | On each fetch | The call is a miss and the mock closes the connection; the client reconnects and retries |
 | RabbitMQ and Amazon MQ | `Basic.Consume` starts pushing a recorded consumer's deliveries | All at once, in order | The mock answers as a broker that accepted the request would, and the call is a miss |
-| Google Pub/Sub | `StreamingPull` pushes, and `Pull` returns, the subscription's recorded messages | The recorded gaps, within the client's flow control | `StreamingPull` for an unrecorded subscription returns `NOT_FOUND` |
+| Google Pub/Sub | `StreamingPull` pushes, and `Pull` returns, the subscription's recorded messages | The recorded gaps, within the client's flow control | `StreamingPull` for an unrecorded subscription returns `NOT_FOUND`; with no subscriber call recorded for the host, it is matched by signature |
 | Redis Pub/Sub | Each subscription receives a recorded subscriber's messages | The recorded gaps | A command with no recording gets an error reply |
 
 ## Kafka {#kafka}
@@ -91,7 +91,7 @@ When the service under test is a Pub/Sub subscriber, the mock answers its subscr
 
 `StreamingPull` matches by subscription and sends the recorded deliveries within the client's flow-control limits. Unary `Pull` draws from the same messages. Two workers on one subscription share those messages. A nack or an expired ack deadline triggers a redelivery with the same message ID and a fresh ack ID. To serve the recorded volume more than once, use `--pubsub-passes`. To change the time between `StreamingPull` deliveries, [set a gap multiplier](../../guides/message-brokers/google-pubsub.md#deliver-faster-or-slower-than-recorded).
 
-The mock answers gRPC `Publish` calls by recorded topic. Use [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) to compare the events your app published, one message at a time. The [Pub/Sub guide](../../guides/message-brokers/google-pubsub.md#mock-a-pubsub-subscriber) covers retry behavior, mock limits and fault injection. [REST clients](../../guides/message-brokers/google-pubsub.md#rest-clients) can use the broker mock too.
+The mock answers gRPC `Publish` calls by recorded topic. A service that publishes to a topic and reads it back through a subscription gets both from one recording, as in [run your service against the mock](../../guides/message-brokers/google-pubsub.md#run-against-the-mock). Use [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) to compare the events your app published, one message at a time. The [Pub/Sub guide](../../guides/message-brokers/google-pubsub.md#mock-a-pubsub-subscriber) covers retry behavior, mock limits and fault injection. [REST clients](../../guides/message-brokers/google-pubsub.md#rest-clients) can use the broker mock too.
 
 ## Redis Pub/Sub {#redis-pubsub}
 
