@@ -115,7 +115,7 @@ Step 4 lists the dependencies each service called. Each one is mocked unless you
 
 ### Start
 
-Review the targets and mocks, then select **Start Replay**. **Run In Terminal** shows the same replay as a `speedctl infra replay` command, with one `--route` for each service.
+Review the targets and mocks, then select **Start Replay**. **Run in terminal** shows the same replay as a `speedctl infra replay` command, with one `--route` for each service.
 
-![The Start Replay button and the Run In Terminal command, with a route for banking-accounts and one for banking-user](./replay-wizard-summary.png)
+![The Start Replay button and the Run in terminal command, with a route for banking-accounts and one for banking-user](./replay-wizard-summary.png)
 

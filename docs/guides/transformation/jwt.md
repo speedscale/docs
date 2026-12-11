@@ -58,7 +58,7 @@ Speedscale provides a replay wizard that simplifies the process of configuring J
 
 When you open the replay wizard, Speedscale analyzes your snapshot and displays all detected JWTs along with their status:
 
-![The Authentication and Resigning step of the replay wizard, with a JWT Locations table listing the expiry, service, endpoint and location of each JWT](./jwt/jwt-list.png)
+![The Authentication step of the replay wizard, with a JWT locations table listing the expiry, service, endpoint and location of each JWT](./jwt/jwt-list.png)
 
 ### JWT Details
 
@@ -66,7 +66,7 @@ Clicking a JWT in the list opens **JWT Details**, which shows the encoded token 
 - Token header information (algorithm and type)
 - Token claims (issuer, subject, audience, expiration time, etc.)
 
-The JWT Locations table itself shows the expiration status and where the token appears in the traffic.
+The JWT locations table itself shows the expiration status and where the token appears in the traffic.
 
 ![The Decoded column of JWT Details, with a header of HS256 and JWT and a payload with sub, userId, roles and exp claims](./jwt/jwt-details.png)
 
