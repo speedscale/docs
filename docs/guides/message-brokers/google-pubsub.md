@@ -103,11 +103,33 @@ No emulator or project is needed, and with `--no-passthrough` nothing reaches Pu
 - `StreamingPull`: matches the stream by its subscription and sends the messages the recording received on that subscription, with their data, attributes, ordering key and message ID, at the recorded pace. See [mock a subscriber](#mock-a-pubsub-subscriber).
 - `Acknowledge` and `ModifyAckDeadline`: end or extend each delivery, and redeliver a message the service nacks or lets expire.
 
-The replay compares each response your service returns with the recorded one. Add the [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) assertion to compare what the service published too, message by message. To check what the service did with the messages it received, check its own state or output after the replay. Every call the mock served is in its observed output, tagged `HIT` when it came from the recording.
+The replay compares each response your service returns with the recorded one. Every call the mock served is in its observed output, tagged `HIT` when it came from the recording. To check what the service did with the messages it received, check its own state or output after the replay.
+
+To compare what the service published with the recording too, add the [`httpOutput`](../../reference/configuration/assertions/httpoutput.md#google-pubsub-publishes) assertion to a test config, for example in `proxymock/testconfigs/publish-check.json` made with `proxymock test-config new publish-check --from standard`:
+
+```json
+{
+  "type": "httpOutput",
+  "config": {
+    "includeOnly": "/google.pubsub.v1.Publisher/Publish"
+  }
+}
+```
+
+A local replay has no responder of its own, so it compares the publishes only when you give it that test config and the directory the mock wrote its observed output to:
+
+```bash
+proxymock mock --in proxymock/recording --out proxymock/results/mocked --map 18085=localhost:8085 --no-passthrough
+PUBSUB_EMULATOR_HOST=localhost:18085 ./your-service
+proxymock replay --in proxymock/recording --test-against http://localhost:8080 \
+  --test-config publish-check --mocks-out proxymock/results/mocked
+```
+
+A service that now publishes `order.placed` where the recording has `order.created` then fails the replay with an `ARGUMENT` difference on `attributes.eventType`. Without `--mocks-out` the assertion is reported as not evaluated and the replay can pass. A field whose recorded values differ from message to message, such as an order ID or an amount, is not compared, as described in [how calls are compared](../../reference/configuration/assertions/httpoutput.md#how-calls-are-compared).
 
 Two things to know before you rely on the subscription:
 
-- The service receives the messages that were recorded on its subscription, not the ones it publishes during the replay. The mock times them from the moment the service opens its stream, at the recorded gaps, whether or not the replay has sent the request that published them yet. A change that makes the service publish different data still delivers the recorded data, so compare what it published with `httpOutput`.
+- The service receives the messages that were recorded on its subscription, not the ones it publishes during the replay. The mock times them from the moment the service opens its stream, at the recorded gaps, whether or not the replay has sent the request that published them yet. A change that makes the service publish different data still delivers the recorded data, so compare what it published with `httpOutput`, as shown above.
 - The subscription has to be in the recording. When the service subscribed while you recorded, the mock has its messages. A recording of the publisher alone has no `StreamingPull` for the subscription, so the service receives nothing during the replay, even though the replay of its requests can pass.
 
 The mock serves each recorded message once per run. To serve them several times or faster than recorded, use [`--pubsub-passes`](#serve-more-than-the-recorded-volume) and [`--pubsub-gap-multiple`](#deliver-faster-or-slower-than-recorded). In your cluster, a replay of a snapshot that holds the service's Pub/Sub calls has the Speedscale responder answer them the same way.
