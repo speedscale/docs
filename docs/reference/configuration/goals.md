@@ -43,3 +43,26 @@ These goals are evaluated on a cloud report, on a cluster replay with no Speedsc
 ## Pub/Sub subscriber goals
 
 A replay that republishes Google Pub/Sub deliveries reports whether the subscriber kept up: its backlog and ack rate from Cloud Monitoring, and, where the subscriber's own calls were captured, how many republished messages it acked and how fast. Use **too high**, for example `pubsubUnackedCount` too high at `0` or `pubsubBacklogEnd` too high at `0`. See [Check that the subscriber kept up](../../guides/message-brokers/google-pubsub.md#check-that-the-subscriber-kept-up) for every metric name.
+
+## Goals relative to a baseline report
+
+A goal can compare the metric with another report instead of a fixed value, to catch a release that got slower than the one before it:
+
+| Type | Fails when |
+|---|---|
+| `TOO_HIGH_VS_BASELINE` | The metric is higher than in the baseline report by more than `value` percent. |
+| `TOO_LOW_VS_BASELINE` | The metric is lower than in the baseline report by more than `value` percent. |
+
+```json
+{ "metricName": "browserLcpP95", "type": "TOO_HIGH_VS_BASELINE", "value": 10, "action": "ALERT" }
+```
+
+`baselineReportId` names the report to compare with. Left empty, the baseline is the previous release:
+
+- In Speedscale cloud, the most recent earlier report of the same snapshot and test config that measured the metric. When the report records the image of the system under test, reports of a different image come first, so a rerun of a release is compared with the release before it. Reports of the same image are used only when no other report measured the metric, so a tag that every build shares, such as `latest`, still finds the previous report.
+- In proxymock, the workspace's most recent earlier run of the same test config that measured the metric.
+- In a cluster replay started from proxymock without Speedscale cloud (`proxymock cluster replay start`, the `cluster` MCP tool or proxymock web), the most recent earlier cluster replay of the same test config in the same kubeconfig context that finished `PASSED` or `MISSED_GOALS` and measured the metric. The cluster keeps no report history, so proxymock keeps each finished report it reads in the workspace, as `proxymock/reports/<report id>.json`, and sends the previous one to the cluster with the next replay. Keep that directory between runs, in CI too, or the next replay has no baseline. `baselineReportId` names a report in that directory. The cluster needs Speedscale v2.5.1601 or later: an older operator treats a baseline goal as a fixed limit, so proxymock refuses to start a replay with one there.
+
+The baseline's value is read with the same location, method and labels as the goal. The goal's expected value shows the limit it computed, such as `<= 1,100 (baseline 1,000 +10%)`. On browser vitals a change smaller than 50 ms (0.05 for CLS) never fails the goal, so a baseline near 0, such as TBT on a page with no long tasks, does not fail on a small blip: the expected value then reads `<= 50 (baseline 0 +50)`. With no baseline, the goal passes and reads `no baseline report`, so the first release measured becomes the baseline of the next.
+
+These types work on any report metric, such as `latencyP95` or `browserInpP95`. They are not available as [load plan](./endpoint-load-plans.md) goals.

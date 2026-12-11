@@ -40,6 +40,7 @@ endpoint falls outside service level objectives.
 - **Slow request outliers**: requests that are slow here but were not among the baseline's slowest, and the reverse. Two replays of the same snapshot pair each request with its counterpart.
 - **Status, baseline vs this report**: the response status breakdown of each.
 - **Error clusters** and **Security findings**: new, persistent and resolved.
+- **Web vitals**: for two replays that ran [browser journeys](../browser-journeys/index.md), the p95 of each vital in both reports and each journey's vitals side by side, the journey with the largest slowdown first. A change is marked worse or better when it is more than 10% and more than 50 ms (0.05 for CLS). See [Compare with the previous release](../browser-journeys/read-results.md#compare-with-the-previous-release).
 
-Reports analyzed before the analysis was stored cannot be compared and say so. To compare their SQL, use [Compare SQL with...](../databases/sql-statements.md#compare-the-sql-of-two-recordings).
+Reports analyzed before the analysis was stored cannot be compared and say so, though their web vitals still are. A replay that ran only browser journeys has no request analysis to compare, so it shows the web vitals alone. To compare their SQL, use [Compare SQL with...](../databases/sql-statements.md#compare-the-sql-of-two-recordings).
 

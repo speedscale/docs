@@ -68,11 +68,27 @@ Under the steps, the tab shows the web vitals of the last page the journey was o
 | Vital | Measures |
 |---|---|
 | LCP | Largest Contentful Paint measures when the main image or text block appears. |
+| INP | Interaction to Next Paint measures how long the page took to respond to the journey's clicks, taps and key presses: the slowest interaction, from input to the next frame, leaving out one in every 50. A journey that never interacts with the page has no INP. |
+| TTI | Time to interactive measures when the page was first usable: the end of the last long task (main-thread work over 50 ms) before 5 seconds without one, and never before DOMContentLoaded. |
+| TBT | Total Blocking Time adds up each long task's time past 50 ms between FCP and TTI: how long the page was too busy to respond while it loaded. |
 | FCP | First Contentful Paint measures when the first visible text or image appears. |
 | TTFB | Time to First Byte measures how long it takes for the first byte of the page's response to arrive. |
 | CLS | Cumulative Layout Shift measures unexpected movement on the page. |
 
-Above the table, the tab shows each metric's 95th percentile (p95) across the journeys. A slow LCP alongside a high TTFB points you to the page's initial response. A slow LCP with a steady TTFB is a reason to look at later loading and rendering. Compare runs with similar browsers, targets, and mock settings. Numbers from a controlled replay describe that test run, while field measurements describe what real users experienced across devices and networks. [Web Vitals and lab versus field measurement](https://web.dev/articles/vitals) · [First Contentful Paint](https://web.dev/articles/fcp) · [Time to First Byte](https://web.dev/articles/ttfb)
+The journey also records when DOMContentLoaded and load fired. INP, TTI and TBT need Chromium's interaction and long task timings, so journeys in Firefox and WebKit report only the others.
+
+TTI and TBT measure loading. A long task that starts after the journey's first click or key press is that interaction's work, which INP measures, so it does not move TTI. Unlike Lighthouse, TTI does not wait for the network to go quiet: the journey's API calls are answered from a recording, so network activity says little about the page. When the journey leaves the page before 5 quiet seconds pass, TTI is the end of the last long task seen.
+
+Above the table, the tab shows each metric's 95th percentile (p95) across the journeys. A slow LCP alongside a high TTFB points you to the page's initial response. A slow LCP with a steady TTFB is a reason to look at later loading and rendering. Compare runs with similar browsers, targets, and mock settings. Numbers from a controlled replay describe that test run, while field measurements describe what real users experienced across devices and networks. [Web Vitals and lab versus field measurement](https://web.dev/articles/vitals) · [Interaction to Next Paint](https://web.dev/articles/inp) · [Total Blocking Time](https://web.dev/articles/tbt) · [First Contentful Paint](https://web.dev/articles/fcp) · [Time to First Byte](https://web.dev/articles/ttfb)
+
+To measure the pages that matter on every release:
+
+- Give each key page its own short journey that opens it, waits for it to be ready and, for INP, uses it the way a user would. Vitals describe the journey's last page, so a journey that walks through five pages measures only the fifth.
+- Register each of those journeys several times, or replay the run 3 to 5 times, so the p95 is not one sample.
+- Block third-party scripts such as analytics and chat widgets with `blockPatterns` (`--browser-block` in proxymock), in every run you compare. They vary from run to run and would hide your own changes.
+- Measure a production build of the frontend. A dev server's unbundled code is slower and changes with its cache.
+
+Then [compare each release with the previous one](#compare-with-the-previous-release).
 
 ## Accessibility
 
@@ -80,7 +96,7 @@ A replay that [scans for accessibility violations](./playwright-config.md#access
 
 ## History
 
-When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, how often it passed, and its flake rate over them. The flake rate counts the runs the journey passed only on a retry plus the times it went from passing to failing or back. A journey that passed on a retry, or flipped at least twice, is marked **Flaky**. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys.
+When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, how often it passed, and its flake rate over them. The flake rate counts the runs the journey passed only on a retry plus the times it went from passing to failing or back. A journey that passed on a retry, or flipped at least twice, is marked **Flaky**. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys. Each run in the strip also carries the journey's LCP, INP and TTI in that run, so a page that got slower shows where it started.
 
 ## Quarantine
 
@@ -130,6 +146,9 @@ A replay passes or fails on its goals, like any other replay. These metrics are 
 | `browserFcpP50`, `browserFcpP95`, `browserFcpMax` | First Contentful Paint across journeys, in milliseconds. |
 | `browserTtfbP50`, `browserTtfbP95`, `browserTtfbMax` | Time to First Byte across journeys, in milliseconds. |
 | `browserClsP50`, `browserClsP95`, `browserClsMax` | Cumulative Layout Shift across journeys. |
+| `browserInpP50`, `browserInpP95`, `browserInpMax` | Interaction to Next Paint across the journeys that interacted with their page, in milliseconds. |
+| `browserTtiP50`, `browserTtiP95`, `browserTtiMax` | Time to interactive across journeys, in milliseconds. |
+| `browserTbtP50`, `browserTbtP95`, `browserTbtMax` | Total Blocking Time across journeys, in milliseconds. |
 | `browserA11yViolationCount` | Accessibility violations across journeys, counting each rule once per page. Only when the run scans. |
 | `browserA11yCriticalCount`, `browserA11ySeriousCount` | Those of critical and of serious impact. |
 | `browserA11yPagesScanned` | The pages the scan checked. |
@@ -146,3 +165,25 @@ For example, to fail the replay when any journey fails or when p95 LCP is over 2
 ```
 
 See [Goals](../../reference/configuration/goals.md) for how goals work.
+
+## Compare with the previous release
+
+A fixed ceiling catches a page that got slow. To catch a page that got slower than it was, compare each release with the one before it.
+
+**Gate the release.** A goal of type `TOO_HIGH_VS_BASELINE` fails the replay when the metric is higher than in the baseline report by more than its value, in percent. `TOO_LOW_VS_BASELINE` does the same for a drop. With no `baselineReportId`, the baseline is the previous release: the most recent earlier report of the same snapshot and test config that measured the metric. When the report records the image of the system under test, reports of a different image come first, so a rerun of a release is compared with the release before it. Reports of the same image are a fallback, used when no other report measured the metric, so with a tag every build shares, such as `latest`, a rerun can be compared with an earlier run of the same release. A cluster replay that runs without Speedscale cloud compares with the previous one that proxymock kept in the workspace; see [Goals relative to a baseline report](/reference/configuration/goals#goals-relative-to-a-baseline-report). For example, to fail a release whose p95 LCP, INP or TTI is more than 10% slower than the previous release, or over the Core Web Vitals "good" thresholds:
+
+```json
+"rules": [
+  { "metricName": "browserJourneyPassPct", "type": "TOO_LOW", "value": 100, "action": "ALERT" },
+  { "metricName": "browserLcpP95", "type": "TOO_HIGH_VS_BASELINE", "value": 10, "action": "ALERT" },
+  { "metricName": "browserInpP95", "type": "TOO_HIGH_VS_BASELINE", "value": 10, "action": "ALERT" },
+  { "metricName": "browserTtiP95", "type": "TOO_HIGH_VS_BASELINE", "value": 10, "action": "ALERT" },
+  { "metricName": "browserLcpP95", "type": "TOO_HIGH", "value": 2500, "action": "ALERT" },
+  { "metricName": "browserInpP95", "type": "TOO_HIGH", "value": 200, "action": "ALERT" },
+  { "metricName": "browserClsP95", "type": "TOO_HIGH", "value": 0.1, "action": "ALERT" }
+]
+```
+
+The goal's expected value shows the limit and where it came from, such as `<= 1,100 (baseline 1,000 +10%)`, and the goal links to the baseline report. The first release measured has no baseline: its goal passes and reads `no baseline report`, and it becomes the baseline of the next. Keep the percentage above the run-to-run jitter you see when you replay the same build a few times.
+
+**See what changed.** On the **Performance** tab, **Compare with...** a report of the previous release. The **Web vitals** section shows the p95 of each vital in both reports, then each journey's vitals side by side, the journey with the largest slowdown first. A change is marked worse or better only when it is more than 10% and more than 50 ms (0.05 for CLS), so jitter is not flagged. The section appears whenever both reports ran journeys, including replays that ran only journeys. See [Compare with another report](../reports/performance-details.md#compare-with-another-report).
