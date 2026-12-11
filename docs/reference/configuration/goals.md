@@ -62,6 +62,6 @@ A goal can compare the metric with another report instead of a fixed value, to c
 - In Speedscale cloud, the most recent earlier report of the same snapshot and test config that measured the metric. When the report records the image of the system under test, reports of the same image are skipped, so a rerun of a release is compared with the release before it.
 - In proxymock, the workspace's most recent earlier run of the same test config that measured the metric.
 
-The baseline's value is read with the same location, method and labels as the goal. The goal's expected value shows the limit it computed, such as `<= 1,100 (baseline 1,000 +10%)`. With no baseline, the goal passes and reads `no baseline report`, so the first release measured becomes the baseline of the next.
+The baseline's value is read with the same location, method and labels as the goal. The goal's expected value shows the limit it computed, such as `<= 1,100 (baseline 1,000 +10%)`. On browser vitals a change smaller than 50 ms (0.05 for CLS) never fails the goal, so a baseline near 0, such as TBT on a page with no long tasks, does not fail on a small blip: the expected value then reads `<= 50 (baseline 0 +50)`. With no baseline, the goal passes and reads `no baseline report`, so the first release measured becomes the baseline of the next.
 
 These types work on any report metric, such as `latencyP95` or `browserInpP95`. They are not available as [load plan](./endpoint-load-plans.md) goals.
