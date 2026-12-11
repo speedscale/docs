@@ -17,6 +17,8 @@ A connection is your tenant's link to one tool outside Speedscale. [Traffic moni
 
 Connections are in **Settings**, on the **Connections** tab. Every role can see them. Only admins can add, change, check or delete one.
 
+![The Connections tab in Settings, listing a Datadog connection and a webhook connection with Check, Edit and Delete on each row](./images/connections-list.png)
+
 ## Add a connection
 
 1. Open **Settings > Connections** and click **Add connection**.
@@ -25,6 +27,8 @@ Connections are in **Settings**, on the **Connections** tab. Every role can see 
 4. Enter what the tool needs. The page for each tool lists it.
 5. Click **Check connection** to send an alert through the connection before saving. See [Check a connection](#check-a-connection).
 6. Click **Save**.
+
+![The Add connection dialog with PagerDuty chosen: a name, the service region and the integration key, with Check connection next to Save](./images/connections-add.png)
 
 A tenant can have up to 50 connections. A name can be up to 100 characters.
 
@@ -46,6 +50,8 @@ A connection check sends a real alert through the connection. It goes out the wa
 2. Click **Send alert**. The dialog shows whether the tool accepted it, the HTTP status and the start of the tool's response.
 3. Confirm the alert arrived where you expect: the event in Datadog, the incident and the page in PagerDuty, the message in Slack, or the request at your webhook.
 4. Click **Send recovery** to close it.
+
+![The connection check dialog after Send alert: the alert was accepted, with the HTTP status and the tool's response](./images/connections-check.png)
 
 Things to know about a check:
 

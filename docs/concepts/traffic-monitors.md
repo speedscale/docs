@@ -142,7 +142,13 @@ With **Only alert on endpoints missing from the service's uploaded API contract*
 | A service's page | A **Monitors** panel with each monitor that covers the service, a count such as "2 alerting" next to the service's name, and an **Alerts** lane on the timeline with a bar for each stretch the service spent in breach |
 | Services list | A count such as "1 alerting" next to the service's name |
 
+![The Monitors page with three monitors: one alerting with 4 of 6 services reporting, one OK and one paused](../guides/monitors/images/monitors-list.png)
+
 On the service pages, a service counts as alerting only while that service is in breach itself. A monitor that is alerting because of another service shows as OK on this service's page.
+
+![The checkout service's page: "1 alerting" next to its name, a red bar on the Alerts lane of the timeline, and the Monitors panel listing the monitor as Alerting](../guides/monitors/images/service-page-alerting.png)
+
+![The Services list with "1 alerting" next to checkout and nothing next to cart and payments](../guides/monitors/images/services-list-alerting.png)
 
 ## Who can do what
 

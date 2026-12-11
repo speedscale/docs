@@ -21,6 +21,8 @@ The second way is the better one for a payload rule. You see the requests the fi
 
 ## Fill in the form
 
+![The New monitor form: a name, the Payload rule type, a filter on the checkout service, the preview of the two services it covers, the condition, and a Datadog connection to send alerts to](./images/monitor-form.png)
+
 | Field | What to enter |
 | --- | --- |
 | **Name** | Up to 200 characters. It is the start of every notification's title |
@@ -79,6 +81,8 @@ Click a monitor to open its page.
 - **Alerts** lists the alert history. Open an alert to see what happened in it: when it opened, which services went into breach or left it, each re-send and the resolve. Each notification shows whether each connection accepted it, and up to three example requests.
 
 A link to an alert, such as the one in a notification, opens the monitor's page on that alert.
+
+![A monitor's page while alerting: the open alert with links to the evidence snapshot and the matching traffic, the state of each of its six services, and the alert history with the outcome for each connection](./images/monitor-page.png)
 
 ## Pause, edit or delete
 
