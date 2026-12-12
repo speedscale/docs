@@ -19,6 +19,10 @@ The Speedscale chaos approach is complementary to infrastructure experiments pro
 
 [Endpoint and session load plans](../guides/replay/endpoint-session-load-plans.md) choose which traffic starts and when; chaos rules change request behavior. For example, ramp statement traffic and fail its dependency while keeping transaction posting steady, then remove chaos and check recovery. The [banking how-to](../guides/replay/endpoint-load-how-to.md) includes an executable scoped dependency-failure test.
 
+## Chaos in browser journeys
+
+The same rules test a frontend. In a [browser journey](../guides/browser-journeys/index.md) replay, the frontend's API calls are answered from a recording, and a rule changes chosen answers while a Playwright journey checks what the page shows. A header set in each spec scopes each rule to its own journey, and one test config works with `proxymock mock` on your machine and with the responder in the generator pod in a cluster. See [Chaos rules in browser journeys](../guides/browser-journeys/chaos.md).
+
 ## Scoped chaos rules
 
 A chaos rule is three things: **what traffic it applies to**, **how often it fires**, and **what it does**.

@@ -100,6 +100,7 @@ proxymock replay --in <recording> --browser <recording>/journeys \
 - [Run journeys on your machine](./run-locally.md) and [in a cluster](./run-in-cluster.md).
 - [Read the results](./read-results.md): the Journeys tab, the calls behind each step, web vitals and goals.
 - [Mocks and real APIs](./mocks-and-real-apis.md): how each call the browser makes is answered and scored.
+- [Chaos rules in browser journeys](./chaos.md): give each journey its own API failure, such as a 503, a slow call or a `null` field, and check that the page copes.
 - [Browser test config reference](../../reference/configuration/browser.md): every `generator.browser` setting.
 
 To capture a browser's traffic by hand through Firefox instead, see [Capture browser traffic with proxymock](../browser.md).
