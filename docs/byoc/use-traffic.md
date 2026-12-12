@@ -21,7 +21,7 @@ There are three ways to run the pull, over the same bucket layout:
 
 The BYOC OpenTelemetry `awss3` exporter writes OTLP-JSON objects under the `byoc/` prefix, in hive-style `year=/month=/day=/hour=/minute=` partitions. When the bucket contains `_speedscale/byoc-layout.json`, proxymock reads it to enumerate workload-specific `namespace=/app=/…` prefixes directly, which makes a narrow pull cheap. The legacy Fluent Bit layout, with objects at the bucket root and hour-granularity partitions, is also supported.
 
-Point `--prefix` at `byoc/` for the current S3 and native GCS collector layouts. The [Azure chart uses a different layout](#azure-blob-storage). proxymock prunes the object listing by the time window before it downloads anything, so a tight `--from`/`--to` keeps the pull fast even against a large bucket.
+Point `--prefix` at `byoc/` for the current S3 and native GCS collector layouts. For Hive-style partitions, proxymock uses the time window to narrow the object listing before downloading. The [Azure chart uses a different layout](#azure-blob-storage).
 
 ### Direct S3 replay storage layout
 
@@ -133,6 +133,20 @@ For connection-string authentication, set `AZURE_STORAGE_CONNECTION_STRING` secu
 
 Azure imports share the traffic filters, DLP, limits, output formats, retries, cancellation, and `--follow` behavior of the other native importers. A limited viewing sample can omit dependencies or part of a journey; check completeness before replay. Azure cluster-reader discovery is unavailable, so the CLI, web server, or MCP process uses credentials on its own host. These traffic imports are separate from the snapshot-repository `--bucket-provider` workflows.
 
+#### Scope a pull to one dependency
+
+Use the prefix of a known capture date to restrict which objects Azure lists. Verify the blob names in your container first. For the standard chart, the date prefix is `YYYY/MM/DD/` in UTC. If your range spans midnight or you need to find delayed uploads outside that prefix, include the relevant date prefixes in separate pulls or use their common parent.
+
+```shell
+proxymock import azureblob \
+  --azure-account-url https://mystorageacct.blob.core.windows.net --bucket byoc \
+  --prefix 2026/06/13/ --from 2026-06-13T10:00:00Z --to 2026-06-13T10:10:00Z \
+  --namespace app-test --service checkout --direction out --endpoint /pricing/quote \
+  --out proxymock/pricing-sample --output json
+```
+
+The namespace and service select the captured application that made the dependency call. The endpoint filter matches a substring. These filters select records after proxymock reads each candidate blob. For an entire replay, include the inbound request and all required outbound calls. If the capture carries a shared trace ID, use `--trace-id` to select that flow.
+
 Older proxymock clients can upgrade or use the chart repository's [`azure-gather.py`](https://github.com/speedscale/speedscale-byoc/blob/main/scripts/azure-gather.py) fallback.
 
 ### S3-compatible stores
@@ -149,7 +163,16 @@ Set `storage-provider` to `gcs` for Google Cloud Storage or `azureblob` for Azur
 
 ## Pull from proxymock web {#web}
 
-In `proxymock web`, the import source picker offers a BYOC bucket as a source alongside local files. Select **Google Cloud Storage** for a native GCS pull using the proxymock process's Google ADC credentials, or **Azure Blob Storage** for a native Azure pull using its local Azure credentials. For Azure identity, supply the account URL; leave that field empty when using an environment connection string. Then give it the bucket, prefix, and a time window, and the imported run appears in the Run selector like any other recording, ready to explore in the Requests grid or replay.
+Open **Get traffic** in `proxymock web`. Select **Google Cloud Storage** to use the proxymock process's Google ADC credentials, or **Azure Blob Storage** to use its local Azure credentials.
+
+### Explore Azure traffic and drill into a request
+
+1. **Find the source.** In the [Azure portal](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-data-operations-portal#navigate-to-blobs-in-the-azure-portal), open your storage account, then **Data storage > Containers**. Select the container where your collector sends traffic. For the reference collector, blob names start with the UTC date, such as `2026/06/13/`. Use the container name and date folder in **Get traffic**. Enter the storage account URL when using Azure identity. Leave it blank when the proxymock process uses a connection string.
+2. **Start with the period you want to investigate.** Set **From** and **To** to the hours you care about. Use **Prefix** to keep the pull in the corresponding folder when you know where the traffic was written. Start with **Namespace** and **Service** if you know the application. A low **Limit** gives you a sample of matching records. It can still take time to find those matches, and a sample can omit parts of a request flow.
+3. **Drill into the sample.** When the pull completes, choose the imported recording in the **Run** selector. In **Requests**, narrow to an endpoint or status and select a row to inspect the request and response. Use the **Trace** view to follow related calls when the recording contains trace context.
+4. **Pull the slice you want to keep.** Reopen **Get traffic** with the same source. Use **Trace ID** for a known transaction, or use **Endpoint contains** and **Direction** for a dependency sample. For replay, include the inbound request and the outbound calls it needs, and verify the full flow is present before creating a snapshot.
+
+The **Get traffic** form imports records before the Requests grid can show them. The Azure container is the place to find the date folders before a pull.
 
 ## Next steps
 
