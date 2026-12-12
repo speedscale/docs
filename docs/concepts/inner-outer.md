@@ -18,6 +18,8 @@ The outer loop encompasses the broader cycle of integrating individual contribut
 
 An example of an outer loop task would be moving a new build to a staging environment for integration testing.
 
+For a worked example that starts with a local replay and carries the check into CI, see [inner and outer loops for validating AI-generated code](https://speedscale.com/blog/inner-outer-loop-ai-validation/).
+
 ## Key Differences Between Inner and Outer Loops <a href="#differences" id="differences"></a>
 
 The table below articulates some of the differences between and impacts of inner and outer loop tasks. A simple way of thinking about it is that anything that requires another person, team or resource is outer loop.
