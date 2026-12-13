@@ -110,7 +110,7 @@ The test config's [chaos rules](../../concepts/chaos.md) and the [`proxymock moc
 | Connection refuse, reset or stall | Faults the connection before anything is answered. | Faults the connection before anything is sent. |
 | Connection drop | Sends part of the response, then cuts the connection. | Sends the first message, then cuts the connection. |
 
-A call a fault stops changes nothing: a failed `Acknowledge` leaves its messages outstanding, and a failed `Pull` or `StreamingPull` hands nothing out. A message the mock sent before it dropped the connection stays outstanding until its ack deadline passes, and is then redelivered. Body, header and payload effects do not apply to Pub/Sub calls. Each perturbed call is marked in the observed output, as any other chaos is.
+A call a fault stops changes nothing: a failed `Acknowledge` leaves its messages outstanding, and a failed `Pull` or `StreamingPull` hands nothing out. A message the mock sent before it dropped the connection stays outstanding until its ack deadline passes, and is then redelivered. Body, header, payload and bandwidth effects do not apply to Pub/Sub calls. Each perturbed call is marked in the observed output, as any other chaos is.
 
 For example, this fails one `Acknowledge` in four with `UNAVAILABLE`, so your subscriber has to retry its acks:
 

@@ -59,7 +59,7 @@ Every RRPair the responder records for a mocked call carries tags that say what 
 
 | Tag | Value |
 | --- | --- |
-| `sendOutcome` | `completed`, `withheld` (no response, as chaos "no response" and a stalled connection do), `reset` (the connection was refused or reset), `partial` (the response was cut off, as a dropped connection or a stopped gRPC stream does) or `write-failed` |
+| `sendOutcome` | `completed`, `withheld` (no response, as chaos "no response" and a stalled connection do), `reset` (the connection was refused or reset), `partial` (the response was cut off, as a dropped connection, a stopped gRPC stream or a `bandwidth` body that ran out of time does) or `write-failed` |
 | `servedStatus` | The status code sent. Absent when no response was sent. |
 | `servedBodySha` | The hex SHA-256 of the body sent. Absent when no response was sent. |
 

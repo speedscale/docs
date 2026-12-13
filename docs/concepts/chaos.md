@@ -54,6 +54,7 @@ A scope that matches nothing is the most common chaos misconfiguration, so per-r
 | `latency` | `2s`, `3x`, `100ms-2s` | Fixed, a multiple of the recorded latency, or a jitter range added to the recorded latency |
 | `status` | `500`, `500\|503`, … | Replaces the status the client receives; a `\|` separated set picks one code per firing |
 | `connection` | `refuse`, `reset`, `stall`, `drop` | Breaks the connection; `drop` cuts mid-response |
+| `bandwidth` | `100KB/s`, `1MB/s`, `500B/s` | Sends the body at that rate, and cuts it off if it cannot finish within the delay ceiling; see below |
 | `body` | `corrupt`, `truncate`, `truncate:<bytes>` | Invalid JSON, or a well-formed shorter body |
 | `header` | `Name:Value` | Adds or sets a response header |
 | `no-response` | (takes no value) | Ends the exchange with no reply at all |
@@ -91,6 +92,20 @@ The fuzz perturbations write boundary values rather than random noise. `PERTURBA
 
 Two deliberate limits. Requests are never perturbed: the responder is mocking a dependency, and the request is your application's own output, not something chaos is entitled to damage. And a path that descends into JSON embedded in a JSON string is **refused rather than skipped**, because a payload effect that quietly perturbs nothing is worse than one that errors: the marker would still claim `effect=payload` and the run would look like it had tested something.
 
+#### Bandwidth
+
+`bandwidth` makes a dependency slow to *download* rather than slow to *answer*. The status and headers go out at once, then the body arrives at the configured rate. A 200 KB response at `100KB/s` takes two seconds; a 2 KB response at the same rate is barely touched. That is the shape of a congested link or a throttled third-party API, and it fails code differently from `latency`: a client whose read timeout covers time to first byte but not the whole body, or a parser that assumes the body arrives in one read, passes a latency test and breaks here.
+
+Rates are decimal, as network rates usually are: `1KB/s` is 1,000 bytes per second and `1MB/s` is 1,000,000. The units are `B/s`, `KB/s` and `MB/s`, case-insensitive.
+
+**A throttled body has the same time limit as any other delay.** The responder never holds a response longer than the delay ceiling: the generator's `requestTimeoutSeconds`, or 30 seconds, never more than 60, and lower when the rule sets `max-latency`. At `50KB/s` a 5 MB body needs 100 seconds, so with the default ceiling it is cut off after 30 seconds, about 1.5 MB in. The clock starts when the request arrives, so a `latency` effect on the same rule spends part of the same budget.
+
+A cut-off response is ended so the client can tell it is incomplete. `Content-Length` keeps the full size, and the transfer then stops: an HTTP/1.1 connection is closed, and an HTTP/2 stream is reset without disturbing the other streams on that connection. The client sees a truncated body or a stream error, never a short body that looks complete. The recorded pair's send outcome is `partial`, which the [chaosFired assertion](../reference/configuration/assertions/chaosfired.md) can check.
+
+Each response is paced on its own. A throttled response does not slow other responses on the same connection, and two concurrent throttled responses each get the full rate.
+
+Some responses are not paced, and carry no `bandwidth` marker, because there is no body to slow down or the body is not sent through the ordinary write path: gRPC and gRPC-web, Google Pub/Sub calls, WebSocket upgrades, `HEAD` requests, `204` and `304` responses, and empty bodies. When the same rule also breaks the connection or withholds the response, that effect decides what the client sees and the marker does not claim `bandwidth`.
+
 ### Knobs
 
 | Knob | Meaning |
@@ -98,7 +113,7 @@ Two deliberate limits. Requests are never perturbed: the responder is mocking a 
 | `percent=` | Chance the rule fires at all, 0–100 |
 | `seed=` | Makes the run reproducible; see below |
 | `sticky` | Every occurrence of a signature shares one verdict |
-| `max-latency=` | Lowers the delay ceiling for this rule |
+| `max-latency=` | Lowers the delay ceiling for this rule, which also bounds how long a `bandwidth` body has to finish |
 | `start-after=` | How long after load starts the rule becomes active |
 | `duration=` | How long it stays active once it opens |
 | `@<percent>` | Suffix on an effect, giving it its own probability |
@@ -226,6 +241,9 @@ Each rule is scored against the loaded traffic before you run anything. In the s
 | `6 of 6 responses` | the rule works |
 | `shadowed by <rule>` | the scope is fine, but an earlier rule takes the traffic first |
 | `matches nothing` | the scope selects no traffic |
+| `…, about 2 cut off at the delay cap` | a `bandwidth` rule works, and that many of its responses are too large to finish within the ceiling |
+
+The cut-off count is an estimate from the recorded body sizes and latencies, measured against the rule's own `max-latency`, or 30 seconds when it has none. A run that borrows a shorter `requestTimeoutSeconds` from the test config cuts off more.
 
 `inventory-slow` is shadowed because `inventory-down` sits above it with the same scope and takes the traffic first. `payments-timeout` matches nothing because this workspace has no `/v1/payments` calls in it.
 
@@ -237,7 +255,7 @@ The Chaos rules editor in a dashboard test config has the same preview, under th
 
 **Preview against a recording** asks you to choose a snapshot, then scores the rules as they stand, unsaved edits included, against that snapshot's mocked responses: the outbound responses the responder serves, which are the only responses chaos perturbs.
 
-The table shows the same three verdicts as proxymock web, with the number of outbound responses scored and a few example locations for each rule. The preview runs the responder's own scope matcher and first-match order, so a verdict here is what the replay will do. No traffic is sent.
+The table shows the same verdicts as proxymock web, including the `bandwidth` cut-off count, with the number of outbound responses scored and a few example locations for each rule. The preview runs the responder's own scope matcher and first-match order, so a verdict here is what the replay will do. No traffic is sent.
 
 A snapshot with no outbound traffic is reported as having nothing to perturb, so it is not mistaken for a scope problem. A very large snapshot is previewed over its first 100,000 outbound responses, and the preview says so.
 
@@ -290,6 +308,8 @@ Each responder pod owns its own rule state and counters. `percent` therefore hol
 ## What chaos does not do
 
 **It does not hide failures.** If your application cannot absorb an injected failure, that failure is reported normally: in pass/fail, in error rates, and in the report outcome. Learning that the application is *not* resilient is the entire point.
+
+**It does not shape the network.** `bandwidth` paces the body of one mocked HTTP response. It does not slow requests your application sends, responses from dependencies the responder is not mocking, or non-HTTP traffic, and it does not add packet loss or jitter on the link. For link-level shaping, use an infrastructure tool such as the ones mentioned at the top of this page alongside Speedscale.
 
 Separately, chaos-affected traffic is excluded from **drift, similarity and match-rate** analysis, because an injected 503 is not mock drift. Those two rules are easy to confuse and point in opposite directions: chaosed pairs leave the *analysis* of how well your mocks match, and never leave the *outcome* of whether your application coped.
 
