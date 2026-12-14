@@ -154,6 +154,7 @@ const sidebars = {
             "guides/capture/filter",
             "guides/capture/bodies",
             "guides/cluster-map",
+            "guides/new-in-production",
             "guides/compare-rrpairs",
             "guides/compare-for-drift",
             "guides/client-sdk-prompt",

@@ -136,6 +136,20 @@ The digest reads each report's [readiness](../guides/readiness/index.md) verdict
 
 Each service is compared with its own [trend](../guides/readiness/service-trend.md). When a test config or chaos rule change moved a letter, the digest says so, so it does not read as a code regression.
 
+### New in production
+
+This lists services that were first seen serving an endpoint or calling an outbound host during the week, most first, such as "payments: 3 new endpoints and 1 new outbound host, 2 of the endpoints not in its OpenAPI contract".
+
+It gives counts only, never the endpoints or hosts: a path can carry an identifier, and the email may be forwarded. Each service links to its service page, where the **Endpoints** and **Dependencies** tables mark what is new.
+
+When the service has an OpenAPI contract, the digest says how many of its new endpoints the contract does not describe.
+
+It shows up to 5 services, then says how many more used something new.
+
+A service's first 7 days in Speedscale are a learning period, so a service that just started sending traffic does not show every endpoint as new. See [New endpoints and hosts](../guides/new-in-production.md).
+
+This section never adds to **Needs an admin** or to the headline.
+
 ### Suggestions
 
 This shows up to 2 suggestions, or 1 when 3 or more items block a release. See [How suggestions are chosen](#how-suggestions-are-chosen). In a quiet week this section comes first, right under the headline.
@@ -201,7 +215,7 @@ Only admins receive the digest. Other users see these settings turned off with t
 Admins can go to **Settings > Weekly digest**:
 
 - **Send the weekly digest to admins** turns it off for every admin in the tenant.
-- **Counts only** replaces service, schedule and cluster names with counts.
+- **Counts only** replaces service, schedule and cluster names with counts. **New in production** becomes one line, such as "8 new endpoints and 4 new outbound hosts across 7 services."
 
 Only admins can change these settings.
 
@@ -221,7 +235,7 @@ It may contain:
 
 - Service, schedule and cluster names.
 - Build tags and readiness letters.
-- Counts.
+- Counts, including how many endpoints and outbound hosts each service started using. The endpoints and hosts themselves are never named.
 - Email addresses of people who are already in your tenant.
 
 It never contains request or response content, URLs with parameters, headers, field paths, finding details, or the reason someone gave when accepting a finding.
