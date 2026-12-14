@@ -84,6 +84,10 @@ Transform chains, runtime variables and DLP rules store a flat list of filters t
 
 Below the rows, **Reads as** describes the whole filter in plain language. Rows that are still missing a value are left out until you finish them. **Cancel** discards your changes, and **Apply** applies them. Removing every filter and clicking **Apply** shows all traffic again.
 
+## Alert on a filter {#alert-on-a-filter}
+
+To be told when traffic matches a filter, open the menu next to **Save** and choose **Create monitor from this filter**. The monitor form opens with the filter, and the monitor's own window replaces the page's time range. See [Create a traffic monitor](../monitors/create-a-monitor.md).
+
 ## Complex Filters <a href="#complex-filters" id="complex-filters"></a>
 
 Certain complex filter criteria are permitted when creating a snapshot but not in the Speedscale UI. Generally this involves whole-document payload comparisons like `requestBodyJson`. Request and response body filters on a single key, in JSON, XML, XPath or SOAP form, are available in the filter editor as **Request Body** and **Response Body**. Edit the remaining criteria directly in the filter query string. You may also notice complex JSON representations of filters hidden in the UI. This is the internal Speedscale filter presentation and is not typically edited by users. If you're curious about complex filters you can learn more in this [guide](../advanced-filters.md).

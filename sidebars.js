@@ -165,6 +165,21 @@ const sidebars = {
         },
         {
           "type": "category",
+          "label": "Traffic monitors",
+          "items": [
+            "guides/monitors/create-a-monitor",
+            "guides/monitors/connections",
+            "guides/monitors/datadog",
+            "guides/monitors/pagerduty",
+            "guides/monitors/slack",
+            "guides/monitors/webhook",
+            "guides/monitors/alert-on-error-in-200",
+            "guides/monitors/limits"
+          ],
+          "collapsed": true
+        },
+        {
+          "type": "category",
           "label": "Snapshots and filters",
           "items": [
             "guides/manual_snapshot",
