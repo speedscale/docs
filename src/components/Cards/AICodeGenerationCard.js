@@ -17,11 +17,13 @@ const AICodeGenerationCard = () => {
       <CardBody className="padding-vert--md">
         Leading AI-powered development tools that integrate with MCP for enhanced coding productivity.
       </CardBody>
-      <CardFooter style={{ backgroundColor: '#f8f9fa', textAlign: 'center' }}>
+      <CardFooter style={{ backgroundColor: '#f8f9fa', textAlign: 'center', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center' }}>
+        <a href="https://claude.com/claude-code" className="button button--secondary">Claude Code</a>
+        <a href="https://openai.com/codex" className="button button--secondary">OpenAI Codex</a>
         <a href="https://github.com/features/copilot" className="button button--secondary">GitHub Copilot</a>
-        <a href="https://cursor.com" className="button button--secondary" style={{ marginLeft: '0.5rem' }}>Cursor</a>
-        <a href="https://claude.ai/download" className="button button--secondary" style={{ marginLeft: '0.5rem' }}>Claude</a>
-        <a href="https://openai.com/blog/openai-codex" className="button button--secondary" style={{ marginLeft: '0.5rem' }}>OpenAI Codex</a>
+        <a href="https://antigravity.google" className="button button--secondary">Google Antigravity</a>
+        <a href="https://kiro.dev" className="button button--secondary">Amazon Kiro</a>
+        <a href="https://cursor.com" className="button button--secondary">Cursor</a>
       </CardFooter>
     </Card>
   );

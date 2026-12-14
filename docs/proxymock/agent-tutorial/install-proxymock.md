@@ -51,7 +51,7 @@ tags: decoded=true, match=HIT, msgNum=1, ...
 
 ## If it goes wrong
 
-- **The agent cannot see the proxymock tools yet.** An agent loads a new MCP server when it starts. Restart the agent in the same directory (in Claude Code, `claude --continue` keeps the conversation). In Cursor, reload the window or start a new chat.
+- **The agent cannot see the proxymock tools yet.** An agent loads a new MCP server when it starts. Restart the agent in the same directory (in Claude Code, `claude --continue` keeps the conversation). In Codex, restart the app or CLI. In GitHub Copilot in VS Code, Kiro, Antigravity or Cursor, reload the window or start a new chat. Antigravity is not in the installer's client list, so if the agent could not connect itself, add the server by hand as [Set up your agent](../agent-skills.md#set-up-your-agent) shows.
 - **You have an older proxymock.** The skill upgrades it with the same method it was installed with. If you build proxymock yourself, its version ends in `-g` and a commit hash, and the skill leaves it alone.
 - **Homebrew installs a version older than the latest release.** Homebrew refreshes its copy of the tap at most once a day, so a release from the last few hours can be missing. Run `brew update`, then `brew upgrade speedscale/tap/proxymock`.
 - **`proxymock mcp skills list` reports skills as not installed or outdated.** Pass `--dir ./.claude/skills` for the project installation. The default still checks the legacy user directory `~/.claude/skills`.
@@ -72,7 +72,8 @@ sh -c "$(curl -Lfs https://downloads.speedscale.com/proxymock/install-proxymock)
 # Sign in and write ~/.speedscale/config.json
 proxymock init
 
-# Preview, then connect the selected agent (Claude Code in this example)
+# Preview, then connect the selected agent (Claude Code in this example;
+# use codex, kiro, vscode for GitHub Copilot, or cursor for the others)
 # Run these from your application repository: project scope writes .mcp.json and .claude/skills in the current directory
 proxymock mcp install --client claude-code --skills --dry-run
 proxymock mcp install --client claude-code --skills --yes

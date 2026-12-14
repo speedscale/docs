@@ -47,7 +47,7 @@ The app has these problems planted on purpose. Each chapter's skill finds one.
 ## Prerequisites
 
 - **Your language's toolchain**: Go 1.25 or newer, JDK 21 or newer, Python 3.11 or newer, or Node.js 22.21 or newer.
-- **A coding agent** that can run shell commands, such as Claude Code or Cursor.
+- **A coding agent** that can run shell commands, such as Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor.
 - **No Docker.** The app's Postgres runs from `tutorial-db`, a small helper in mock-lab that chapter 2 starts as an ordinary process.
 - **A free Speedscale account**, for the API key that proxymock needs. Sign up at [app.speedscale.com/proxymock/signup](https://app.speedscale.com/proxymock/signup).
 - **Windows**: use WSL2 and run your agent inside it.
@@ -57,14 +57,14 @@ Start your agent in an empty directory and paste the prompts in order, in one co
 ## Prompt: install the skills
 
 ```text
-Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. Otherwise run `npx skills add speedscale/skills`. If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
+Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. If you are GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor or another agent, run `npx skills add speedscale/skills -y -a <agent>` with your agent id (`github-copilot`, `antigravity`, `kiro-cli` or `cursor`). If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
 ```
 
 ## What the agent does
 
 - In Claude Code, adds the `speedscale/skills` plugin marketplace and installs the `speedscale@speedscale-skills` plugin. The agent cannot type `/plugin` itself, so it runs the same steps with the `claude plugin` command. It installs for your user account, which makes the skills available in every project, or at project scope, which records the plugin in `.claude/settings.json` in the current directory.
 - In Codex, adds the same marketplace with `codex plugin marketplace add speedscale/skills` and installs `speedscale@speedscale-skills` with `codex plugin add`. Codex loads the plugin after a restart.
-- In other agents, runs `npx skills add speedscale/skills`. Cursor installs the skills into `.agents/skills/` in the current directory.
+- In GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor and other agents, runs `npx skills add speedscale/skills` for that agent. GitHub Copilot, Antigravity and Cursor get the skills in `.agents/skills/` in the current directory, and Kiro gets them in `.kiro/skills/`.
 - Lists the installed skills and what each is for.
 
 ## What you should see
@@ -95,7 +95,7 @@ The [agent skills](../agent-skills.md) page describes every skill.
 
 ## If it goes wrong
 
-- **The skills are not available yet.** Claude Code loads a newly installed plugin after a reload. Run `/reload-plugins`, or exit and start the agent again in the same directory (`claude --continue` keeps the conversation). In Codex or the ChatGPT desktop app, restart the app.
+- **The skills are not available yet.** Claude Code loads a newly installed plugin after a reload. Run `/reload-plugins`, or exit and start the agent again in the same directory (`claude --continue` keeps the conversation). In Codex or the ChatGPT desktop app, restart the app. In GitHub Copilot CLI, run `/skills reload`. In Copilot in VS Code, Antigravity, Kiro or Cursor, start a new chat, or reload the window if the skills still do not appear.
 - **The list includes `proxymock-replay-tuning`.** That skill was folded into `improve-mock-match-rate`, and your skills are an older copy. Install them again to pick up the current set.
 
 <details>
@@ -122,10 +122,10 @@ codex plugin marketplace add speedscale/skills
 codex plugin add speedscale@speedscale-skills
 ```
 
-For other agents:
+For GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor and other agents (pass the agent with `-a`: `github-copilot`, `antigravity`, `kiro-cli` or `cursor`):
 
 ```bash
-npx skills add speedscale/skills
+npx skills add speedscale/skills -a github-copilot
 ```
 
 </details>

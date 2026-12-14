@@ -27,7 +27,7 @@ Looking for speedctl platform setup or deciding which CLI to install? See [Comma
 
 ## [Let your coding agent do it](./agent-tutorial/index.md) {#agent-tutorial}
 
-In the agent tutorials, your coding agent does every step while you paste one prompt per chapter into Claude Code or Cursor. Both use a demo orders service in Go, Java, Python or Node.js.
+In the agent tutorials, your coding agent does every step while you paste one prompt per chapter into Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor. Both use a demo orders service in Go, Java, Python or Node.js.
 
 - **[On your machine](./agent-tutorial/index.md):** the agent installs proxymock, records the service, tunes its mocks and tests, runs a regression test and a performance test, then repeats the loop on a second service standing in for your own. About 25 minutes of agent work.
 - **[In your Kubernetes cluster](./agent-tutorial-cluster/index.md):** the same loop against a workload in a cluster. The agent installs the Speedscale operator (in a local minikube cluster if you have none), records the workload with eBPF capture, and replays it in the cluster as a regression test and a load test.

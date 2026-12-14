@@ -7,12 +7,8 @@ sidebar_position: 11
 
 import ExternalServices from '@site/src/partials/reference/external-services.mdx'
 
-:::tip Using Claude, Codex, or another AI coding assistant?
-You don't have to translate these requirements into firewall rules by hand. Copy the
-[Speedscale firewall advisor skill](#ai-assisted-firewall-configuration) at the bottom of
-this page into your coding assistant and it will inspect your environment (GKE, EKS, AKS,
-private VPCs, proxies, service meshes), find what's blocked, and recommend the exact rules
-to apply — without changing anything itself.
+:::tip Using Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor, or another AI coding agent?
+You don't have to translate these requirements into firewall rules by hand. Copy the [Speedscale firewall advisor skill](#ai-assisted-firewall-configuration) at the bottom of this page into your coding agent and it will inspect your environment (GKE, EKS, AKS, private VPCs, proxies, service meshes), find what's blocked, and recommend the exact rules to apply, without changing anything itself.
 :::
 
 In order to operate properly, the Speedscale operator requires network access to the following services:
@@ -32,22 +28,22 @@ To allow webhook traffic within your GKE Private Cluster, please consult the [GK
 
 ## AI-Assisted Firewall Configuration
 
-If you use an LLM coding harness — [Claude Code](https://claude.com/claude-code), OpenAI
-Codex, Cursor, or similar — the skill below turns it into a read-only firewall advisor for
-Speedscale. It fetches the current host list from this page, inspects your cluster and
-cloud environment with read-only commands, probes which endpoints are actually blocked,
-and outputs the specific rules to apply for your scenario (GKE private clusters, EKS/VPC
-egress controls, Azure Firewall, corporate proxies, NetworkPolicy/Cilium, Istio). It
-never modifies your environment — every recommendation is emitted as commands for you to
-review and run.
+If you use a coding agent such as Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor, the skill below turns it into a read-only firewall advisor for Speedscale. It fetches the current host list from this page, inspects your cluster and cloud environment with read-only commands, probes which endpoints are actually blocked, and outputs the specific rules to apply for your scenario (GKE private clusters, EKS/VPC egress controls, Azure Firewall, corporate proxies, NetworkPolicy/Cilium, Istio). It never modifies your environment: every recommendation is emitted as commands for you to review and run.
 
 To install:
 
-- **Claude Code**: save the block below as `~/.claude/skills/speedscale-firewall-advisor/SKILL.md`
-  (or `.claude/skills/speedscale-firewall-advisor/SKILL.md` in your project), then ask
-  something like *"figure out what firewall rules Speedscale needs in this cluster"*.
-- **Codex, Cursor, or other harnesses**: paste the block into your instructions file
-  (`AGENTS.md`, rules, or directly into the prompt) and ask the same question.
+Save the block below as `speedscale-firewall-advisor/SKILL.md` in your agent's skills directory, then ask something like *"figure out what firewall rules Speedscale needs in this cluster"*:
+
+| Agent | Project skills directory | User skills directory |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` |
+| GitHub Copilot | `.github/skills/` or `.agents/skills/` | `~/.copilot/skills/` |
+| Google Antigravity | `.agents/skills/` | `~/.gemini/config/skills/` |
+| Amazon Kiro | `.kiro/skills/` | `~/.kiro/skills/` |
+| Cursor | `.agents/skills/` | `~/.cursor/skills/` |
+
+In an agent without skills support, paste the block into its instructions file (`AGENTS.md` or its rules) or directly into the prompt and ask the same question.
 
 ````markdown title="SKILL.md"
 ---

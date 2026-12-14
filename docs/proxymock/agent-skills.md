@@ -6,7 +6,7 @@ sidebar_position: 6.5
 
 # Agent skills
 
-Speedscale publishes agent skills that teach an AI coding agent (Claude Code, Cursor, Codex, Gemini CLI, OpenCode, Kiro, or any agent that can read a URL) how to install, run, tune, and test with Speedscale and proxymock.
+Speedscale publishes agent skills that teach an AI coding agent (Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor, Gemini CLI, OpenCode, or any agent that can read a URL) how to install, run, tune, and test with Speedscale and proxymock.
 
 Every skill ships inside proxymock and is mirrored to the [speedscale/skills](https://github.com/speedscale/skills) repository on each proxymock release, so both always match. This page lists what each one is for. Follow a skill's link for its full instructions.
 
@@ -21,12 +21,29 @@ The local skills need [proxymock](./getting-started/installation.md) installed. 
 Paste this prompt into your coding agent:
 
 ```text
-Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. Otherwise run `npx skills add speedscale/skills`. If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
+Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. If you are GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor or another agent, run `npx skills add speedscale/skills -y -a <agent>` with your agent id (`github-copilot`, `antigravity`, `kiro-cli` or `cursor`). If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
 ```
+
+[Set up your agent](#set-up-your-agent) below has the same steps per agent, run by hand.
 
 If you already have proxymock, select a client explicitly: `proxymock mcp install --client claude-code --skills` installs MCP and bundled skills for that client in the current project. Use `--skills-only` to omit MCP, `--scope user` for a global installation, and `--dry-run` to preview paths. Managed installs preserve edited or unowned files. Inspect project skills with `proxymock mcp skills list --dir ./.claude/skills`. The separate `proxymock mcp skills export --dir <directory>` command writes to an explicit directory and replaces existing files.
 
 In Codex or the ChatGPT desktop app, install the plugin from a shell with `codex plugin marketplace add speedscale/skills` and `codex plugin add speedscale@speedscale-skills`, then restart the app. These commands need the Codex CLI (`npm install -g @openai/codex`). To pick up skills from a newer proxymock release, run `codex plugin marketplace upgrade speedscale-skills`. The [Codex section of the skills README](https://github.com/speedscale/skills#codex-and-the-chatgpt-desktop-app) has the full steps. The ChatGPT web and mobile apps can't run the skills, because the skills run proxymock commands on your machine.
+
+## Set up your agent
+
+Each agent needs the skills and, for the local skills, the proxymock MCP server. Run the commands from your project directory, then restart the agent or start a new chat so it loads them.
+
+| Agent | Install the skills | Connect the proxymock MCP server |
+| --- | --- | --- |
+| Claude Code | `/plugin marketplace add speedscale/skills`, then `/plugin install speedscale@speedscale-skills` | `proxymock mcp install --client claude-code` (add `--skills` to install the bundled skills instead of the plugin) |
+| OpenAI Codex | `codex plugin marketplace add speedscale/skills`, then `codex plugin add speedscale@speedscale-skills` | `proxymock mcp install --client codex` (writes `.codex/config.toml`) |
+| GitHub Copilot | `npx skills add speedscale/skills -a github-copilot` (installs into `.agents/skills/`) | In VS Code: `proxymock mcp install --client vscode` (writes `.vscode/mcp.json`). In Copilot CLI: run `/mcp add` and enter the command `proxymock mcp`. |
+| Google Antigravity | `npx skills add speedscale/skills -a antigravity` (installs into `.agents/skills/`) | Add the server to `.agents/mcp_config.json` by hand, as [Agents the installer does not configure](./how-it-works/mcp.md#agents-the-installer-does-not-configure) shows. |
+| Amazon Kiro | `proxymock mcp install --client kiro --skills` installs the skills into `.kiro/skills/` along with the MCP server. `npx skills add speedscale/skills -a kiro-cli` also works. | `proxymock mcp install --client kiro` (writes `.kiro/settings/mcp.json`) |
+| Cursor | `npx skills add speedscale/skills -a cursor` (installs into `.agents/skills/`) | `proxymock mcp install --client cursor` (writes `.cursor/mcp.json`) |
+
+Gemini CLI, OpenCode, Kilo Code and Hermes Agent also have a `proxymock mcp install --client` value (`gemini`, `opencode`, `kilo-code`, `hermes-agent`), and `npx skills add speedscale/skills` installs the skills for them. Any other agent that supports MCP can use the config block that `proxymock mcp json` prints. See [Model Context Protocol (MCP)](./how-it-works/mcp.md) for scopes, dry runs and removal.
 
 ## Prompts in the dashboard
 
