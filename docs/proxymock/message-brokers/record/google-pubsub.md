@@ -79,5 +79,6 @@ In Kubernetes, the sidecar can decrypt outbound TLS to record Pub/Sub, and the [
 ## Next
 
 - [Mock a broker](../mock-a-broker.md#google-pubsub)
+- [Run your service against the mock](../../../guides/message-brokers/google-pubsub.md#run-against-the-mock), or [drive messages into Pub/Sub](../../../guides/message-brokers/google-pubsub.md#drive-pubsub-from-a-recording) from the recording
 - [Test a consumer](../test-a-consumer.md#google-pubsub)
 - [Connect to the broker](../connect-to-the-broker.md#google-pubsub)
