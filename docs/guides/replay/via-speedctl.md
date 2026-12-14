@@ -206,6 +206,12 @@ Override the default attachment workload for all mocks. Format: `[<namespace>/]<
 --mock-attach-default staging/deployment/payments-sidecar
 ```
 
+To mock the same dependencies beside several workloads, separate the workloads with commas. Each workload gets its own mock server.
+
+```bash
+--mock-attach-default staging/deployment/orders,staging/deployment/billing
+```
+
 ### `--mock-attach <selector>=<workloadRef>`
 
 Repeatable. Route mocks matching a selector to a specific workload.
@@ -213,6 +219,26 @@ Repeatable. Route mocks matching a selector to a specific workload.
 ```bash
 --mock-attach 'svc:payments=staging/deployment/payments-sidecar' \
 --mock-attach 'host:api.stripe.com=staging/deployment/stripe-proxy'
+```
+
+When several workloads call the same dependency, list them all after the `=`, separated by commas. The dependency is then mocked beside each one.
+
+```bash
+--mock-attach 'svc:postgres=staging/deployment/orders,staging/deployment/billing'
+```
+
+When two `--mock-attach` flags match the same dependency, the last one wins. Repeating a selector replaces its workloads; it does not add to them. Use the comma-separated list to attach one dependency to several workloads.
+
+Add `--dry-run-mocks -o pretty` to see which dependencies each workload would mock before starting the replay. Each workload is shown with its namespace:
+
+```
+Mocks: all out-services
+Attachments:
+  staging/deployment/billing -> 1 key(s)
+    - orders:postgres:5432
+  staging/deployment/orders -> 2 key(s)
+    - orders:api.stripe.com:443
+    - orders:postgres:5432
 ```
 
 ### `--mock-attach-file <path>`
@@ -232,6 +258,16 @@ mocks:
 [
   { "selector": "svc:payments", "attach": "staging/deployment/payments-sidecar" }
 ]
+```
+
+`attach` also takes several workloads, as a comma-separated string or as a list:
+
+```yaml
+mocks:
+  - selector: "svc:postgres"
+    attach:
+      - "staging/deployment/orders"
+      - "staging/deployment/billing"
 ```
 
 ---
