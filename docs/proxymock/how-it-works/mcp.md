@@ -91,13 +91,13 @@ proxymock mcp install --client claude-code --skills --dry-run
 proxymock mcp install --client claude-code --skills
 ```
 
-Replace `claude-code` with `codex`, `vscode` (GitHub Copilot in VS Code), `kiro`, `cursor`, `claude-desktop`, `gemini`, `opencode`, `kilo-code` or `hermes-agent`. Google Antigravity and GitHub Copilot CLI are configured by hand, as [Agents the installer does not configure](#agents-the-installer-does-not-configure) shows. The selected client must be detected. Plain `proxymock mcp install` in a terminal still prompts for each detected client. Interactive confirmation defaults to decline and shows the scope, transport, MCP config path and skills path.
+Replace `claude-code` with `codex`, `copilot` (GitHub Copilot CLI), `vscode` (GitHub Copilot in VS Code), `antigravity` (Google Antigravity), `kiro`, `cursor`, `claude-desktop`, `gemini`, `opencode`, `kilo-code` or `hermes-agent`. The selected client must be detected. Plain `proxymock mcp install` in a terminal still prompts for each detected client. Interactive confirmation defaults to decline and shows the scope, transport, MCP config path and skills path.
 
-Omit `--skills` for MCP only. Use `--skills-only` for bundled skills without MCP. Skills are supported for Claude Code, Codex, Kiro, Kilo Code and Hermes Agent. Other selected clients receive MCP registration only; install the skills for GitHub Copilot, Google Antigravity and Cursor with `npx skills add speedscale/skills` (see [Set up your agent](../agent-skills.md#set-up-your-agent)).
+Omit `--skills` for MCP only. Use `--skills-only` for bundled skills without MCP. Skills are supported for Claude Code, Codex, Antigravity, Kiro, Kilo Code and Hermes Agent. Other selected clients receive MCP registration only; install the skills for GitHub Copilot and Cursor with `npx skills add speedscale/skills` (see [Set up your agent](../agent-skills.md#set-up-your-agent)).
 
 ### Scope and unattended setup
 
-The default `--scope auto` prefers the current project for Cursor, Claude Code, VSCode, Gemini, OpenCode, Codex and Kiro. Other clients use user scope, shown before confirmation. Choose `--scope project` to reject global-only destinations, or `--scope user` when you deliberately want a global integration. Run project setup from the application repository. Skills support project scope only for Claude Code, Codex and Kiro. Kilo Code and Hermes Agent skills are user scope only, and `--scope project` is rejected for them.
+The default `--scope auto` prefers the current project for Cursor, Claude Code, Copilot, VSCode, Gemini, OpenCode, Codex, Kiro and Antigravity. Other clients use user scope, shown before confirmation. Choose `--scope project` to reject global-only destinations, or `--scope user` when you deliberately want a global integration. Run project setup from the application repository. Skills support project scope only for Claude Code, Codex, Kiro and Antigravity. Kilo Code and Hermes Agent skills are user scope only, and `--scope project` is rejected for them.
 
 Project registrations store the bare `proxymock` command so committed files carry no home-directory paths. Each teammate needs `proxymock` on their `PATH`. Decide deliberately whether to commit or ignore `.mcp.json` and `.claude/skills`.
 
@@ -150,23 +150,6 @@ The same port also serves a [REST API](../guides/rest-api.md) under `/v1` for CI
 
 Restart the selected agent after setup. For clients the installer does not recognize, `proxymock mcp json` prints a config block without changing files.
 
-### Agents the installer does not configure
+### Google Antigravity
 
-**Google Antigravity** reads MCP servers from `.agents/mcp_config.json` in the workspace, or from `~/.gemini/config/mcp_config.json` for every workspace. Add proxymock to the `mcpServers` map, or open **Manage MCP Servers** > **View raw config** in the agent panel and paste it there:
-
-```json
-{
-  "mcpServers": {
-    "proxymock": {
-      "command": "proxymock",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-The Antigravity CLI can add the same entry with `agy mcp add proxymock -- proxymock mcp`.
-
-**GitHub Copilot CLI** stores MCP servers in `~/.copilot/mcp-config.json`. Run `/mcp add` in a Copilot CLI session and enter the command `proxymock mcp`. GitHub Copilot in VS Code uses `proxymock mcp install --client vscode`.
-
-Restart the agent or start a new chat after either change.
+`proxymock mcp install --client antigravity` writes `.agents/mcp_config.json` in the project, or `~/.gemini/config/mcp_config.json` with `--scope user`. With `--skills`, the skills go to `.agents/skills/` or `~/.gemini/config/skills/`. The installer detects Antigravity from `~/.gemini/antigravity`, `~/.gemini/antigravity-cli` or an existing `~/.gemini/config/mcp_config.json`; a Gemini CLI home alone does not count. Antigravity has no legacy SSE mode, so `--sse` writes the Streamable HTTP endpoint as `serverUrl`. Reload the window or start a new chat after setup.

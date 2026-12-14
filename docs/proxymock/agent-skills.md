@@ -38,8 +38,8 @@ Each agent needs the skills and, for the local skills, the proxymock MCP server.
 | --- | --- | --- |
 | Claude Code | `/plugin marketplace add speedscale/skills`, then `/plugin install speedscale@speedscale-skills` | `proxymock mcp install --client claude-code` (add `--skills` to install the bundled skills instead of the plugin) |
 | OpenAI Codex | `codex plugin marketplace add speedscale/skills`, then `codex plugin add speedscale@speedscale-skills` | `proxymock mcp install --client codex` (writes `.codex/config.toml`) |
-| GitHub Copilot | `npx skills add speedscale/skills -a github-copilot` (installs into `.agents/skills/`) | In VS Code: `proxymock mcp install --client vscode` (writes `.vscode/mcp.json`). In Copilot CLI: run `/mcp add` and enter the command `proxymock mcp`. |
-| Google Antigravity | `npx skills add speedscale/skills -a antigravity` (installs into `.agents/skills/`) | Add the server to `.agents/mcp_config.json` by hand, as [Agents the installer does not configure](./how-it-works/mcp.md#agents-the-installer-does-not-configure) shows. |
+| GitHub Copilot | `npx skills add speedscale/skills -a github-copilot` (installs into `.agents/skills/`) | In VS Code: `proxymock mcp install --client vscode` (writes `.vscode/mcp.json`). In Copilot CLI: `proxymock mcp install --client copilot` (writes `.github/mcp.json`). |
+| Google Antigravity | `proxymock mcp install --client antigravity --skills` installs the skills into `.agents/skills/` along with the MCP server. `npx skills add speedscale/skills -a antigravity` also works. | `proxymock mcp install --client antigravity` (writes `.agents/mcp_config.json`) |
 | Amazon Kiro | `proxymock mcp install --client kiro --skills` installs the skills into `.kiro/skills/` along with the MCP server. `npx skills add speedscale/skills -a kiro-cli` also works. | `proxymock mcp install --client kiro` (writes `.kiro/settings/mcp.json`) |
 | Cursor | `npx skills add speedscale/skills -a cursor` (installs into `.agents/skills/`) | `proxymock mcp install --client cursor` (writes `.cursor/mcp.json`) |
 
