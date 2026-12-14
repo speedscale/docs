@@ -23,7 +23,7 @@ The scanners read traffic; they do not attack your service. A finding means the 
 
 Each finding names the problem and its severity: **Critical**, **High**, **Medium** or **Low**. In the dashboard, a finding card shows:
 
-- **AI Coding Prompt to Resolve**: a prompt you can paste into Claude Code, Cursor or another coding agent. **Copy fix prompt** copies it. It describes the problem, the security context and a summary of the request and response that triggered it: the method and URL, the header names, and the start of each body.
+- **AI Coding Prompt to Resolve**: a prompt you can paste into Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor or another coding agent. **Copy fix prompt** copies it. It describes the problem, the security context and a summary of the request and response that triggered it: the method and URL, the header names, and the start of each body.
 - **Evidence**: what was seen, such as how many requests sent credentials over plain HTTP and to which endpoint. When the evidence has a link, **Investigate** opens the report or snapshot tab it points to in a new browser tab.
 - **Affected Services**: the endpoints involved.
 - **Related RRPairs**: the requests that triggered the finding.

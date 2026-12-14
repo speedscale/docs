@@ -47,7 +47,7 @@ By the end you have:
 
 - **Docker**, for a local [minikube](https://minikube.sigs.k8s.io/) cluster with 4 GB of memory. If you already have a cluster you want to use, name it in chapter 1: the agent asks before touching a cluster and never switches your kube context on its own.
 - **Your language's toolchain**, for chapters 4 and 5, which check the test config and measure the mocks with the app on your machine: Go 1.25 or newer, JDK 21 or newer, Python 3.11 or newer, or Node.js 22.21 or newer.
-- **A coding agent** that can run shell commands, such as Claude Code or Cursor.
+- **A coding agent** that can run shell commands, such as Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor.
 - **A free Speedscale account**, for the API key the operator and proxymock need. Sign up at [app.speedscale.com/proxymock/signup](https://app.speedscale.com/proxymock/signup).
 - **Windows**: use WSL2 and run your agent inside it.
 
@@ -60,7 +60,7 @@ Start your agent in an empty directory and paste the prompts in order, in one co
 If you did the version on your machine and the skills are installed, skip to chapter 1.
 
 ```text
-Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. Otherwise run `npx skills add speedscale/skills`. If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
+Install the Speedscale agent skills from https://github.com/speedscale/skills. If you are Claude Code, run `/plugin marketplace add speedscale/skills` and then `/plugin install speedscale@speedscale-skills`. If you are Codex, run `codex plugin marketplace add speedscale/skills` and then `codex plugin add speedscale@speedscale-skills`. If you are GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor or another agent, run `npx skills add speedscale/skills -y -a <agent>` with your agent id (`github-copilot`, `antigravity`, `kiro-cli` or `cursor`). If none of these works, download every folder under skills/ in that repo into your skills directory. Then list the skills you installed and what each is for.
 ```
 
 ## What the agent does

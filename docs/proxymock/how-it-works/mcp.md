@@ -22,10 +22,7 @@ MCP support requires proxymock be installed. **It's free.** Instructions are [he
 
 You can learn more at [proxymock.io](https://proxymock.io)
 
-An MCP server is built into **proxymock** to let Agent-based LLM tools like [Cursor](https://cursor.com), 
-[Claude Desktop](https://claude.ai/download), [VS Code](https://code.visualstudio.com), [GitHub Copilot](https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp) or [Amazon Kiro](https://kiro.dev) interact.
-Once installed, you will be able to interact with proxymock using your normal chat interface. 
-This is made possible by the [Model Context Protocol](https://modelcontextprotocol.io).
+An MCP server is built into **proxymock** to let coding agents like [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://openai.com/codex), [GitHub Copilot](https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp), [Google Antigravity](https://antigravity.google), [Amazon Kiro](https://kiro.dev) and [Cursor](https://cursor.com) interact with it, along with Claude Desktop, Gemini CLI and OpenCode. Once installed, you will be able to interact with proxymock using your normal chat interface. This is made possible by the [Model Context Protocol](https://modelcontextprotocol.io).
 
 Installation instructions for proxymock are [here](https://docs.speedscale.com/proxymock/getting-started/installation/) (it's really easy)
 
@@ -38,7 +35,7 @@ MCP is a lightweight, open protocol that standardizes how AI applications (IDEs,
 - Resources: Read‑only documents or data that can be fetched by URI (e.g., local files, logs, recordings) to ground the model with context.
 - Sampling: Allows servers to request LLM completions from the host application, enabling agentic behaviors while maintaining user control.
 
-Together these make agent integrations predictable across different AI applications ([Cursor](https://cursor.com), [Claude Desktop](https://claude.ai/download), [VS Code](https://code.visualstudio.com)/[Copilot Chat](https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp)) without custom adapters.
+Together these make agent integrations predictable across different AI applications (Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor) without custom adapters.
 
 For the full list of tools, prompts, and resources the proxymock MCP server exposes — with parameters and read-only markers — see the [MCP Tools & Prompts Reference](./mcp-tools.md).
 
@@ -46,8 +43,8 @@ For the agent skills Speedscale publishes and what each one is for, see [Agent s
 
 ## Agentic vs IDE Assistants
 
-- Agentic tools (e.g., [Claude](https://claude.ai) with MCP): Plan multi‑step changes, call tools autonomously, and generate cohesive cross‑file updates. Best for scaffolding features, wiring integrations, or orchestrating proxymock actions end‑to‑end.
-- Interactive IDE tools (e.g., [GitHub Copilot](https://github.com/features/copilot), [Cursor](https://cursor.com)): Offer fast, in‑editor completions and small, targeted edits with strong local context. Best for iterative refactors, filling functions, and polishing code.
+- Agentic tools (e.g., Claude Code, OpenAI Codex, the Copilot coding agent, Google Antigravity's agent manager, Kiro specs): Plan multi‑step changes, call tools autonomously, and generate cohesive cross‑file updates. Best for scaffolding features, wiring integrations, or orchestrating proxymock actions end‑to‑end.
+- Interactive IDE tools (e.g., GitHub Copilot in VS Code, Cursor, the Antigravity and Kiro editors): Offer fast, in‑editor completions and small, targeted edits with strong local context. Best for iterative refactors, filling functions, and polishing code.
 - Practical workflow: Use agentic generation to draft broader changes or runnable flows, then rely on IDE assistants for tight iteration, review, and final touches.
 
 proxymock provides support for both types of workflows. For fully agentic workflows you should consider using a full sandbox environment with dedicated resources. This will allow your AI agents to run autonomously without your laptop. 
@@ -56,7 +53,7 @@ proxymock provides support for both types of workflows. For fully agentic workfl
 
 When interacting with AI assistants via MCP, you can use both **slash commands** and **natural language** to work with proxymock.
 
-- **Slash Commands**: These are structured commands that usually start with a `/` (for example, `/record_my_app` or `/find_breaking_api_changes`). In MCP terminology, slash commands typically invoke **prompts**—predefined templates that you explicitly select. They provide a consistent, repeatable way to trigger specific workflows. Many AI applications (like Cursor or Claude Desktop) surface MCP prompts as slash commands in their UI.
+- **Slash Commands**: These are structured commands that usually start with a `/` (for example, `/record_my_app` or `/find_breaking_api_changes`). In MCP terminology, slash commands typically invoke **prompts**, predefined templates that you explicitly select. They provide a consistent, repeatable way to trigger specific workflows. Agents that support MCP prompts, such as Claude Code and GitHub Copilot in VS Code, surface them as slash commands in their UI. In any agent you can also ask for a prompt by name.
 
   - *Example*:
     ```
@@ -94,13 +91,13 @@ proxymock mcp install --client claude-code --skills --dry-run
 proxymock mcp install --client claude-code --skills
 ```
 
-Replace `claude-code` with `cursor`, `claude-desktop`, `vscode`, `gemini`, `opencode`, `kilo-code`, `hermes-agent`, `codex` or `kiro`. The selected client must be detected. Plain `proxymock mcp install` in a terminal still prompts for each detected client. Interactive confirmation defaults to decline and shows the scope, transport, MCP config path and skills path.
+Replace `claude-code` with `codex`, `copilot` (GitHub Copilot CLI), `vscode` (GitHub Copilot in VS Code), `antigravity` (Google Antigravity), `kiro`, `cursor`, `claude-desktop`, `gemini`, `opencode`, `kilo-code` or `hermes-agent`. The selected client must be detected. Plain `proxymock mcp install` in a terminal still prompts for each detected client. Interactive confirmation defaults to decline and shows the scope, transport, MCP config path and skills path.
 
-Omit `--skills` for MCP only. Use `--skills-only` for bundled skills without MCP. Skills are supported for Claude Code, Codex, Kiro, Kilo Code and Hermes Agent. Other selected clients receive MCP registration only.
+Omit `--skills` for MCP only. Use `--skills-only` for bundled skills without MCP. Skills are supported for Claude Code, Codex, Antigravity, Kiro, Kilo Code and Hermes Agent. Other selected clients receive MCP registration only; install the skills for GitHub Copilot and Cursor with `npx skills add speedscale/skills` (see [Set up your agent](../agent-skills.md#set-up-your-agent)).
 
 ### Scope and unattended setup
 
-The default `--scope auto` prefers the current project for Cursor, Claude Code, VSCode, Gemini, OpenCode, Codex and Kiro. Other clients use user scope, shown before confirmation. Choose `--scope project` to reject global-only destinations, or `--scope user` when you deliberately want a global integration. Run project setup from the application repository. Skills support project scope only for Claude Code, Codex and Kiro. Kilo Code and Hermes Agent skills are user scope only, and `--scope project` is rejected for them.
+The default `--scope auto` prefers the current project for Cursor, Claude Code, Copilot, VSCode, Gemini, OpenCode, Codex, Kiro and Antigravity. Other clients use user scope, shown before confirmation. Choose `--scope project` to reject global-only destinations, or `--scope user` when you deliberately want a global integration. Run project setup from the application repository. Skills support project scope only for Claude Code, Codex, Kiro and Antigravity. Kilo Code and Hermes Agent skills are user scope only, and `--scope project` is rejected for them.
 
 Project registrations store the bare `proxymock` command so committed files carry no home-directory paths. Each teammate needs `proxymock` on their `PATH`. Decide deliberately whether to commit or ignore `.mcp.json` and `.claude/skills`.
 
@@ -152,3 +149,7 @@ A client that sends its own Speedscale API key as `Authorization: Bearer <api-ke
 The same port also serves a [REST API](../guides/rest-api.md) under `/v1` for CI jobs and scripts, with the same token and API key headers.
 
 Restart the selected agent after setup. For clients the installer does not recognize, `proxymock mcp json` prints a config block without changing files.
+
+### Google Antigravity
+
+`proxymock mcp install --client antigravity` writes `.agents/mcp_config.json` in the project, or `~/.gemini/config/mcp_config.json` with `--scope user`. With `--skills`, the skills go to `.agents/skills/` or `~/.gemini/config/skills/`. The installer detects Antigravity from `~/.gemini/antigravity`, `~/.gemini/antigravity-cli` or an existing `~/.gemini/config/mcp_config.json`; a Gemini CLI home alone does not count. Antigravity has no legacy SSE mode, so `--sse` writes the Streamable HTTP endpoint as `serverUrl`. Reload the window or start a new chat after setup.

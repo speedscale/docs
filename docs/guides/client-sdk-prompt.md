@@ -6,7 +6,7 @@ description: "Generate a prompt from a Speedscale snapshot that describes each A
 
 # Client SDK Prompt
 
-A client SDK prompt describes the APIs in a snapshot, one host at a time, so a coding agent such as Claude Code or Cursor can write a client from real traffic: the endpoints, their parameters, example requests and responses, and status codes.
+A client SDK prompt describes the APIs in a snapshot, one host at a time, so a coding agent such as Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor can write a client from real traffic: the endpoints, their parameters, example requests and responses, and status codes.
 
 ## Generate a prompt
 
