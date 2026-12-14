@@ -41,9 +41,9 @@ The replay page shows the snapshot's service dependency map above numbered steps
 
 5. Optionally add a **build tag** to identify the version under test.
 
-6. **Authentication & Resigning** lists the JWTs in the recorded traffic and when they expire. Choose how to handle expired tokens, then select **Start Replay**. **Run In Terminal** shows the same replay as a `speedctl` or `proxymock` command you can run locally or in CI.
+6. **Authentication** lists the JWTs in the recorded traffic and when they expire. Choose how to handle expired tokens, then select **Start Replay**. **Run in terminal** shows the same replay as a `speedctl` or `proxymock` command you can run locally or in CI.
 
-![Step 6 of the replay page, with the JWT locations, the resigning options, the Start Replay button and the Run In Terminal command](./replay-wizard-start.png)
+![Step 6 of the replay page, with the JWT locations, the resigning options, the Start Replay button and the Run in terminal command](./replay-wizard-start.png)
 
 For a frontend journey or a WebSocket service, start with [Browser and WebSocket](../browser-and-websocket.md).
 
