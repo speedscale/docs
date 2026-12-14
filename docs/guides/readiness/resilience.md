@@ -51,7 +51,7 @@ They are set on the [Readiness tab of the test config](./test-config-settings.md
 | Bound | Default | Meaning |
 |---|---|---|
 | Max retries | 3 | How many attempts beyond its usual ones a request may make on the faulted dependency before it counts as retrying without bound. |
-| Max latency amplification | 2 | How many times the injected delay a request may slow down by. 1 passes the delay straight through; more means it waited for the fault more than once. Judged only for latency, stall and no-response effects. |
+| Max latency amplification | 2 | How many times the injected delay a request may slow down by. 1 passes the delay straight through; more means it waited for the fault more than once. Judged only for latency, bandwidth, stall and no-response effects. |
 | Recovery window | 30 s | How long after a rule stops firing an affected endpoint has to answer without a 5xx before it counts as not recovered. |
 
 A value at or below zero takes the default.

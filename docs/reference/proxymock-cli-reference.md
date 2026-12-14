@@ -148,7 +148,7 @@ proxymock mock --map 65432=localhost:5432
 
 - `--app-health-endpoint string` - Wait for an app health endpoint to return HTTP 200 before starting
 - `--app-log-to string` - File path to redirect wrapped application output to
-- `--chaos stringArray` - Inject scoped chaos as `'<filter query>:<effect>=<value>[,...]'`, such as latency, status, connection or body effects; see [chaos](/concepts/chaos.md)
+- `--chaos stringArray` - Inject scoped chaos as `'<filter query>:<effect>=<value>[,...]'`, such as latency, status, connection, bandwidth or body effects; see [chaos](/concepts/chaos.md)
 - `--fault stringArray` - Inject faults as `'<regexp>:action=value[,...]'`; a rate alone injects intermittent 503s
 - `--grpc-streaming-immediate` - Send native gRPC stream messages immediately instead of with their recorded timing
 - `--pubsub-passes string` - Serve each Google Pub/Sub subscription's recorded messages this many times, or `loop` to serve them without end, each pass after the first with new ack IDs and message IDs (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#serve-more-than-the-recorded-volume))
