@@ -126,7 +126,7 @@ proxymock mcp install --client copilot --scope user --dry-run
 proxymock mcp install --client copilot --scope user
 ```
 
-User scope writes Copilot's `mcp-config.json` under `COPILOT_HOME` or `~/.copilot`. Project scope writes `.mcp.json` in the application folder. On both paths, Copilot starts proxymock over stdio.
+User scope writes Copilot's `mcp-config.json` under `COPILOT_HOME` or `~/.copilot`. Use it for the VS Code setup above. For GitHub Copilot CLI, project scope writes `.github/mcp.json` in the application folder. Copilot starts proxymock over stdio.
 
 Start a fresh Copilot session in a synthetic training repository. Ask it to run the proxymock `inventory` tool with `offline: true`. Verify that the chat shows the tool invocation and an inventory result. Follow your organization's Copilot MCP policy and confirm that the selected recording can be shared with the model before you use recorded customer data. [Inventory tool reference](./mcp-tools.md#inventory)
 
