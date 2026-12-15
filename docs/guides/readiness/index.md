@@ -45,7 +45,7 @@ Follow the scorecard from a blocking family to the requests behind its grade.
 
 - [How a report is graded](./how-grading-works.md): verdicts, letters, roles, floors, the weighted score, confidence and the default boundaries.
 - [Core families](./core-families.md): Regression, Performance, Mock fidelity, Data layer, Runtime health and Trend.
-- [Validation checks](./validation-checks.md) covers Build, Tests, Static analysis and Dependencies, including Trivy scans.
+- [Validation checks](./validation-checks.md) covers Build, Tests, Static analysis and Dependencies, including automatic Trivy image scans on eligible Cloud replays.
 - [Spec adherence](./spec-adherence.md): replayed traffic against the OpenAPI document attached to the service.
 - [Security](./security.md): static checks over every replayed HTTP call and the opt-in auth probe.
 - [Coverage](./coverage.md): the share of production traffic the replay exercised.
