@@ -31,7 +31,7 @@ The ten cases pass all 40 assertions. They exercise two of the three operations.
 
 ## Record one handoff and read it
 
-Follow the example's [recording commands](https://github.com/speedscale/spring-bedrock-demo/blob/796f321fdb6675e29a3727891dbc6131b57c593a/docs/testing/suite-maintenance.md#run-it-by-hand) starting at “Set `AWS_PROFILE`”. Run the recorder locally with the capture policy in the example. Keep credentials and unreviewed traffic out of Crew. In a second terminal in the project, start the chat client.
+Follow the example's [recording commands](https://github.com/speedscale/spring-bedrock-demo/blob/796f321fdb6675e29a3727891dbc6131b57c593a/docs/testing/suite-maintenance.md#run-it-by-hand) starting at “Set `AWS_PROFILE`”. Those commands launch `$JAVA_HOME/bin/java`, so first set `JAVA_HOME` to your JDK 21 directory in that terminal. The test runner sets it only for its own process. Run the recorder locally with the capture policy in the example. Keep credentials and unreviewed traffic out of Crew. In a second terminal in the project, start the chat client.
 
 ```bash
 ./ticket-chat --port 14193
