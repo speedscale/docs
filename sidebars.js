@@ -350,6 +350,7 @@ const sidebars = {
             "proxymock/agent-skills",
             "proxymock/how-it-works/mcp",
             "proxymock/guides/kiro",
+            "proxymock/guides/kiro-crew",
             "proxymock/guides/chat"
           ],
           "collapsed": true

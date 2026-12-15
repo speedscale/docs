@@ -10,6 +10,8 @@ import styles from '@site/src/css/kiro-prompts.module.css';
 
 Have Kiro write a testing spec, then implement it using recorded requests and dependency responses. The proxymock tools run the tests and supply native comparison, assertion and schema-coverage results for you to review.
 
+If you already have integration tests, [use Kiro Crew to find a missing OpenAPI operation and extend the suite](./kiro-crew.md).
+
 This guide uses Kiro's spec workflow. In Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity or Cursor, the [agent tutorial](../agent-tutorial/index.md) walks through the same record, mock and test loop, and [Set up your agent](../agent-skills.md#set-up-your-agent) connects proxymock to each of them.
 
 [Watch the Kiro integration-testing tutorial on YouTube](https://www.youtube.com/watch?v=yrFncPd4Xv8).
