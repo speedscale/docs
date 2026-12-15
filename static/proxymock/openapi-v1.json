@@ -29,6 +29,9 @@
           "confidence": {
             "type": "number"
           },
+          "config": {
+            "type": "object"
+          },
           "families": {
             "items": {
               "$ref": "#/components/schemas/GoalverdictReadinessFamily"
@@ -38,6 +41,9 @@
           "gates": {
             "description": "True when the test config's readiness section marks a family as blocking; a local replay's verdict then sets its exit code.",
             "type": "boolean"
+          },
+          "inputs": {
+            "type": "object"
           },
           "notes": {
             "items": {

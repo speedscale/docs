@@ -472,6 +472,28 @@ Lag covers only the partitions the recorded clients fetched; it is not whole-gro
 | --- | --- | --- | --- |
 | `in-directory` | array | **yes** | Directories containing RRPair files with recorded Kafka traffic. Read recursively. Usually these end with 'proxymock' and are in the current repository. |
 
+#### `discover`
+
+_Read-only._
+
+Run the discovery job over recorded RRPair directories: find which inbound message caused each outbound message a service sent.
+
+Use it on a recording of a service that receives a message and passes it on, such as a router, a gateway or a webhook dispatcher, when the traffic has no consistent trace context. The recording must hold that service's inbound and outbound traffic together.
+
+Each cause link joins one inbound message to one outbound message and names the evidence behind it, strongest first:
+
+- propagated: a value in a carrier field on both sides, such as a trace id or a forwarded request-id header
+- content: an id from the inbound message, or its whole payload, reappearing in the outbound message
+- order: timing alone, which never applies a link
+
+A link is applied when its evidence points to one inbound message. It is recommended, and not treated as fact, when the same value sits on several inbound messages or only timing supports it. A value on more than 4 inbound messages of one endpoint, such as a tenant id, is shared state and ignored; the count is reported.
+
+The report lists each inbound message with the outbound messages it caused, then the recommendations. Each message is named by its method, host and path, with ids in the path shown as &#123;&#125;. Evidence is named by location ("header x-request-id", "request body orderId"); header and body values are never returned. It also counts the actors session linking joined from several session keys.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `in-directory` | array | **yes** | Directories containing RRPair files. Read recursively. Usually these end with 'proxymock' and are in the current repository. |
+
 #### `response_diff`
 
 _Read-only._
@@ -574,6 +596,7 @@ Pass 'baseline' (another input of any kind) to include its score and per-number 
 | --- | --- | --- | --- |
 | `input` | string | **yes** | A pulled cloud report id, a pulled workspace, a report-&lt;id&gt; run directory, or a local replay output directory holding replay-verdict.json. |
 | `baseline` | string | no | Optional second input of any of the same kinds. When set, the result includes the baseline's score and deltas (this score minus the baseline's). |
+| `checks` | string | no | Optional JSON file of build, test, static analysis and dependency scan results, graded next to the replay as the Build, Tests, Static analysis and Dependencies readiness families: &#123;"checks": [&#123;"kind": "build\|tests\|static-analysis\|dependencies", "name": "...", "outcome": "pass\|fail\|error", "passed": 0, "failed": 0, "skipped": 0, "coverage": "covers\|does-not-cover", "vulnerabilities": [&#123;"id": "...", "package": "...", "version": "...", "severity": "low\|medium\|high\|critical"&#125;], "fixedIds": ["..."]&#125;]&#125;. Applies to the input, not the baseline. |
 | `mock_run` | string | no | Optional mocked-* run directory that served a local input replay, overriding the time-overlap pairing. A path, or a run name inside the workspace. Applies to the input, not the baseline. |
 | `mocks_out` | string | no | Optional directory the mock server wrote while it served a local input replay. Scores the test config's httpOutput assertion. Applies to the input, not the baseline. |
 | `workspace` | string | no | Directory a bare report id is looked up in: the repo root or its proxymock directory. Defaults to the server's working directory. |

@@ -228,8 +228,10 @@ The results of the operations above and the types they use. New fields can appea
 | Field | Type | Description |
 |---|---|---|
 | `confidence` | number |  |
+| `config` (optional) | object |  |
 | `families` | array of [GoalverdictReadinessFamily](#goalverdictreadinessfamily) |  |
 | `gates` | boolean | True when the test config's readiness section marks a family as blocking; a local replay's verdict then sets its exit code. |
+| `inputs` (optional) | object |  |
 | `notes` (optional) | array of string |  |
 | `pathToReady` (optional) | array of string |  |
 | `score` | number | Weighted mean of the graded letters, A=4 to F=0; n/a families stay out. |
