@@ -65,11 +65,17 @@ The service's own contract is searched first, then the library, then the built-i
 
 ## Read named bodies
 
-In the traffic viewer's request and response **Body** tab, a protobuf body opens in the **Named** view when a schema matches: JSON with the `.proto` field names, enum value names and readable numbers. A stream shows one object per message, in an array. **Protoscope** shows the exact wire data with the field names as comments, and **Wire JSON** is the stored form that transforms address.
+In the request and response **Body** tab, a protobuf body opens in the **Named** view when a schema matches: JSON with the `.proto` field names, enum value names and readable numbers. A stream shows one object per message, in an array. **Protoscope** shows the exact wire data with the field names as comments, and **Wire JSON** is the stored form that transforms address.
 
 A badge above the body shows the message type, the schema it came from and the schema's hash. Hover it to see whether it came from the service's contract, the library or the built-in schemas, the gRPC method that matched it, and whether a snapshot pinned it. A built-in schema is named by its family of files, such as `google/pubsub`.
 
 When no schema matches, the body opens in Protoscope with the reason, for example "No schema: no schema declares the gRPC method /billing.v1.Billing/Charge", and a link to the Protobuf schemas tab.
+
+The same views are in traffic, snapshots, replay reports and request comparisons. Where two bodies are side by side, such as recorded and replayed, both always use the same view:
+
+- **Named** and **Protoscope** mark every difference in the text. In a replay report, use **Wire JSON** to see which differences the assertions ignore.
+- If only one side has a matching schema, both show in Protoscope.
+- When a transform changed a body, the changes show in Wire JSON.
 
 ## When the schema does not match the traffic
 
