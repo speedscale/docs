@@ -39,7 +39,7 @@ proxymock/
 │   └── <name>/<key>             #   one plain file per secret value
 ├── .metadata/                   # snapshot configuration (transforms, tokenizer config)
 │   └── snapshot.json
-├── .proxymock/                  # web-UI state (backups, dismissed hints, vendored assets)
+├── .proxymock/                  # local state (backups, dismissed hints, discovery decisions, vendored assets)
 └── .replay/                     # transient replay scratch — regenerated every run
     └── .metadata/snapshot.json
 ```
@@ -109,7 +109,7 @@ Local credentials that transforms resolve at runtime via the `${{secret:name/key
 The snapshot configuration: tokenizer configuration and the transform set that applies to the workspace. It lives at the workspace root and applies to every recording in the workspace, which is why a single-snapshot `cloud pull` writes it one level up from the `recorded-`/snapshot subdir. Replay walks parent directories to find it, so pointing `--in` at a subdirectory still picks up the transforms.
 
 ### `.proxymock/`
-Web-UI state: backups taken before destructive edits, dismissed recommendation hints, saved replay configurations, and vendored UI assets. This is bookkeeping for the `proxymock web` experience, not part of your traffic data.
+Web-UI state: backups taken before destructive edits, dismissed recommendation hints, saved replay configurations, and vendored UI assets. This is bookkeeping for the `proxymock web` experience, not part of your traffic data. [`proxymock discover`](../guides/cause-links.md) also keeps what you accepted and rejected here, in `discovery-decisions.json`, in the `.proxymock/` directory of the directory you ran it on.
 
 ### `.replay/`
 Transient scratch written at the start of every replay. It holds the merged blueprint overlay (`.replay/.metadata/snapshot.json`) that the replay runner layers on top of your recordings. It is regenerated from `blueprints/` and `.metadata/` on every run, so it is always safe to delete. (Workspaces created before this directory was renamed may still have a `.proxymock-replay/`; it is the same thing and equally safe to remove.)
@@ -120,7 +120,7 @@ Transient scratch written at the start of every replay. It holds the merged blue
 | --- | --- | --- |
 | `.replay/` | **Yes** | Nothing; regenerated on the next replay |
 | `results/` | **Yes** | Previous replay/mock output (re-created on the next run) |
-| `.proxymock/` | Mostly | Web-UI convenience state (backups, dismissed hints) |
+| `.proxymock/` | Mostly | Web-UI convenience state (backups, dismissed hints) and the discovery recommendations you accepted or rejected |
 | `recorded-<timestamp>/` | **No** | Your recordings, the source of truth |
 | `.metadata/`, `blueprints/`, `dataframes/` | **No** | Transform and snapshot configuration |
 | `testconfigs/`, `dlprules/`, `filters/` | **No** | Test configs and rules you authored or pulled |
