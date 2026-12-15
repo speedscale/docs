@@ -24,7 +24,7 @@ Install Trivy on the same machine as proxymock and make the `trivy` executable a
 proxymock replay \
   --in ./proxymock/recorded-example \
   --test-against http://localhost:8080 \
-  --test-config outbound \
+  --test-config regression \
   --trivy-fs .
 ```
 
