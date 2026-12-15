@@ -95,6 +95,10 @@ A difference from the recorded calls fails the goal verdict and exits `1`, and t
 
 Use the actual blueprint name. A violated `--fail-if` condition exits `1`. These metrics and blueprint checks answer different questions from the per-pair verdict; requiring a blueprint proves that at least one of its chains ran, not that the response was correct.
 
+## Include a dependency scan
+
+Add `--trivy-fs .` to a replay with `--test-config` to scan the current directory. Use `--trivy-image` with an image reference to scan a container instead. proxymock records the dependency check alongside the replay. See [validation checks](../../guides/readiness/validation-checks.md) for offline use, CI inputs and the severity thresholds.
+
 ## Failure bundles
 
 When a request, a browser journey or a gate fails, the replay writes a `replay-failures` directory beside `replay-verdict.json`. It holds one bundle per distinct failure, written for a coding agent to act on without reading the whole run.

@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # How a Report Is Graded
 
-The scorecard is computed once, when a report completes, from measurements the analyzer stores on the report and the `readiness` section of the test config the replay ran with.
+The analyzer stores the replay measurements and grades them with the `readiness` settings from the test config. If CI or a scanner submits checks for the same build later, the gateway updates the grade using those saved measurements.
 
 Because the measurements are kept, a report can be re-graded without rerunning it: the test config editor previews a threshold change against recent reports, and an acceptance re-grades the report it was made from.
 
@@ -31,7 +31,7 @@ Advisory families never appear there; the ones below their floor are listed unde
 
 ## Families and letters
 
-Ten metric families are graded, each with its own collector, measure and letter.
+The scorecard covers ten replay families. Supplying [validation checks](./validation-checks.md) adds four families for evidence from the build and its dependencies.
 
 ![The grade ledger on the Readiness tab: each family with its letter, role, measure, threshold, how long the letter has held and its status](./readiness-ledger.png)
 
@@ -46,6 +46,10 @@ Ten metric families are graded, each with its own collector, measure and letter.
 | Coverage | Share of production call volume on the endpoints the replay exercised | Production traffic was not looked up, could not be loaded, there is none in the window, or the replay sent no inbound calls. |
 | Runtime health | Restarts, OOM kills and readiness waits on the system under test | The replay did not run in a Kubernetes cluster. |
 | Data layer | SQL statement match rate, or database mock match rate | The replay touched no database. |
+| Build | Build results | No build check was supplied. |
+| Tests | Test counts, failures and skips | No tests check was supplied or the tests only exercised supporting tools. |
+| Static analysis | Lint and other static check results | No static check was supplied. |
+| Dependencies | Worst open package vulnerability | No dependency scan was supplied. |
 | Trend | How many families fell since the previous graded report | No previous graded report of the same service and build in the trend window. |
 
 A letter runs from A to F.
@@ -66,9 +70,9 @@ The test config gives every family a role.
 
 The floor is the lowest letter that still passes for a blocking family.
 
-Every family's floor defaults to B.
+Dependencies defaults to a C floor. The other families default to B. Build and Tests block below B, and Static analysis advises.
 
-The Speedscale defaults block on Regression and Mock fidelity, advise on Performance, Runtime health, Data layer and Trend, and keep Spec adherence, Security, Coverage and Resilience off so that switching them on is a decision the team makes on the [Readiness tab of the test config](./test-config-settings.md).
+For replay families, the defaults block on Regression and Mock fidelity, advise on Performance, Runtime health, Data layer and Trend, and keep Spec adherence, Security, Coverage and Resilience off so that switching them on is a decision the team makes on the [Readiness tab of the test config](./test-config-settings.md).
 
 ## Letter boundaries
 
@@ -120,7 +124,7 @@ When acceptances lifted a letter, the ledger also shows the score without accept
 
 Confidence says how much of production the replay vouches for.
 
-It is the product of three factors and sits beside the score; it is never folded into a letter or the verdict.
+For a replay, confidence is the product of three factors. It appears alongside the score and does not affect the letters or verdict.
 
 | Factor | Value |
 |---|---|
@@ -132,6 +136,8 @@ The Readiness tab prints the factors beside the value, for example "mock fidelit
 
 A replay whose mocks missed often, or that reached a tenth of production, vouches for less even when every letter is A.
 
+When you supply validation checks, the report also shows breadth. The replay, Build, Tests, Static analysis and Dependencies each contribute one fifth. A family graded n/a contributes nothing. With a replay, breadth appears separately from confidence. With checks alone, breadth scales confidence.
+
 ## Acceptances and the frozen verdict
 
 An acceptance takes a finding out of its family's measure.
@@ -142,7 +148,7 @@ A letter that rose this way is marked as lifted, and the accepted findings stay 
 
 An acceptance never moves a graded report's verdict on its own.
 
-Re-grading an already graded report keeps the verdict it had, and the Readiness tab says why: "The verdict does not move: an acceptance never changes a graded report's verdict, so it stays Not ready until the next replay grades with the acceptance in effect."
+Re-grading an already graded report after an acceptance keeps the verdict it had, and the Readiness tab says why: "The verdict does not move: an acceptance never changes a graded report's verdict, so it stays Not ready until the next replay grades with the acceptance in effect."
 
 The next replay grades afresh with the acceptance in effect, so an accepted blocker makes that replay Ready.
 
