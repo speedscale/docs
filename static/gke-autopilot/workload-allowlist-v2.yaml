@@ -23,7 +23,17 @@ exemptions:
   - autogke-default-linux-capabilities    # capabilities listed per container below
   - autogke-disallow-hostnamespaces       # hostNetwork and hostPID, justified under matchingCriteria
   - autogke-no-write-mode-hostpath        # read-only hostPath mounts, justified under volumes
-  - autogke-no-host-port                  # ports 42424/42425 (capture API, Java agent) and 42426 (ingest health/diagnostics) on hostNetwork
+  # The pod requests no host ports of its own. Kubernetes publishes every
+  # containerPort of a hostNetwork pod on the node, and hostNetwork is required
+  # (see matchingCriteria), so the pod has no pod-network IP to serve these on.
+  # The node-local speedscale-nettap Service (internalTrafficPolicy: Local)
+  # fronts all three ports; its endpoints are these node ports.
+  #   42424: capture API (config, stats, diagnostics)
+  #   42425: receives TLS plaintext events from Java agents in application
+  #          pods on the same node
+  #   42426: ingest container's kubelet liveness/readiness probes and
+  #          diagnostics, bound to the node IP and loopback only (PROXY_API_HOST)
+  - autogke-no-host-port
 matchingCriteria:
   # Node-local Java agents and the ingest container connect to the capture API
   # on the node IP; one capture pod serves every workload on its node.
@@ -40,7 +50,14 @@ matchingCriteria:
           add:
             - BPF            # load eBPF programs and create BPF maps
             - PERFMON        # attach uprobes to TLS library functions and fentry/fexit tracing programs to kernel socket functions
-            - SYS_ADMIN      # BPF operations and host /proc reads that kernels without the CAP_BPF/CAP_PERFMON split still gate on SYS_ADMIN
+            # SYS_ADMIN: CAP_BPF does not cover these bpf() commands on any kernel;
+            # the kernel checks CAP_SYS_ADMIN for them:
+            #   - BPF_ENABLE_STATS turns on per-program run counts and runtimes,
+            #     which nettap exports as metrics and uses to confirm each probe is firing
+            #   - BPF_PROG/MAP/LINK_GET_NEXT_ID and *_GET_FD_BY_ID list the BPF objects
+            #     loaded on the node for the diagnostics report, so support can see
+            #     other tools attached to the same kernel and TLS functions
+            - SYS_ADMIN
             - SYS_PTRACE     # read /proc/<pid>/maps and /proc/<pid>/root of target workloads to locate their TLS libraries (ptrace access mode check)
             - SYS_RESOURCE   # raise RLIMIT_MEMLOCK so BPF maps can be allocated
           drop:
@@ -97,9 +114,18 @@ matchingCriteria:
     - name: host-cgroup
       hostPath:
         path: /sys/fs/cgroup   # read-only: map cgroup IDs reported by eBPF to pods
+    # host-sys, read-only. nettap reads two things under it:
+    #   - /sys/kernel/btf/vmlinux (as /host/sys/kernel/btf/vmlinux), the kernel
+    #     BTF used for CO-RE relocation when loading the eBPF programs
+    #   - /sys/kernel/tracing (subPath kernel/tracing), tracefs, where the
+    #     cilium/ebpf library nettap uses looks for trace events when a node
+    #     lacks the perf uprobe PMU
+    # Both are under /sys/kernel. The path stays /sys because the released
+    # speedscale-operator charts this allowlist admits mount hostPath /sys;
+    # a narrower path here would reject them. Nothing else under /sys is read.
     - name: host-sys
       hostPath:
-        path: /sys             # read-only: kernel BTF at /sys/kernel/btf/vmlinux for CO-RE relocation, and tracefs
+        path: /sys
     - name: host-netns
       hostPath:
         path: /var/run/netns   # read-only: identify pod network namespaces
