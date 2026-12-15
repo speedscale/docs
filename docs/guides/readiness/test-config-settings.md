@@ -18,6 +18,8 @@ Changes apply to replays started after you save.
 
 Past reports keep the grades they were given.
 
+The Build, Tests, Static analysis and Dependencies rows control how the grader treats external checks. To supply those measurements, follow [Add validation checks to a readiness report](./validation-checks.md).
+
 ## The families table
 
 One row per family, in scorecard order, with four columns.

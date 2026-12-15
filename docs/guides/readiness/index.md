@@ -10,17 +10,17 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 The readiness scorecard answers one question about a replay report: is this build ready for production?
 
-Every report that finishes with the status Passed or Missed Goals is graded once by the Speedscale cloud analyzer, and every local `proxymock replay` run with a test config is graded by the same grader on your machine.
+Speedscale Cloud grades reports that finish with Passed or Missed Goals. Local replays with a test config use the same grader.
 
-The grade is a verdict word (Ready, Not ready or Still grading), a letter from A to F for each of ten metric families, a weighted score out of 4 and a confidence factor that says how much of production the replay vouches for.
+The grade is a verdict word (Ready, Not ready or Still grading), a letter from A to F for each measured family, a weighted score out of 4 and a confidence factor that says how much of production the replay vouches for.
 
-The grade is frozen on the report, so the same report always shows the same verdict, and it can be re-graded on request when thresholds or acceptances change.
+The report saves its grade. Submitting new checks for the same build can update that grade without rerunning the replay.
 
 Use the scorecard when you want a replay to act as a release gate rather than a pile of metrics.
 
 The test config decides which families block the verdict and at which letter, so a team can start with the Speedscale defaults and tighten them as the service matures.
 
-A local proxymock replay is graded by the same grader on up to seven families; Runtime health, Trend and Coverage need the cloud and read n/a. A replay that runs in a cluster without Speedscale cloud is not graded. [Local replays](#local-replays) says what a local run needs for each family, and [Validate a service continuously](/proxymock/guides/continuous-validation) builds a local gate on it.
+A local proxymock replay can grade up to seven replay families plus four validation families. Runtime health, Trend and Coverage need the cloud and read n/a. A replay that runs in a cluster without Speedscale cloud is not graded. [Local replays](#local-replays) says what a local run needs for each family, and [Validate a service continuously](/proxymock/guides/continuous-validation) builds a local gate on it.
 
 ## Investigate a Not ready verdict
 
@@ -45,6 +45,7 @@ Follow the scorecard from a blocking family to the requests behind its grade.
 
 - [How a report is graded](./how-grading-works.md): verdicts, letters, roles, floors, the weighted score, confidence and the default boundaries.
 - [Core families](./core-families.md): Regression, Performance, Mock fidelity, Data layer, Runtime health and Trend.
+- [Validation checks](./validation-checks.md) covers Build, Tests, Static analysis and Dependencies, including automatic Trivy image scans on eligible Cloud replays.
 - [Spec adherence](./spec-adherence.md): replayed traffic against the OpenAPI document attached to the service.
 - [Security](./security.md): static checks over every replayed HTTP call and the opt-in auth probe.
 - [Coverage](./coverage.md): the share of production traffic the replay exercised.
@@ -77,7 +78,7 @@ speedctl get reports --image-tag=v1.4.131
 
 `proxymock replay` with `--test-config` grades the run with the same grader the cloud analyzer uses, and writes the scorecard to `replay-verdict.json` under `goals.readiness`, with `verdict` (`ready` or `not-ready`), `score`, `confidence`, `summary`, `gates` and `families`.
 
-The replay summary, `replay-summary.md`, shows the verdict in its Readiness row.
+The replay summary, `replay-summary.md`, shows the verdict in its Readiness row. For a dependency scan, add `--trivy-fs .` or `--trivy-image` with an image reference. See [validation checks](./validation-checks.md) to include build, test and static analysis results.
 
 Three families need data only Speedscale cloud has, so a local replay grades them n/a: Runtime health (Kubernetes events), Trend (the service's previous graded reports) and Coverage (production call volume).
 

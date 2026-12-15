@@ -367,6 +367,7 @@ const sidebars = {
       "items": [
         "guides/readiness/how-grading-works",
         "guides/readiness/core-families",
+        "guides/readiness/validation-checks",
         "guides/readiness/spec-adherence",
         "guides/readiness/security",
         "guides/readiness/coverage",
