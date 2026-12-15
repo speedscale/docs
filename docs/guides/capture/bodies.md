@@ -27,7 +27,7 @@ Some protocols have no direct JSON-compatible mapping and so the formats are inv
 
 ## gRPC
 
-gRPC is sent over HTTP/1.1 or HTTP/2 as a binary wire protocol: an HTTP request with the usual headers and trailers, wrapped around one or more binary protobuf messages. Protobuf bodies sent over plain HTTP with a content type such as `application/x-protobuf` are handled the same way. Speedscale decodes each [message](https://protobuf.dev/programming-guides/encoding/) without needing your `.proto` file and offers two views of it in the traffic viewer's Body tab.
+gRPC is sent over HTTP/1.1 or HTTP/2 as a binary wire protocol: an HTTP request with the usual headers and trailers, wrapped around one or more binary protobuf messages. Protobuf bodies sent over plain HTTP with a content type such as `application/x-protobuf` are handled the same way. Speedscale decodes each [message](https://protobuf.dev/programming-guides/encoding/) without needing your `.proto` file and offers two views of it in the Body tab, wherever the dashboard shows a request or response: traffic, snapshots, reports and comparisons.
 
 **Protoscope** is the default. It is the readable text form of the protobuf wire format from the [protobuf project](https://github.com/protocolbuffers/protoscope), and it shows every byte of the message:
 
@@ -53,7 +53,7 @@ Each line starts with the field number from the `.proto`. Text fields and nested
 }
 ```
 
-`LEN` holds strings, bytes and nested messages, `VARINT` holds integers, booleans and enums, and `I32` and `I64` hold fixed-width values as their raw bits, which is why the `double` 50.5 reads as `4632304060471443456` here. To change a field, change its value and keep the key. Speedscale re-encodes the message when it replays or mocks the call. The transform views always use Wire JSON.
+`LEN` holds strings, bytes and nested messages, `VARINT` holds integers, booleans and enums, and `I32` and `I64` hold fixed-width values as their raw bits, which is why the `double` 50.5 reads as `4632304060471443456` here. To change a field, change its value and keep the key. Speedscale re-encodes the message when it replays or mocks the call. Transforms address the Wire JSON form, so add or edit them from that view.
 
 Switch between the two with the Protoscope / Wire JSON control above the body. The field numbers in both views match the field numbers in your `.proto`. Upload the `.proto` and a third view, **Named**, shows the body with your field and enum names; see [Read protobuf bodies with your schemas](./protobuf-schemas.md). [proxymock](../../proxymock/grpc/index.md#read-a-body-as-protoscope) shows the same views for local recordings.
 
