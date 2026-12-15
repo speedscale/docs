@@ -42,7 +42,7 @@ Applied
   -> POST crm.local/hooks/user  737f9b64  [propagated]  header x-request-id; request body userId
 ```
 
-Each inbound message is listed with the outbound messages it caused. The short ID after each operation is the start of the RRPair's UUID. The text after the tier says where the shared value was found on each side: `request body orderId = request body order.id` means the inbound message's `orderId` reappeared as `order.id` in the outbound one. The report names locations and never prints a recorded value.
+Each inbound message is listed with the outbound messages it caused. The short ID after each operation is the start of the RRPair's UUID. The text after the tier says where the shared value was found on each side: `request body orderId = request body order.id` means the inbound message's `orderId` reappeared as `order.id` in the outbound one. The report names locations and never prints a recorded value: an ID in a URL path is shown as `{}`, as in `PUT billing.local/invoices/{}/lines`.
 
 Add `-o json` for every link with its full UUIDs, evidence and timestamps.
 
