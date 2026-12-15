@@ -88,7 +88,7 @@ The list fields have editors of their own, so you do not need **Import JSON…**
 | **Traffic** | **Endpoint grouping** | `generator.endpointRegexes`: endpoint and method patterns that group endpoints on the report |
 | **Traffic** | **Protocol credentials** | the generator's and the mock server's database and broker credentials, one tab per protocol |
 
-The goal metrics, assertion types and assertion settings are the ones the replay itself reads, with their documentation shown beside each one. The goal list is the same as the dashboard's. A goal a local replay cannot evaluate, such as container CPU or memory, is marked **cloud and cluster only**.
+The goal metrics, assertion types and assertion settings are the ones the replay itself reads, with their documentation shown beside each one. The goal list is the same as the dashboard's. Browser goals include journey counts, mock misses, web vitals and accessibility scan counts; [Set browser test goals](../../guides/browser-journeys/set-goals.md#set-the-same-goals-in-proxymock) walks through choosing and saving them. A goal a local replay cannot evaluate, such as container CPU or memory, is marked **cloud and cluster only**.
 
 Load groups follow the same rules as the load plan on the **Replay** tab. A field the editor rejects is marked with the reason, and the config is left unchanged.
 

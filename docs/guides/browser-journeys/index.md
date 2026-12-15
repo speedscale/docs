@@ -39,6 +39,10 @@ See how a Playwright journey runs against live APIs or recorded responses. Then 
 3. Every request the browser makes is recorded as traffic, tagged with its journey and step, so the report's usual views work on it.
 4. Each journey passes or fails as Playwright decides. The replay's goals decide whether the replay as a whole passes.
 
+Before the first run, [set browser test goals](./set-goals.md): assert the user outcome, require the journeys to execute and pass, and choose budgets for rendering and API coverage.
+
+![The Journeys tab with journey results, named steps and web vitals](./images/report-journeys-tab.png)
+
 ## Where journeys run
 
 Start locally while you write or debug a journey. Move it into CI to check changes on each pull request, or run it in Kubernetes when the frontend is reachable from that cluster. A Cloud replay still runs the browser in your registered cluster and saves a report your team can open in Speedscale. [How Playwright runs in CI](https://playwright.dev/docs/ci)
@@ -75,7 +79,7 @@ Explore and heal in the dashboard run in your cluster, with every API call answe
 
 ## Try it
 
-Record a journey and the API calls behind it, then replay the journey with those calls answered from the recording:
+Start with [proxymock installed and initialized](../../proxymock/getting-started/installation.md), a running frontend and backend, and [Playwright with Chromium installed](./run-locally.md#before-you-start). For a runnable example, use the [demo shop walkthrough](./local-to-cloud.md). Record a journey and the API calls behind it, then replay the journey with those calls answered from the recording:
 
 ```bash
 proxymock record --browser http://localhost:3000
@@ -92,10 +96,13 @@ proxymock replay --in <recording> --browser <recording>/journeys \
   --test-against http://localhost:3000 --browser-proxy http://localhost:4140
 ```
 
+Add assertions for what the user should see to the generated spec, then [set goals and save a test config](./set-goals.md). Reuse it with `--test-config` so the replay checks acceptance criteria as well as the journey's assertions. Open the results in `proxymock web` to see each journey and its calls.
+
 ## Next steps
 
 - [Test a frontend from local recording to Cloud replay](./local-to-cloud.md) uses the mock-lab demo shop for API mocking, live API comparison, failure diagnosis, heal, and a Speedscale Cloud report.
 - [Write journeys](./write-journeys.md): what a spec needs, how steps are named, and how to start a journey signed in.
+- [Set browser test goals](./set-goals.md): choose acceptance criteria, add them in the UI, save a reusable config, and interpret a missed goal.
 - [Playwright config and run settings](./playwright-config.md): your own config, browsers and devices, retries, video, sharding, screenshot baselines and accessibility scans.
 - [Explore and heal journeys](./explore-and-heal.md): write a journey from a recorded user session, and repair one whose element moved.
 - [Run journeys on your machine](./run-locally.md) and [in a cluster](./run-in-cluster.md).

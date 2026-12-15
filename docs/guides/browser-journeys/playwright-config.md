@@ -254,6 +254,10 @@ Playwright names a screenshot baseline after the project and the platform, such 
 
 The image is stored with the snapshot's journeys, and the next replay of that snapshot compares against it. **Accept as baseline** works on cloud reports of snapshots that carry journeys.
 
+![A visual comparison showing expected, actual and diff images with Accept as baseline](./images/browser-visual-comparison.png)
+
+Compare the expected and actual page before accepting a baseline. Accept an intentional design change, then rerun the snapshot; a rendering regression needs a frontend fix.
+
 ### Review changed screenshots
 
 When a comparison fails on your machine or in CI, `proxymock replay` keeps the expected, actual and diff images in the replay output under `browser-artifacts/`, and lists each changed screenshot in `screenshot-review.json` and in the summary's **Screenshots to review** table. The pull request comment shows the same table; in GitLab CI its images link to the job's artifact files. Each changed screenshot stays a failure until someone decides:

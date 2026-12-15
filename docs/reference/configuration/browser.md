@@ -183,4 +183,6 @@ Every role and identity is resolved and its tokens minted before the first journ
 
 ## Goals
 
+Start with [Set browser test goals](../../guides/browser-journeys/set-goals.md) to choose acceptance criteria, configure them in the UI and reuse them from the CLI.
+
 A journey replay reports the `browserJourneyPassPct` and `browserMockMissCount` metrics, web vitals metrics such as `browserLcpP95`, `browserInpP95` and `browserTtiP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all. A goal can hold a vital to a fixed limit or to the previous release; see [Compare with the previous release](../../guides/browser-journeys/read-results.md#compare-with-the-previous-release).

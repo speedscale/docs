@@ -157,4 +157,4 @@ proxymock journeys quarantine release "shopper checks out"
 
 The flags that choose browsers, devices, retries, video, a shard and emulation settings are in [Run settings](./playwright-config.md#run-settings). They override the journeys' own Playwright config for the run.
 
-Pass `--test-config` to apply a test config's other browser settings, such as a [storage state](./write-journeys.md#start-signed-in), and its goals. The flags above override the matching config settings.
+Pass `--test-config` to apply a test config's other browser settings, such as a [storage state](./write-journeys.md#start-signed-in), and its goals. [Set browser test goals](./set-goals.md#set-the-same-goals-in-proxymock) shows the editor and a complete config for journey pass rate, execution count, mock coverage and web vitals. The flags above override the matching config settings.

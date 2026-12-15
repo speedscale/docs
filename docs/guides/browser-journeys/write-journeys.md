@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # Write journeys
 
-A journey is an ordinary Playwright test. If your team already has Playwright specs for the frontend, they are journeys as they are. This page covers what a replay expects of them.
+A journey is an ordinary Playwright test. If your team already has Playwright specs for the frontend, they are journeys as they are. This page covers what a replay expects of them. Start with the user outcome each test must prove, then [set the replay's acceptance goals](./set-goals.md).
 
 ## A journey
 
