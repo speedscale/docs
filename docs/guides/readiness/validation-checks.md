@@ -28,7 +28,7 @@ proxymock replay \
   --trivy-fs .
 ```
 
-The CLI runs the dependency check when it evaluates the replay's test config. It saves the normalized result in `trivy-checks.json` in the replay output directory. The replay verdict includes the combined grade. The test config controls whether readiness affects the replay exit code.
+The CLI runs the dependency check when it evaluates the replay's test config. It saves the normalized result in `trivy-checks.json` in the replay output directory. The replay verdict includes the combined grade. The built-in `regression` config treats readiness as advisory. A replay can exit successfully with a **Not ready** verdict. To make the dependency grade affect the exit code, set **Dependencies** to block below your chosen grade in a [test config](./test-config-settings.md) and pass that config to the command.
 
 To rescore a saved replay, point the score command at its results directory. Use one scan target per invocation. A filesystem scan inspects dependency files in a directory. An image scan examines packages in a container image. Pin the image by digest when you need an exact build match.
 
@@ -39,7 +39,7 @@ proxymock replay score ./results/replay --trivy-image my-app:1.2.3 -o json
 
 The score command returns the combined grade in `readiness` and the normalized check document in `trivy`. It leaves the original report and any `--baseline` unchanged. To reuse the original scan without running Trivy again, pass `--checks ./results/replay/trivy-checks.json` instead of a scan flag.
 
-For offline use, preload the Trivy vulnerability database and any required Java database, then add `--trivy-offline`. For an offline image scan, load the image into the local Docker or Podman runtime first. With online scans, Trivy can contact its database and image registries. The scanner inspects packages without replaying requests.
+To run the scanner offline, preload the Trivy vulnerability database and any required Java database, then add `--trivy-offline`. This flag only controls Trivy. The usual proxymock sign-in requirements still apply. For an offline image scan, load the image into the local Docker or Podman runtime first. With online scans, Trivy can contact its database and image registries. The scanner inspects packages without replaying requests.
 
 ## Enable an image scan in Speedscale Cloud
 
