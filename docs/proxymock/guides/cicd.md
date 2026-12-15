@@ -31,10 +31,10 @@ For Playwright and WebSocket examples, see [Browser and WebSocket](../../guides/
 
 ## Prerequisites
 
-In order to integrate **proxymock** into your CI/CD you will need:
+Before you add proxymock to a pipeline, check these requirements.
 
 - Access to modify your CI/CD pipeline
-- A **proxymock** API key. A [free account](https://app.speedscale.com/proxymock/signup) provides one.
+- A proxymock Pro or Speedscale Enterprise license for [unattended runs](./initialize.md#ci-and-other-non-interactive-modes). Free activation covers interactive local use.
 - Pre-recorded traffic files (see [recording](/proxymock/getting-started/quickstart/quickstart-cli.md#recording) to record from your app)
 
 ## Let proxymock write the pipeline
@@ -468,24 +468,9 @@ main
 
 ## 3. The API Key
 
-**proxymock** requires a valid API key to run.  Your API key is created when you
-first run `proxymock init` and is stored in a config file, at
-`$HOME/.speedscale/config.yaml` by default.
+Use an API key from the account licensed for the job. Follow the [initialization guide](./initialize.md#ci-and-other-non-interactive-modes) to configure the runner. An API key authenticates the account. It does not grant a CI license.
 
-To make it easy, once [registered](/proxymock/guides/initialize.md) you can get your API key directly with some command line magic:
-
-```sh
-SPEEDSCALE_CONFIG_FILE=$(proxymock version | grep 'Config File' | awk '{print $3}')
-SPEEDSCALE_API_KEY=$(cat $SPEEDSCALE_CONFIG_FILE | grep apikey | awk '{print $2}')
-echo $SPEEDSCALE_API_KEY
-```
-
-:::info
-If this does not produce an API key make sure you are registered first with `proxymock init`.
-:::
-
-Make `SPEEDSCALE_API_KEY` available to your pipeline as an environment variable
-so **proxymock** can be initialized when the pipeline runs.
+Store the key in your CI secret store and expose it to the job as `SPEEDSCALE_API_KEY`. Keep the key out of source control, command output and build logs.
 
 ## Need Help?
 
