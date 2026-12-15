@@ -607,6 +607,7 @@ const sidebars = {
               "items": [
                 "guides/browser-journeys/local-to-cloud",
                 "guides/browser-journeys/write-journeys",
+                "guides/browser-journeys/set-goals",
                 "guides/browser-journeys/playwright-config",
                 "guides/browser-journeys/explore-and-heal",
                 "guides/browser-journeys/run-locally",

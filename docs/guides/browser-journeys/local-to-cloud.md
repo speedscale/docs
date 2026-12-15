@@ -281,6 +281,8 @@ In labs/browser-journeys, check for minikube, a container runtime, kubectl, Helm
 
 ## Run the journeys in CI
 
+Before using the run as a release gate, [set browser test goals](./set-goals.md) for the journeys that must execute, their pass rate, mock coverage and page performance. Pass the saved config with `--test-config` so a missed goal fails the job.
+
 A pull request can check the same interaction with a clean browser and the same recorded item data each time. If a change breaks the journey, the job artifacts give the author a trace or screenshot from that run. [Playwright in CI](https://playwright.dev/docs/ci)
 
 Copy `labs/browser-journeys` into a repository of its own. The proxymock GitHub Action and GitLab component run browser journeys when `browser` names the journeys directory. They answer the frontend's API calls from the recording, install the browsers, and keep the traces and screenshots with the job's artifacts. Install the lab's Playwright dependency first, so the browsers match it:

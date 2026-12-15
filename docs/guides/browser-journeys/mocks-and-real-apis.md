@@ -77,6 +77,10 @@ Each browser call the proxy answered becomes a **Browser Call** assertion in the
 
 Calls the proxy did not answer, such as calls to hosts the recording has no traffic for, are not scored. A journey's own pass or fail is Playwright's, from the journey's assertions, whatever its calls scored.
 
+![A Browser Call assertion failure in the report's Errors view](./images/browser-call-assertion.png)
+
+To make API comparison failures fail a cloud replay, configure an **Assertions - Success Percent** goal of **is less than 100**. A journey pass rate goal alone checks Playwright results. For mocked runs, a `browserMockMissCount` goal of **is greater than 0** also checks that the recording covered the journey's calls. [Set browser test goals](./set-goals.md) shows both choices.
+
 ## Response headers
 
 The proxy marks each response it handles, so the browser's own capture, and you in the trace viewer's network tab, can see how a call was answered:

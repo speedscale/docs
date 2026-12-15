@@ -134,7 +134,13 @@ Every request the browser made is traffic in the report, tagged with its journey
 
 ## Goals
 
-A replay passes or fails on its goals, like any other replay. These metrics are available for goals on a journey replay:
+A replay passes or fails on its goals, like any other replay. [Set browser test goals](./set-goals.md) explains how to choose thresholds, add them in the UI, and save a reusable config.
+
+Journey results, Browser Call assertions, and replay goals are separate checks. Two journeys can pass while the replay misses its LCP budget, or while an API response fails a configured assertion goal. Check the report's goal results for the measured value and expected limit before investigating a failed Playwright step.
+
+![An example report where the browser journeys pass but LCP exceeds the configured goal](./images/report-browser-goal-missed.png)
+
+These metrics are available for goals on a journey replay:
 
 | Metric | Value |
 |---|---|

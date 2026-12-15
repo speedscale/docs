@@ -5,12 +5,9 @@ sidebar_position: 4
 
 # Goals
 
-The goals section allows you to define what a successful test run looks like. If
-any of the goals defined are triggered the report will fail. If the report
-fails as a part of your CI/CD integration your pipeline may stop so when using
-Speedscale in CI/CD ensure your goals are set properly
+A goal defines a condition that fails the replay: a metric, a comparison and a threshold. If any configured condition is true when the replay completes, the report misses its goals. Use goals to make your acceptance criteria part of a CI/CD gate.
 
-The UI contains hints explaining the different metrics.
+The editor describes failure conditions. For example, **is greater than 2500 ms** means the metric must stay at or below 2500 ms to pass. The replay launcher summarizes the corresponding passing condition.
 
 ## Examples
 
@@ -18,17 +15,22 @@ Let's create a useful example for our application. On the test config's **Goals*
 
 ![The Goals tab with six goals for latency percentiles, total requests, assertion success and requests per second](./goals-example.png)
 
-Reports run with this test config will fail if any of the metrics defined are
-true when the replay completes.
+Reports run with this test config fail if any of these conditions is true when the replay completes.
 
-| Metric                              | Reasoning               |
+| Fail when                           | Reasoning               |
 |-------------------------------------|-------------------------|
 | Any location 50% latency > 500ms    | Most users should have a fast experience with responses less than 500 ms. |
 | /cart location 95% latency > 3000ms | The cart is especially important and the majority of users should get a response in less than 3 seconds. |
 | /cart location 99% latency > 5000ms | Virtually all users should see a cart response within 5 seconds or we risk them clicking away, losing the company money. |
-| /payment requests > 1               | This replay should contain at least one call to the /payment endpoint to ensure it's tested. |
+| /payment requests < 1               | This replay should contain at least one call to the /payment endpoint to ensure it's tested. |
 | successful assertions < 99%         | Of the assertions being run, basically all of them should pass. |
 | RPS < 30                            | There is a business requirement that my application can handle at least 30 requests per second. |
+
+## Browser journey goals
+
+Browser journeys report pass percentage, executed journey counts, mock misses, web vitals and accessibility scan results. [Set browser test goals](../../guides/browser-journeys/set-goals.md) shows how to choose acceptance criteria, add goals in the dashboard or proxymock editor, save the config, and run it with `--test-config`.
+
+For example, fail when `browserJourneyPassPct` is less than `100`, `browserJourneyTotalCount` is less than your expected minimum, or `browserLcpP95` is greater than `2500` ms. CLS goals use a unitless value, such as `0.1`. Browser goals measure the whole run, so leave endpoint and method filters empty. [Browser metrics](../../guides/browser-journeys/read-results.md#goals) lists the available metrics and their units.
 
 ## LLM streaming goals
 

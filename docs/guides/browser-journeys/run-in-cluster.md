@@ -79,13 +79,17 @@ Then open the replay launcher for that snapshot at `/replay-launcher?snapshotId=
 2. Under **System under test**, enter the **Frontend URL**, the frontend's URL as the cluster sees it.
 3. Pick the cluster under **Where it runs**.
 4. Leave **Answer the frontend's API calls from the recording** on to mock the frontend's APIs, or turn it off to send every call to the real APIs and compare the answers with the recording.
-5. Check the goals under **Test settings**. The template starts with **Browser journeys passing ≥ 100%**.
+5. Check the goals under **Test settings**. The template starts with **Browser journeys passing ≥ 100%**. Use **All settings… → Goals** to add execution count, mock coverage or performance goals, then **Apply to this run**. [Set browser test goals](./set-goals.md#set-goals-in-the-dashboard) walks through the controls and saving a reusable config.
    **Test settings** also holds the run settings: browsers, devices, projects, retries, video, flaky handling and the accessibility scan. **Generator pods** splits the journeys across that many pods; see [Split one replay across generator pods](./playwright-config.md#split-one-replay-across-generator-pods).
 6. Select **Start**. When the replay finishes, open its report's **Journeys** tab; see [Read the results](./read-results.md).
 
 ![The replay launcher with the Browser journeys template: the summary reads "Run 2 browser journeys against http://shop-spa.browser-demo:80 in mattintosh / default, answering their API calls from the recording, and pass if Browser journeys passing ≥ 100%", System under test holds the Frontend URL and names the snapshot's specs, and Mocks has the switch Answer the frontend's API calls from the recording turned on](./images/launcher-browser-journeys.png)
 
 The run panel beside the launcher shows the `proxymock cluster replay start --browser` command for the same run, for a replay from your machine's copy of the journeys and recording.
+
+![Expanded Test settings showing browser run controls and pass goals](./images/launcher-test-settings.png)
+
+Changes under **Test settings** apply to this run. **Save as test config** keeps them for future runs.
 
 ## From a coding agent
 
