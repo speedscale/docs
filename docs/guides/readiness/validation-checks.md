@@ -61,6 +61,8 @@ The Job runs alongside the replay. A short replay can finish first. Check the re
 
 The worst open severity determines the Dependencies letter. A completed scan with no findings earns A. Low earns B, medium C, high D and critical F. The scanner includes findings that have no published fix. The grader counts the same advisory, package and installed version once across checks.
 
+If even one finding has `UNKNOWN` severity, the report marks the entire scan as **Could not run** and assigns F. The readiness scale has no grade for an unrated finding. Run Trivy directly on the same target to see the full list of findings. Check the database version and rerun the readiness check after the rating becomes available.
+
 - **No check supplied** means the family has no measurement. It can appear as n/a or be absent from an older report.
 - **Could not run** means a submitted scan failed or returned incomplete evidence. The grader assigns F. Check the scanner installation, registry permissions, database and whether Trivy identified any supported package inventory.
 - **Open findings** means the scan completed and found affected packages. Use the reported fix version when available, rebuild, and scan the new artifact.
