@@ -96,7 +96,7 @@ A call that sends or returns several messages, such as a [server stream](./serve
 
 A message that was compressed on the wire is labelled `(compressed)` and shown decompressed. gRPC-Web trailers are shown as `# trailer` comments after the messages. Very large messages are cut short with a comment saying how much was left out.
 
-Use the Protoscope / Wire JSON switch above the body to change views. Protoscope is for reading only. Switch to Wire JSON to see the stored JSON, to edit, or to start a blueprint with **Add blueprint**. The Raw tab still shows the original bytes.
+Use the Protoscope / Wire JSON switch above the body to change views. Right-click a field in either one and choose **Add blueprint** to change it on replay or mock. Wire JSON shows the stored JSON, with the values as a blueprint changes them, and expands JSON held inside a value, so you can start a blueprint on a field inside it. The Raw tab still shows the original bytes.
 
 The Speedscale dashboard shows the same switch in the traffic viewer's Body tab. See [understanding request bodies](../../guides/capture/bodies.md#grpc).
 

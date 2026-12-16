@@ -166,7 +166,9 @@ In proxymock web, the Body tab of a protobuf request or response adds a **Named*
 
 - **Named** shows the body as JSON with the `.proto` field names, enum value names and readable numbers. A stream shows one object per message, in an array. A badge that reads `bundled google/pubsub` means a built-in schema named the body.
 - **Protoscope** adds the field names as comments, `3: 50.5  # amount`, and still shows every byte.
-- **Wire JSON** is the stored field-number JSON. Blueprints and edits use it.
+- **Wire JSON** is the stored field-number JSON, with the values as blueprints change them.
+
+Right-click a field in any of the three and choose **Add blueprint** to change it on replay or mock.
 
 To add or remove schemas from the browser, open **Protobuf Schemas** under Config. It lists the schemas, files and mapping rules in `proxymock/protos/`, and the upstream commits of the built-in schemas. Choose a `.proto` file and enter its import path, such as `acme/orders/v1/orders.proto`, and it is checked against the schemas already there before it is added, so a file that imports one of them is accepted. A zip or a descriptor set must compile on its own. A file that does not compile is refused with its file and line.
 
