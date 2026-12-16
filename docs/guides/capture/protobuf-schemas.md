@@ -65,7 +65,7 @@ The service's own contract is searched first, then the library, then the built-i
 
 ## Read named bodies
 
-In the request and response **Body** tab, a protobuf body opens in the **Named** view when a schema matches: JSON with the `.proto` field names, enum value names and readable numbers. A stream shows one object per message, in an array. **Protoscope** shows the exact wire data with the field names as comments, and **Wire JSON** is the stored form that transforms address.
+In the request and response **Body** tab, a protobuf body opens in the **Named** view when a schema matches: JSON with the `.proto` field names, enum value names and readable numbers. A stream shows one object per message, in an array. **Protoscope** shows the exact wire data with the field names as comments, and **Wire JSON** is the stored form that transforms change. You can [modify a field](./bodies.md#modify-a-grpc-field) from any of the three.
 
 A badge above the body shows the message type, the schema it came from and the schema's hash. Hover it to see whether it came from the service's contract, the library or the built-in schemas, the gRPC method that matched it, and whether a snapshot pinned it. A built-in schema is named by its family of files, such as `google/pubsub`.
 

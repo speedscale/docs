@@ -21,7 +21,7 @@ When the client half-closes and every recorded message has been exchanged, the m
 
 Two recordings can match every request so far and still differ in their next response, for example when the response carries a timestamp. The mock waits briefly in case the client sends another request that tells them apart. If it does not, the mock sends the response from the recording loaded first, every time, and notes the choice on the observed call.
 
-Request transforms, signature transforms, chaos and passthrough do not apply to bidirectional calls. The mock compares each request message by its decoded fields only.
+Response transforms apply to the recorded responses before the mock sends them. They run once for each recording, so a path such as `messages.1.1:LEN` names the second response of the recording. Request transforms, signature transforms, chaos and passthrough do not apply to bidirectional calls. The mock compares each request message by its decoded fields only.
 
 ### Replaying a bidirectional call
 

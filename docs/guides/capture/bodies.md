@@ -39,7 +39,7 @@ gRPC is sent over HTTP/1.1 or HTTP/2 as a binary wire protocol: an HTTP request 
 5: {"5411"}
 ```
 
-Each line starts with the field number from the `.proto`. Text fields and nested messages are in `{ }`, whole numbers are varints (integers, booleans and enums), fixed-width values are shown as the number they most likely hold with their raw bits in a `#` comment, and anything else is hex in backticks. A stream shows one block per message, headed `# message 1 of 3` and so on. Protoscope is for reading only.
+Each line starts with the field number from the `.proto`. Text fields and nested messages are in `{ }`, whole numbers are varints (integers, booleans and enums), fixed-width values are shown as the number they most likely hold with their raw bits in a `#` comment, and anything else is hex in backticks. A stream shows one block per message, headed `# message 1 of 3` and so on.
 
 **Wire JSON** is the intermediate JSON that transforms, extractors and edits work on. Each key is `<field number>:<wire type>`:
 
@@ -53,9 +53,19 @@ Each line starts with the field number from the `.proto`. Text fields and nested
 }
 ```
 
-`LEN` holds strings, bytes and nested messages, `VARINT` holds integers, booleans and enums, and `I32` and `I64` hold fixed-width values as their raw bits, which is why the `double` 50.5 reads as `4632304060471443456` here. To change a field, change its value and keep the key. Speedscale re-encodes the message when it replays or mocks the call. Transforms address the Wire JSON form, so add or edit them from that view.
+`LEN` holds strings, bytes and nested messages, `VARINT` holds integers, booleans and enums, and `I32` and `I64` hold fixed-width values as their raw bits, which is why the `double` 50.5 reads as `4632304060471443456` here. To change a field, change its value and keep the key. Speedscale re-encodes the message when it replays or mocks the call.
 
 Switch between the two with the Protoscope / Wire JSON control above the body. The field numbers in both views match the field numbers in your `.proto`. Upload the `.proto` and a third view, **Named**, shows the body with your field and enum names; see [Read protobuf bodies with your schemas](./protobuf-schemas.md). [proxymock](../../proxymock/grpc/index.md#read-a-body-as-protoscope) shows the same views for local recordings.
+
+### Modify a field {#modify-a-grpc-field}
+
+In a snapshot, open a request from the **Traffic** tab and select the pencil beside a field, or the field itself. The menu is the same in all three views:
+
+- **Copy path** copies the field's Wire JSON path, such as `messages.0.1:LEN.0.2:LEN.1:LEN`. Each step is a field number and wire type, or a position counted from 0 where a field repeats. `messages.0` is the first message of a stream.
+- **Modify** starts a transform chain for the field in the **Prepare** tab.
+- **Modify a field inside...** appears when the value is a JSON document of its own, such as the `data` of a Pub/Sub message. Pick the field, and the chain reaches through the value to it with a second [`json_path`](../transformation/transforms/json_path.md) step.
+
+A transform changes the stored value, which Named can show in another form. It writes `bytes` as Base64, an enum as its name and a `bool` as `true`, where Wire JSON holds the text, the enum's number and `1`. When the two differ, the menu shows the stored value under **Modify**. Write the new value in that form: `2`, not the enum's name.
 
 ## GraphQL
 

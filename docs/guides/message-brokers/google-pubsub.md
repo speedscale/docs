@@ -279,6 +279,31 @@ Every call is saved to the mock's observed output as a match or a miss. A `Strea
 
 The mock does not simulate exactly-once delivery.
 
+### Change what a message delivers {#change-a-delivered-message}
+
+Response transforms apply to the recorded messages before the mock sends them, so a subscriber can be tested with data the recording does not hold. A message's `data` is usually JSON inside the protobuf response, so the chain has one `json_path` step to reach the data and another to reach the field in it. This one changes `status` in the first message of a `StreamingPull` recording:
+
+```json
+{
+  "filters": {
+    "filters": [{ "include": true, "detectedLocation": "/google.pubsub.v1.Subscriber/StreamingPull" }]
+  },
+  "extractor": { "type": "res_body" },
+  "transforms": [
+    { "type": "json_path", "config": { "path": "messages.0.1:LEN.2:LEN.1:LEN" } },
+    { "type": "json_path", "config": { "path": "status" } },
+    { "type": "constant", "config": { "new": "CANCELLED" } }
+  ]
+}
+```
+
+You do not need to write the paths yourself. In the snapshot's **Traffic** tab, open the `StreamingPull` response, select the pencil beside `data` and choose **Modify a field inside...**. See [modify a field](../capture/bodies.md#modify-a-grpc-field).
+
+- A path names a message by its place in one recording. A chain applies to every recording its filters match, so add a filter that only the recording you want matches when there are several, such as the parts of a long stream.
+- `1:LEN` is the list of received messages. A response that delivered several has a position after it: `messages.0.1:LEN.2.2:LEN.1:LEN` is the data of the third.
+- The transforms run once for each recording, when the subscription is first served. A redelivery sends the same changed message, and so does each pass when you [serve more than the recorded volume](#serve-more-than-the-recorded-volume).
+- A chain with a REST `:pull` filter changes the answer to a REST client. Those changes do not carry over when the same recording is served to a gRPC subscriber.
+
 ### Redelivery
 
 The mock redelivers a message the way Pub/Sub does when no retry policy is set:
