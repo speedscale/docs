@@ -300,6 +300,9 @@ Use these values when your organization already approves Redis and Java runtime 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `replayComponents.redis.image` | string | `""` | Full Redis image reference, including its tag or digest. Empty uses `image.registry/redis:7.4`. |
+| `replayComponents.ibmmq.image` | string | `""` | Full reference of your image with Java 11 or later and IBM's MQ client, for replays of IBM MQ messages. Empty leaves IBM MQ replay off. A namespaced install uses `namespaced.replayRuntime.ibmmq`. See [IBM MQ](/guides/message-brokers/ibm-mq#client-image). |
+| `replayComponents.ibmmq.clientLibrary` | string | `"/opt/mqm/java/lib"` | Path in that image to the client jar, or to the directory that holds it. |
+| `replayComponents.ibmmq.imagePullSecrets` | list | `[]` | Credentials to pull that image with, as `[{name: my-registry}]`, in the namespace of the replay. |
 | `jks.image` | string | `""` | Full Java 11+ runtime image reference, including its tag or digest. Empty uses `image.registry/amazoncorretto:23`. Applies when `createJKS` is enabled. |
 | `jks.truststorePath` | string | `""` | Path to the source truststore inside the Java image. Empty uses the runtime's `java.home/lib/security/cacerts`. |
 | `image.pullSecrets` | list | `[]` | Existing registry credentials, for example `[{name: artifactory-regcred}]`. Create the Secret in the installation namespace and every namespace that receives sidecars or replay components. |

@@ -32,7 +32,7 @@ replayComponents:
       - name: my-registry
 ```
 
-For the namespaced chart the same block goes under `replayRuntime`. The pull secret has to exist in the namespace the replay runs in.
+In a namespaced install the same block goes in `namespaced.replayRuntime.ibmmq`. The pull secret has to exist in the namespace the replay runs in.
 
 The image is set here, and not in a test config, because it decides what code runs in your cluster. It runs as a sidecar container beside the generator and responder, only in replays that have IBM MQ messages. The cluster needs Kubernetes 1.29 or later, the first version that has sidecar containers on by default.
 
