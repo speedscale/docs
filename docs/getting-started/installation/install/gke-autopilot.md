@@ -17,6 +17,19 @@ Autopilot's restrictions affect how Speedscale captures traffic. There are two s
 
 The rest of this page walks through the recommended eBPF path. Jump to [Sidecar Capture](#sidecar-capture-dual-proxy-mode) only if you need the deprecated fallback.
 
+## Capture for sandboxed workloads
+
+First identify where the application under test runs. If the AI agents run in a sandbox and call an ordinary Kubernetes Deployment, configure capture on the application Deployment.
+
+| Where the application runs | Capture and replay guidance |
+| --- | --- |
+| Ordinary Kubernetes Deployment outside the sandbox | Use nettap to capture the application and its dependency calls. For supported JVM HTTPS traffic, enable the [Java Agent](#java-agent-notes). |
+| Deployment in [GKE Sandbox with gVisor](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/sandbox-pods#limitations) | Host eBPF cannot observe traffic inside the sandbox. The Java Agent captures supported traffic inside the JVM. Chart `2.5.1505` added support for forwarding that capture to nettap from gVisor. Verify a request and its dependency response in Speedscale before you build the mock. For Autopilot with the v2 allowlist, use chart `2.5.1577` or later. |
+| [Agent Sandbox](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-workloads) `Sandbox` or `SandboxTemplate` | The operator does not automatically inject capture into these custom resources. Direct replay targeting is unavailable. If the agent calls a separate Deployment, capture that Deployment and replay against it. |
+| [Agent Substrate](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-workloads) worker | Capture and replay inside the worker remain unverified. Start with an ordinary Deployment that the worker calls. |
+
+For a first test, choose one dependency called by the application. Capture a known request and response, replay the application request with the dependency mock enabled, and check that the mock served the expected response.
+
 ## Prerequisites
 
 - A GCP project with billing enabled.
@@ -35,19 +48,20 @@ The rest of this page walks through the recommended eBPF path. Jump to [Sidecar 
 
 Use v2 unless your cluster runs an older chart. v2 no longer allows `NET_ADMIN` on the capture container or `envFrom` on the API key Secret, so Warden rejects older charts under it. v1 admits older charts and `2.5.1577` and later, so it can stay in place while you upgrade (see [Updating Speedscale versions](#updating-speedscale-versions)).
 
-Download them:
+The legacy download at `/gke-autopilot/workload-allowlist.yaml` serves v2. Use the versioned filename for new installs and upgrades.
+
+Set these variables before downloading the files. This example uses v2. For an installed release, check its current version before you change the chart or allowlist. If you need an older chart, set `CHART_VERSION` to that exact version and `ALLOWLIST_FILE` to `workload-allowlist-v1.yaml`.
 
 ```bash
-curl -fsSLO https://docs.speedscale.com/gke-autopilot/workload-allowlist-v2.yaml
+export CHART_VERSION="2.5.1577"
+export ALLOWLIST_FILE="workload-allowlist-v2.yaml"
+curl -fsSLO "https://docs.speedscale.com/gke-autopilot/${ALLOWLIST_FILE}"
 curl -fsSLO https://docs.speedscale.com/gke-autopilot/allowlist-synchronizer.yaml
 ```
 
-For an older chart, download `workload-allowlist-v1.yaml` instead.
-
-Set these variables for the commands below:
+Set the remaining variables for the commands below:
 
 ```bash
-export ALLOWLIST_FILE="workload-allowlist-v2.yaml"  # or workload-allowlist-v1.yaml
 export PROJECT_ID="YOUR_PROJECT_ID"
 export REGION="us-central1"
 export CLUSTER_NAME="YOUR_CLUSTER_NAME"
@@ -210,7 +224,7 @@ If the synchronizer is not Ready, inspect `status.conditions[*].message` and `st
 
 ## 6. Install Speedscale With eBPF
 
-Add the Speedscale Helm repo and [install the operator](./kubernetes-operator.md) with eBPF enabled.
+Add the Speedscale Helm repo and [install the operator](./kubernetes-operator.md) with eBPF enabled. For an existing release, follow [Updating Speedscale versions](#updating-speedscale-versions).
 
 ```bash
 helm repo add speedscale https://speedscale.github.io/operator-helm/
@@ -218,6 +232,7 @@ helm repo update
 
 helm upgrade --install speedscale-operator speedscale/speedscale-operator \
   --namespace speedscale --create-namespace \
+  --version "${CHART_VERSION}" \
   --set apiKey="${SPEEDSCALE_API_KEY}" \
   --set clusterName="${CLUSTER_NAME}" \
   --set image.registry=gcr.io/speedscale \
@@ -273,20 +288,20 @@ The nettap pod should show `2/2 Running` on each node.
 
 ## 7. Configure a Capture Target
 
-Set the namespace and app label for the workload you want to capture, then add it as an eBPF capture target:
+Set the namespace and app label for the workload you want to capture, then add it as an eBPF capture target. Set `CHART_VERSION` to the installed chart version shown by `helm list -n speedscale`.
 
 ```bash
 export APP_NAMESPACE="YOUR_APP_NAMESPACE"
-export APP_NAME="YOUR_APP_LABEL"
+export APP_LABEL="YOUR_APP_LABEL"
 
 helm upgrade speedscale-operator speedscale/speedscale-operator \
-  --namespace speedscale --reuse-values \
-  --set "ebpf.configuration.capture.targets[0].name=${APP_NAME}" \
+  --namespace speedscale --version "${CHART_VERSION}" --reuse-values \
+  --set "ebpf.configuration.capture.targets[0].name=${APP_LABEL}" \
   --set "ebpf.configuration.capture.targets[0].namespaceSelector.matchLabels.kubernetes\\.io/metadata\\.name=${APP_NAMESPACE}" \
-  --set "ebpf.configuration.capture.targets[0].podSelector.matchLabels.app=${APP_NAME}"
+  --set "ebpf.configuration.capture.targets[0].podSelector.matchLabels.app=${APP_LABEL}"
 ```
 
-`--reuse-values` preserves your install values. Generate traffic against the workload, then confirm it appears in Speedscale.
+With the version pinned to the installed chart, `--reuse-values` preserves your install values while you change the targets. To change chart versions, use the [upgrade steps](#updating-speedscale-versions). Generate traffic against the workload, then confirm it appears in Speedscale.
 
 To capture more than one workload, put every target in a values file instead of adding `targets[1]` with `--set`. Helm replaces the whole `targets` list when you set one index, which leaves an empty first entry, and nettap stops capturing with `capture target must have a name`.
 
@@ -313,20 +328,28 @@ ebpf:
 
 ```bash
 helm upgrade speedscale-operator speedscale/speedscale-operator \
-  --namespace speedscale --reuse-values -f capture-targets.yaml
+  --namespace speedscale --version "${CHART_VERSION}" --reuse-values -f capture-targets.yaml
 ```
 
 ## Updating Speedscale versions
 
-Upgrade the chart as usual while it stays in your allowlist's chart range (see [Prerequisites](#prerequisites)).
+Check the installed chart with `helm list -n speedscale` and the active allowlist with `kubectl get workloadallowlists`. Older clusters may still load v1 from `nettap/workload-allowlist.yaml`. Use the allowlist name and contents to identify its version.
 
-Clusters set up from this page before December 9, 2026 run v1 from `nettap/workload-allowlist.yaml`. To move from v1 to v2, upgrade the chart to `2.5.1577` or later first. v1 admits the new chart, so nettap keeps running during the upgrade.
+1. If the allowlist in your bucket contains `containerImageDigests`, replace that pinned allowlist with the published v1 before changing the chart. Use the existing Cloud Storage object path if the files have the same WorkloadAllowlist name. Verify the synchronizer has loaded the new content.
+2. Choose the exact target chart version. To move from v1 to v2, select `2.5.1577` or later and keep v1 active during the chart upgrade.
+3. [Apply your release values](/reference/helm#upgrade-flow) with `-f`. Include your existing Autopilot settings, API key or Secret configuration, and capture targets. If you use multiple values files, pass each with `-f`. Helm 3.14 or later also supports `--reset-then-reuse-values`. When crossing the v2 boundary, omit `--reuse-values` so Helm uses the new chart defaults. Remove any explicit setting that still adds `NET_ADMIN` to the capture container. If you pin `imageTags.nettap`, use `v0.1.112` or later.
 
-Don't upgrade from a chart older than `2.5.1577` with `--reuse-values`. Helm then keeps the older chart's defaults, including `NET_ADMIN`, and v2 rejects nettap. Pass your values file with `-f` instead, or use `--reset-then-reuse-values` with Helm 3.14 or later.
+```bash
+export CHART_VERSION="2.5.1577"  # Set this to your exact target chart version.
+helm repo update
+helm upgrade speedscale-operator speedscale/speedscale-operator \
+  --namespace speedscale --version "${CHART_VERSION}" \
+  -f speedscale-values.yaml
+kubectl rollout status deployment/speedscale-operator -n speedscale
+kubectl rollout status daemonset/speedscale-nettap -n speedscale
+```
 
-If your values set `imageTags.nettap`, for example to pull from a mirror, set it to `v0.1.112` or later before you upgrade. Older nettap images can't start without `NET_ADMIN`, so nettap pods crash with `exec /usr/local/bin/nettap: operation not permitted`.
-
-After the chart upgrade, upload v2 and point the synchronizer at it:
+If you are moving from v1 to v2, wait for the collector rollout to succeed before uploading v2 and pointing the synchronizer at it.
 
 ```bash
 export ALLOWLIST_FILE="workload-allowlist-v2.yaml"
@@ -335,9 +358,7 @@ gcloud storage cp "${ALLOWLIST_FILE}" \
   "gs://${BUCKET_NAME}/nettap/${ALLOWLIST_FILE}"
 ```
 
-Then repeat [step 5](#5-install-the-allowlistsynchronizer) and confirm `kubectl get workloadallowlists` lists `speedscale-nettap-capture-v2`.
-
-Older allowlists pinned container image digests to one chart version. If the allowlist in your bucket contains a `containerImageDigests` section, switch to v1 before you upgrade: set `ALLOWLIST_FILE="workload-allowlist-v1.yaml"`, download and upload it as above, and repeat step 5. Then upgrade the chart.
+Repeat [Step 5](#5-install-the-allowlistsynchronizer). Confirm `kubectl get workloadallowlists` lists `speedscale-nettap-capture-v2`, check the collector pods, and verify fresh traffic appears in Speedscale.
 
 If the synchronizer does not pick up a changed file, force a sync:
 
@@ -346,23 +367,26 @@ kubectl annotate allowlistsynchronizer speedscale-nettap-sync \
   force-sync="$(date +%s)" --overwrite
 ```
 
+To roll back to a chart older than `2.5.1577`, switch the synchronizer to v1 and wait for it to become Ready before rolling back the chart.
+
 ## Java Agent notes
 
 For workloads that make outbound HTTPS calls, the Speedscale [Java Agent](../../../reference/languages/java.md) instruments `SSLSocketImpl` and `SSLEngineImpl` to decrypt TLS traffic.
 
 On Autopilot, install chart `2.5.828` or later with `ensureMinimumEphemeralStorage=true` before enabling the Java Agent. This setting makes the operator add a `100Mi` `ephemeral-storage` request and limit to `speedscale-initproxy-java-agent`, which satisfies Warden admission. Without it, Warden rejects the pod because the init container requests `0` ephemeral storage. The setting defaults to `false` so non-Autopilot clusters keep their existing resource behavior. If you enable the setting by upgrading chart `2.5.828`, restart the operator as shown in Step 6.
 
-With the workload already selected as a capture target (Step 7), enable the Java Agent with an annotation. The workload restarts with the agent:
+With the workload already selected as a capture target (Step 7), enable the Java Agent on the Deployment. Set `APP_DEPLOYMENT` to the Deployment resource name. Keep `APP_LABEL` for the pod selector used to verify the rollout.
 
 ```bash
-kubectl annotate deployment "${APP_NAME}" -n "${APP_NAMESPACE}" \
-  capture.speedscale.com/java-agent=true
+export APP_DEPLOYMENT="YOUR_DEPLOYMENT_NAME"
+kubectl annotate deployment "${APP_DEPLOYMENT}" -n "${APP_NAMESPACE}" \
+  capture.speedscale.com/java-agent=true --overwrite
 ```
 
 Confirm the init container was admitted with storage:
 
 ```bash
-kubectl get pods -n "${APP_NAMESPACE}" -l app="${APP_NAME}" \
+kubectl get pods -n "${APP_NAMESPACE}" -l app="${APP_LABEL}" \
   -o jsonpath='{range .items[*].spec.initContainers[*]}{.name}{" "}{.resources.requests.ephemeral-storage}{"\n"}{end}'
 ```
 
