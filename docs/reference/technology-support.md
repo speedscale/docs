@@ -184,8 +184,8 @@ Most modern enterpise environments are supported by Speedscale and new ones are 
 | Docker Desktop                                 | See [guide](../getting-started/installation/install/docker.md)                                                 |
 | DigitalOcean Managed Kubernetes                |                                                                                         |
 | GCP GKE Autopilot                              | See [GKE Autopilot guide](/getting-started/installation/install/gke-autopilot) (eBPF or dual proxy)         |
-| GCP GKE CloudRun                               |                                                                                         |
-| GCP GKE Standard                               |                                                                                         |
+| Google Cloud Run (preview)                     | See [Cloud Run guide](/getting-started/installation/install/cloudrun) |
+| Google Kubernetes Engine (GKE) Standard        | See [standard operator guide](/getting-started/installation/install/kubernetes-operator) |
 | Istio                                          | See [guide](../getting-started/installation/install/istio.md)                                                  |
 | MacOS Desktop                                  | See [proxymock CLI installation](../proxymock/getting-started/installation.md)                                                             |
 | Microsoft Azure Kubernetes Service (AKS)       |                                                                                         |

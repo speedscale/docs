@@ -6,16 +6,8 @@ sidebar_position: 4
 
 # GCP
 
-Speedscale is compatible with Google Cloud Platform editions of Kubernetes.
+Use the install guide for your Google Kubernetes Engine (GKE) mode.
 
-### Operator Support
-
-The Speedscale operator is compatible with GCP GKE (Google Kubernetes Engine) Autopilot and Standard, versions v1.16 and newer.
-
-### GKE Autopilot
-
-Autopilot is an operational mode for GKE in which the entire cluster configuration, nodes, scaling, etc. are all managed by Google. Its strict security policies do not normally allow pods with privileged containers, which changes how Speedscale captures traffic.
-
-Speedscale uses **eBPF** capture on Autopilot through a customer-owned WorkloadAllowlist. Existing deployments that cannot use eBPF can fall back to a **sidecar in dual proxy mode**; transparent proxy mode is not supported. Both paths and the required Autopilot Helm values are documented on the dedicated page:
-
-➡️ **[GKE Autopilot install guide](/getting-started/installation/install/gke-autopilot)**
+- **GKE Standard.** Follow the [standard operator install guide](/getting-started/installation/install/kubernetes-operator) and check the [eBPF system requirements](/reference/ebpf-traffic-collection#system-requirements) for your nodes and workload.
+- **GKE Autopilot.** For eBPF capture, the [Autopilot install guide](/getting-started/installation/install/gke-autopilot) requires GKE `1.35.0-gke.0` or later and a customer-owned WorkloadAllowlist. The guide also covers the legacy dual-proxy sidecar path.
+- **Sandboxed applications.** Check the [GKE sandbox capture guidance](/getting-started/installation/install/gke-autopilot#capture-for-sandboxed-workloads) before selecting a capture method.

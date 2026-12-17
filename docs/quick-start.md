@@ -58,7 +58,7 @@ Copy the service account API key and use it as `apiKey` in the Helm commands bel
 
 If you are running Speedscale on your local desktop, you should continue directly to the [tutorial](./getting-started/tutorial.md). The rest of this document is focused on installing a Kubernetes-based demo.
 
-If you are using a common Kubernetes distribution (EKS, GKE, minikube, etc) then you can install using these instructions. If you are not running in Kubernetes, or are running with a more specialized enterprise distribution please select environment-specific [instructions](./getting-started/installation/install/README.md) in this section.
+For GKE Autopilot, follow the [Autopilot install guide](./getting-started/installation/install/gke-autopilot.md) before running Helm. For GKE Standard, EKS Standard, or minikube, use the steps below. For other environments, check the [platform-specific install guides](./getting-started/installation/install/README.md).
 
 <Tabs>
 
