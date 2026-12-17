@@ -483,7 +483,8 @@ const sidebars = {
                     "proxymock/message-brokers/record/kafka",
                     "proxymock/message-brokers/record/rabbitmq",
                     "proxymock/message-brokers/record/google-pubsub",
-                    "proxymock/message-brokers/record/redis-pubsub"
+                    "proxymock/message-brokers/record/redis-pubsub",
+                    "proxymock/message-brokers/record/ibm-mq"
                   ],
                   "collapsed": true
                 },

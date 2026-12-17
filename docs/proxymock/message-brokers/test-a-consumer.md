@@ -153,6 +153,21 @@ Use `pmessage` for messages a pattern subscription received and `smessage` for s
 
 The target must be a single-node server. [Replay against Redis or Valkey](../databases/record/redis.md#replay) covers the rest of a Redis replay, and [Connect to the broker](./connect-to-the-broker.md#redis) covers credentials and TLS.
 
+## IBM MQ {#ibm-mq}
+
+Run your app against a test queue manager, name that queue manager as `generator.ibmmq` in a [test config](../guides/test-configs.md), and replay:
+
+```bash
+proxymock replay --in proxymock/recorded-<timestamp> --test-config mq
+```
+
+- The messages recorded from queues marked [`consumed`](./record/ibm-mq.md#record) are the tests, so no `--tests-filter` is needed.
+- Each message is put on the queue it was recorded from, with its recorded properties and body.
+- When the recording has a reply, the replay waits for your app's new one and compares the two. Replies come back on a temporary queue, or on `replyQueue` if you set one. No reply within `replyTimeout`, 30 seconds by default, is a failure.
+- The recorded queue manager is never used. To replay to another one without editing the test config, pass `--test-against ibmmq://<host>:<port>`.
+
+A message the queue manager refuses fails with the MQ reason code, such as 2085 for a queue that does not exist.
+
 ## Test a producer {#test-a-producer}
 
 To test the messages your app publishes, replay its recorded inbound requests, the default, with the broker mocked, and compare what it published with the recording. How far the comparison goes depends on the broker:

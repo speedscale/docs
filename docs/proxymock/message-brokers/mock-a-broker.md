@@ -106,6 +106,25 @@ proxymock mock --map 56379=redis://127.0.0.1:6379 --in ./recordings --no-passthr
 
 The rest of the Redis mock, such as transactions and scripts, is covered in [Redis Mocking and Replay](../databases/record/redis.md#run-without-redis).
 
+## IBM MQ {#ibm-mq}
+
+MQ clients only talk to a queue manager, so this mock works differently: your app stays connected to a test queue manager, and proxymock answers on its queues. It takes each request off the queue your app put it on, and puts the recorded reply on the queue the request names. The service that normally answers does not have to run.
+
+Name the test queue manager in a [test config](../guides/test-configs.md), as `responder.ibmmq`. If that is not set, `generator.ibmmq` is used. [Connect to the broker](./connect-to-the-broker.md#ibm-mq) lists the fields.
+
+```bash
+proxymock mock --in proxymock/recorded-<timestamp> --test-config mq
+```
+
+- **Only recorded queues are answered**: the ones the recording has outbound messages for.
+- **A request matches** when its queue and body are the same as a recorded one. Message properties count only when there is no body.
+- **The reply is addressed to your app's request.** It carries the new message's ID or correlation ID, whichever the recording shows the app relies on.
+- **A request with no match is taken off the queue and not answered**, and the call is a `MISS`. Your app sees the same thing as when a service is down: its wait for the reply times out.
+
+:::caution
+The mock removes the messages it reads. Do not point it at a queue manager that other consumers use, and do not run the real service on the same queues.
+:::
+
 ## Mock the broker in a replay
 
 A replay mocks outbound traffic by default, so a Speedscale replay in your cluster, or `proxymock replay` with `proxymock mock` serving the dependencies, runs the app against the same mocks. Leave the broker mocked to [test a producer](./test-a-consumer.md#test-a-producer). [Improve Mock Match Rate with AI](../guides/mock-match-rate.md) has an AI assistant find the calls that missed and fix them.
