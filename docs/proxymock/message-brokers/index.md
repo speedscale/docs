@@ -8,7 +8,7 @@ sidebar_label: Overview
 
 proxymock records the calls your app makes to its message broker while you use the app, by sitting between the app and the broker. From one recording you can see every message the app published and received, run the app with no broker at all, and feed a consumer the same messages again. You need no access to a shared cluster, no broker logs, and no change to the app beyond the address it connects to.
 
-This section covers the brokers proxymock speaks natively: Kafka, RabbitMQ and other AMQP 0.9.1 brokers, Amazon MQ for RabbitMQ, Google Pub/Sub and Redis Pub/Sub. Brokers with an HTTP API, such as Amazon SQS, are recorded as ordinary HTTP calls and are listed [below](#http-and-grpc-apis).
+This section covers the brokers proxymock speaks natively: Kafka, RabbitMQ and other AMQP 0.9.1 brokers, Amazon MQ for RabbitMQ, Google Pub/Sub, Redis Pub/Sub and IBM MQ. Brokers with an HTTP API, such as Amazon SQS, are recorded as ordinary HTTP calls and are listed [below](#http-and-grpc-apis).
 
 ## How it works
 
@@ -28,8 +28,9 @@ A broker client opens its connection to the broker, so every call on it is outbo
 | [Amazon MQ for RabbitMQ](./record/rabbitmq.md#amazon-mq) | Yes, AMQPS on 5671 | Yes, with TLS interception | Yes | Yes | As RabbitMQ | Required by the broker |
 | [Google Pub/Sub](./record/google-pubsub.md) | Yes, gRPC and REST | Yes, gRPC and REST | Yes, including redelivery for pull subscribers | Yes, republish mode for pull subscribers and for a publisher's messages; inbound HTTP replay for push | Yes, `httpOutput` compares gRPC and REST publishes per message | Yes. The emulator is plaintext. |
 | [Redis Pub/Sub](./record/redis-pubsub.md) | Yes | Yes, sidecar and eBPF | Yes | Yes: recorded messages are sent with `PUBLISH` | Partly: `PUBLISH` gets the recorded reply; messages are not compared | Replay: `rediss://` or `tlsMode`. Recording and mocking over TLS were not qualified. |
+| [IBM MQ](./record/ibm-mq.md) | Yes, from a streaming or stand-in queue, with [IBM's Java client](./record/ibm-mq.md#client-library) supplied by you | No | Yes, on a test queue manager | Yes: recorded messages are put on their queues, and replies are compared | Partly: a put that matches a recorded one is a hit | Yes |
 
-Every broker in the table can be recorded with the sidecar or the eBPF collector in Kubernetes, with no listener changes or `--map` setting, because they capture each connection where the app opens it. Kafka still has to be on one of its well-known ports. The record pages cover the details, and [Connect to the broker](./connect-to-the-broker.md) covers credentials and TLS for a replay.
+Every broker in the table except IBM MQ can be recorded with the sidecar or the eBPF collector in Kubernetes, with no listener changes or `--map` setting, because they capture each connection where the app opens it. Kafka still has to be on one of its well-known ports. The record pages cover the details, and [Connect to the broker](./connect-to-the-broker.md) covers credentials and TLS for a replay.
 
 ## Brokers recorded as HTTP or gRPC calls {#http-and-grpc-apis}
 
@@ -58,4 +59,4 @@ When you need full control over message content and pacing, or your broker is no
 
 ## In the Speedscale cloud
 
-Traffic recorded in Kubernetes has the same calls, and a snapshot replays in your cluster the same way. The broker guides cover snapshots and in-cluster replays: [Kafka](../../guides/message-brokers/kafka.md), [RabbitMQ](../../guides/message-brokers/rabbitmq.md), [Amazon MQ](../../guides/message-brokers/amazon-mq.md) and [Google Pub/Sub](../../guides/message-brokers/google-pubsub.md). [Message broker performance issues](../../guides/message-brokers/performance-issues.md) lists what a load test against a real broker can find.
+Traffic recorded in Kubernetes has the same calls, and a snapshot replays in your cluster the same way. The broker guides cover snapshots and in-cluster replays: [Kafka](../../guides/message-brokers/kafka.md), [RabbitMQ](../../guides/message-brokers/rabbitmq.md), [Amazon MQ](../../guides/message-brokers/amazon-mq.md), [Google Pub/Sub](../../guides/message-brokers/google-pubsub.md) and [IBM MQ](../../guides/message-brokers/ibm-mq.md). [Message broker performance issues](../../guides/message-brokers/performance-issues.md) lists what a load test against a real broker can find.

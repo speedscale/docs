@@ -13,10 +13,11 @@ A replay that [tests a consumer](./test-a-consumer.md) publishes to a real broke
 | RabbitMQ and Amazon MQ | `generator.amqp` | `username`, `password`, `database` (the virtual host), `tlsMode` | Nothing |
 | Google Pub/Sub | `generator.pubsub` | `republish`, `subscriptionTopics`, `republishPublishes`, `topics`, `credentialsJson`, `credentialsFile`, `endpoint`, `emulatorHost` | Application Default Credentials and `PUBSUB_EMULATOR_HOST` |
 | Redis | `generator.redis` | `username`, `password`, `database`, `tlsMode`, `connectTimeout` | `REDISCLI_AUTH` |
+| IBM MQ | `generator.ibmmq` | Listed [below](#ibm-mq) | Nothing |
 
-The address to publish to comes from `--test-against`, or from the recording when you leave it out. Credentials in an address are not used: for Redis they are rejected, and for AMQP only the host and port of an `amqp://` or `amqps://` address apply.
+The address to publish to comes from `--test-against`, or from the recording when you leave it out. For IBM MQ it has to be in the test config or `--test-against`, because the recorded queue manager is never used. Credentials in an address are not used: for Redis they are rejected, and for AMQP only the host and port of an `amqp://` or `amqps://` address apply.
 
-A mock that stands in for the broker needs credentials only for Kafka SCRAM, in `responder.kafka`; see [Mock a broker](./mock-a-broker.md#kafka).
+A mock that stands in for the broker needs credentials only for Kafka SCRAM, in `responder.kafka`, and for IBM MQ, in `responder.ibmmq`; see [Mock a broker](./mock-a-broker.md).
 
 ## Use a secret reference {#secret-references}
 
@@ -158,6 +159,45 @@ The test config wins over `REDISCLI_AUTH`, and the database in the address wins 
 | `PROTOCOL_TLS_MODE_VERIFY_FULL` | Also checks that the certificate names the host |
 
 Amazon ElastiCache IAM authentication is not supported yet. Use a password or an ACL user and password. [Replay against Redis or Valkey](../databases/record/redis.md#replay) covers the rest of a Redis replay.
+
+## IBM MQ {#ibm-mq}
+
+The same block is used by a replay (`generator.ibmmq`), by the mock (`responder.ibmmq`) and, as `connection`, by [`proxymock record --ibmmq`](./record/ibm-mq.md#record).
+
+```json
+{
+  "generator": {
+    "ibmmq": {
+      "address": "localhost:1414",
+      "channel": "DEV.APP.SVRCONN",
+      "credentials": {
+        "username": "app",
+        "password": "${{secret:mq/password}}"
+      },
+      "clientLibrary": "lib/com.ibm.mq.allclient.jar"
+    }
+  }
+}
+```
+
+| Field | What it is |
+|---|---|
+| `address` | Host and port of the queue manager. Required. The port is 1414 when left out. |
+| `channel` | The server-connection channel. Required. |
+| `queueManager` | The queue manager's name. Leave it out to take whichever answers at the address. |
+| `credentials` | `username`, `password`, `tlsMode`, `caCertificate` and `clientCertificate` |
+| `cipherSuite` | The TLS cipher suite the channel expects. The default accepts TLS 1.2 or later. |
+| `clientLibrary` | [IBM's Java client](./record/ibm-mq.md#client-library) on this machine: the jar, or the directory that holds it. A relative path starts at the `proxymock` directory. Not used in a cluster, where the [operator's settings](../../guides/message-brokers/ibm-mq.md#client-image) name it. |
+| `replyQueue` | The queue a replay waits for replies on. Without it the replay makes a temporary queue. |
+| `replyModelQueue` | The model queue that temporary queue is made from |
+| `replyTimeout` | How long a replay waits for a reply, such as `10s`. The default is 30 seconds. |
+| `keepContext` | `true` puts each message with its recorded sender and put time. The user then needs authority to set all context, or the put is refused with reason 2035. |
+
+| `tlsMode` | What it does |
+|---|---|
+| Unset, `PROTOCOL_TLS_MODE_DISABLE`, `PROTOCOL_TLS_MODE_ALLOW` or `PROTOCOL_TLS_MODE_PREFER` | Plaintext |
+| `PROTOCOL_TLS_MODE_REQUIRE` | TLS, without checking the queue manager's certificate |
+| `PROTOCOL_TLS_MODE_VERIFY_CA` or `PROTOCOL_TLS_MODE_VERIFY_FULL` | TLS, checking the certificate against `caCertificate`, or Java's trusted CAs when that is unset |
 
 ## Related
 
