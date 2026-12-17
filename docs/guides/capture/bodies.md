@@ -64,6 +64,9 @@ In a snapshot, open a request from the **Traffic** tab and select the pencil bes
 - **Copy path** copies the field's Wire JSON path, such as `messages.0.1:LEN.0.2:LEN.1:LEN`. Each step is a field number and wire type, or a position counted from 0 where a field repeats. `messages.0` is the first message of a stream.
 - **Modify** starts a transform chain for the field in the **Prepare** tab.
 - **Modify a field inside...** appears when the value is a JSON document of its own, such as the `data` of a Pub/Sub message. Pick the field, and the chain reaches through the value to it with a second [`json_path`](../transformation/transforms/json_path.md) step.
+- **View As...** shows the value decoded. When the decoded value is a JSON document, its fields have pencils too, and **Modify** there starts the same chain as **Modify a field inside...**. For a value stored as Base64, or as gzip in Base64, the chain decodes it first and encodes it again on the way back. Other encodings, such as JWT and URL encoding, are read-only.
+
+**View As...** beside a header, query parameter or trailer works the same way.
 
 A transform changes the stored value, which Named can show in another form. It writes `bytes` as Base64, an enum as its name and a `bool` as `true`, where Wire JSON holds the text, the enum's number and `1`. When the two differ, the menu shows the stored value under **Modify**. Write the new value in that form: `2`, not the enum's name.
 
