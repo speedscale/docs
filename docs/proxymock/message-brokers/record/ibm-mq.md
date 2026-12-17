@@ -35,9 +35,13 @@ Use a streaming queue where you can, because proxymock is then not in the path o
 ```text
 DEFINE QLOCAL(ORDERS.COPY)
 ALTER QLOCAL(ORDERS) STREAMQ(ORDERS.COPY)
+DEFINE QLOCAL(ORDERS.REPLY.COPY)
+ALTER QLOCAL(ORDERS.REPLY) STREAMQ(ORDERS.REPLY.COPY)
 ```
 
-Turn it off again with `ALTER QLOCAL(ORDERS) STREAMQ(' ')`. While it is on and nothing reads the copies, they collect on `ORDERS.COPY`.
+The last two lines copy the replies, which a recording needs to have both halves of a request.
+
+Turn it off again with `ALTER QLOCAL(ORDERS) STREAMQ(' ')`, and the same for `ORDERS.REPLY`. While it is on and nothing reads the copies, they collect on the second queues.
 
 ## Record
 
