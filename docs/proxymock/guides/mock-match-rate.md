@@ -157,14 +157,14 @@ Open **Mocks** in the sidebar. Choose the run to check under **Replay** and the 
 
 The two gauges are the two rates from [How it works](#how-it-works). **Projected** is what the next run would score with the active blueprints. **Report** is the recorded verdicts, which only change after a real replay.
 
-Under **To fix**, each card is a group of misses that one fix would collapse, scoped by a filter on the endpoint. Click a transform on the card to apply it to every request in the group:
+Under **To fix**, each card is a group of misses that one fix would collapse, scoped by a filter on the endpoint. Cards with fixes left to apply come first; a card whose fixes are all applied says so and starts folded. Each row on a card is one field. Fixes that differ only by an array index share a row, such as `items[0–14].price` with a count of 15, and the caret lists each one. Fields in a protobuf body are named from the workspace's proto schemas, such as `messages.attributes[0–14].key`, and keep the wire path when no schema names them; hover the name to see the path. Click a transform on a row to apply it to every open fix in that row:
 
 - **Wildcard** for a rotating URL segment.
 - **Mask** or **Replay recorded** for a field that changes between runs.
 - **Ignore param** to drop a query parameter from the signature.
 - **Key on params** to match a SQL statement on its parameters.
 
-**More…** lets you pick a different transform. **Apply all recommended** applies the recommended fix for every group at once and leaves correlations (**Bind**) for you to review. Every applied fix is listed under **Applied** with an **Undo** button, and **Undo all** removes them all. The Projected gauge updates after each change.
+**More…** lets you pick a different transform. **Apply all** applies the recommended fix for every open row at once and leaves correlations (**Bind**) for you to review; its count leaves out fixes already applied. An applied row keeps its place on the card with an **Undo** button, and **Undo all** removes every fix. Applied fixes that no card covers are listed under **Other applied fixes**. The Projected gauge updates after each change.
 
 The collapsed **Stateful endpoints**, **Volatile response fields**, **Created ids** and **Credentials & session** sections are the advisories described in [Good to know](#good-to-know). They explain misses that no signature fix should hide.
 
