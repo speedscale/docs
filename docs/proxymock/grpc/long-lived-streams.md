@@ -58,7 +58,7 @@ After the opening requests, the mock sends every recorded response of every part
 
 When the final part ended with a status, the mock returns that status and its trailers once the client half-closes, or at once when the server ended the stream first. When the recording ended without a status, for example at the idle limit or when capture stopped, the mock keeps the stream open after the last response. A client half-close then ends the call with `OK`, and a client that cancels its stream, as a subscriber does when it shuts down, ends it without a miss.
 
-A part that is missing from the recording ends the stitched stream at the part before it, which is then served as a stream that ended without a status. Later parts without the first part of their stream are never served.
+A part that is missing from the recording ends the stitched stream at the part before it, which is then served as a stream that ended without a status. Later parts without the first part of their stream are never served, because only the first part holds the requests a client is matched on. The [Google Pub/Sub subscriber mock](../../guides/message-brokers/google-pubsub.md#mock-a-pubsub-subscriber) is the exception: it serves messages by subscription, so it uses every part a recording holds.
 
 A live stream can run as long as the recorded stream plus five minutes. The observed call that the mock saves keeps the first 1,024 messages and 512 KiB of the live stream, and is marked partial when the stream ran past that.
 
