@@ -49,7 +49,7 @@ The page keeps one year of digests.
 
 A week marked **Not emailed** was built for your tenant but not sent by email.
 
-The copy in the dashboard has no unsubscribe or **Not useful** links. To change those settings, use the switches above it or your profile.
+The copy in the dashboard has no unsubscribe, **Not useful** or **Stop reporting** links. To change those settings, use the switches above it or your profile.
 
 Only admins can see past digests, because the digest lists access changes such as new API keys.
 
@@ -111,6 +111,12 @@ Items are ranked with blocking items first, then items with a deadline:
 The digest shows up to 5 items, and the headline counts only those. When there are more, it says the rest are in the dashboard.
 
 A cluster that reported for less than 2 days in total and then stopped is treated as a short-lived test environment, such as one created for each CI pipeline run. It never appears under Needs an admin, and it is left out of the cluster count under Setup and usage.
+
+A silent cluster stays in the digest for 30 days after it last reported. After that the digest treats it as retired and drops it.
+
+To stop hearing about a cluster you took down on purpose, use the **Stop reporting** link on the silent clusters item. It opens a page where you confirm, and it hides every cluster that item listed. You can also hide one cluster at a time in **Settings > Weekly digest**, under **Silent clusters**. Hiding applies to every admin in your tenant, and a hidden cluster is left out of the cluster count under Setup and usage.
+
+Hiding lasts until the cluster reports again. If it later goes quiet, the digest reports it again. To bring a hidden cluster back sooner, use **Show again** under **Silent clusters**.
 
 ### The week in numbers
 
@@ -216,6 +222,7 @@ Admins can go to **Settings > Weekly digest**:
 
 - **Send the weekly digest to admins** turns it off for every admin in the tenant.
 - **Counts only** replaces service, schedule and cluster names with counts. **New in production** becomes one line, such as "8 new endpoints and 4 new outbound hosts across 7 services."
+- **Silent clusters** lists the clusters the digest reports as silent, with **Hide** and **Show again**.
 
 Only admins can change these settings.
 
@@ -225,7 +232,7 @@ Every digest has an **Unsubscribe from this digest** link in the footer. Mail ap
 
 The link works without signing in. It opens a page that says what will be turned off, with one button to confirm. Mail apps that support one-click unsubscribe skip that page.
 
-Unsubscribe and **Not useful** links work for 60 days. If one has expired, the page tells you to change the setting in your profile.
+Unsubscribe, **Not useful** and **Stop reporting** links work for 60 days. If one has expired, the page tells you to change the setting in your profile.
 
 ## Privacy
 
