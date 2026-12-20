@@ -236,7 +236,7 @@ The results of the operations above and the types they use. New fields can appea
 | `pathToReady` (optional) | array of string |  |
 | `score` | number | Weighted mean of the graded letters, A=4 to F=0; n/a families stay out. |
 | `summary` (optional) | string |  |
-| `verdict` | string | ready or not-ready, from the families that block. |
+| `verdict` | string | ready or not-ready, from the families that block; unknown when no family was graded. |
 
 ### GoalverdictReadinessFamily
 

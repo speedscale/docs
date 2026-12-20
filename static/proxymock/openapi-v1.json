@@ -65,7 +65,7 @@
             "type": "string"
           },
           "verdict": {
-            "description": "ready or not-ready, from the families that block.",
+            "description": "ready or not-ready, from the families that block; unknown when no family was graded.",
             "enum": [
               "ready",
               "not-ready",

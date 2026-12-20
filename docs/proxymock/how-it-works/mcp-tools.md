@@ -73,6 +73,7 @@ Records inbound calls made to the current application. Also records outbound cal
 | --- | --- | --- | --- |
 | `out-directory` | array | **yes** | Directories to write recorded test and mock request/response files to. Unless otherwise instructed use 'proxymock/recorded-&lt;date&gt;' where &lt;date&gt; is the output from the command 'date +%Y-%m-%d_%H-%M-%S', or something similar. |
 | `app-port` | string | no | The port on which the application is listening, e.g. 8080 |
+| `ibmmq` | string | no | JSON file naming an IBM MQ queue manager and the queues to record from it. The format is in 'proxymock record --help' under IBM MQ. |
 | `log-to` | string | no | File path to redirect all proxymock output to |
 | `proxy-in-port` | string | no | Port where proxymock will listen for inbound traffic to forward to your app-port (default 4143) |
 
