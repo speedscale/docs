@@ -36,7 +36,7 @@ Hover over or focus a mark to see the snapshot, test config, start time, duratio
 
 ### Grouped by test
 
-By default the list groups reports into tests. A test is the replays of one snapshot series with one test config against the same services. Snapshots whose names differ only by a counter, date, timestamp or ID suffix are one series, so `nightly-checkout-041` and `nightly-checkout-042` replayed with the same test config are one test named `nightly-checkout`.
+By default the list groups reports into tests. When no test ran in the range, the page opens on **Every report** instead, which lists reports of any age; pick **Grouped by test** to stay on the grouped list. A test is the replays of one snapshot series with one test config against the same services. Snapshots whose names differ only by a counter, date, timestamp or ID suffix are one series, so `nightly-checkout-041` and `nightly-checkout-042` replayed with the same test config are one test named `nightly-checkout`.
 
 A test row shows:
 
