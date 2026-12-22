@@ -30,10 +30,10 @@ Every other box above the provider is running code. The test asks two questions 
 
 | Compliance provider | What the page showed | Page answered in | Checking balance |
 |---|---|---|---|
-| Healthy | Transfer Successful! | 0.9 s | $3,750 to $3,625 |
-| HTTP 500 | Internal server error | 0.8 s | $4,000, unchanged |
-| No response | Internal server error | 8.2 s | $4,375, unchanged |
-| 4-second delay | Transfer Successful! | 4.7 s | $4,125 to $4,000 |
+| Healthy | Transfer Successful! | 1.4 s | $4,750 to $4,625 |
+| HTTP 500 | Internal server error | 1.2 s | $4,625, unchanged |
+| No response | Internal server error | 5.7 s | $4,625, unchanged |
+| 4-second delay | Transfer Successful! | 5.4 s | $4,375 to $4,250 |
 
 These are single runs in a shared development cluster, so expect your times to differ.
 
@@ -154,8 +154,8 @@ Prefer this over the `no-response` effect when your service calls the provider o
 A page error alone does not show which dependency failed. `run.sh` prints the calling service's log for the run:
 
 ```text
-14:59:47.877 FraudServiceClient - Fraud check for account=25817 user=1 type=TRANSFER amount=125.0: approved=true risk=0.0625 reason=OK
-14:59:47.920 PaymentComplianceService - Transfer compliance response for Transfer 25817 to 25818: status=500
+16:55:20.874 FraudServiceClient - Fraud check for account=25817 user=1 type=TRANSFER amount=125.0: approved=true risk=0.0625 reason=OK
+16:55:20.960 PaymentComplianceService - Transfer compliance response for Transfer 25817 to 25818: status=500
 java.lang.RuntimeException: Compliance screening unavailable
 ```
 
