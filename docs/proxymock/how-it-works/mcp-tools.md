@@ -949,6 +949,8 @@ Pull historical traffic from the customer's OWN BYOC object-store bucket (S3, S3
 
 This is distinct from pull_remote_recording, which pulls from Speedscale-managed cloud. Use this tool when the traffic lives in the customer's own bucket, for example a BYOC deployment where the in-cluster OTel collector's awss3 exporter writes OTLP-JSON objects under the "byoc/" prefix.
 
+To find out what is there first, set list-services=true with from/to: it returns the services with traffic in that window without writing files. Then pull with service and namespace.
+
 Narrow the pull with a time window (from/to) and filters (service, namespace, status, trace-id, or a full filter expression) so you download only what you need. Returns the import summary: RRPair files written, keys scanned, objects downloaded, and malformed records skipped.
 
 | Parameter | Type | Required | Description |
@@ -964,6 +966,7 @@ Narrow the pull with a time window (from/to) and filters (service, namespace, st
 | `kube-context` | string | no | Kubernetes context for native GCS discovery and reader access. |
 | `limit` | number | no | Maximum number of matched RRPairs to write. 0 (default) means unlimited. |
 | `list-buckets` | boolean | no | Native GCS: list active collector destinations without importing traffic. |
+| `list-services` | boolean | no | List the services with traffic in the from/to window instead of importing. Only namespace, service, from and to narrow it. |
 | `namespace` | string | no | Kubernetes namespace to match when the filter has no namespace predicate. |
 | `out-directory` | string | no | Directory to write RRPair files to. Defaults to ./proxymock/imported-&lt;provider&gt;-&lt;timestamp&gt;. |
 | `prefix` | string | no | Object key prefix to search. Use 'byoc/' for the current OTel awss3 layout. Defaults to the whole bucket. |
