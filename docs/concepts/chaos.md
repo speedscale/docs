@@ -41,13 +41,15 @@ The scope is a filter query, using the same syntax as `--query-string` and the F
 
 ```
 (url CONTAINS "/v1/inventory")
-(host IS "api.stripe.com") AND (command IS "POST")
+(host IS "api.stripe.com:443") AND (command IS "POST")
 (location REGEX "^/api/checkout")
 ```
 
 `*` matches everything.
 
 Useful fields: `url`, `location`, `host`, `command`, `status`, `header[Name]`, `query_param[name]`, `tag[key]`. Operators: `IS`, `CONTAINS`, `NOT`, `NOT CONTAINS`, `REGEX`.
+
+`host` includes the port, so `IS` needs it: `(host IS "api.stripe.com")` matches nothing. Use `(host IS "api.stripe.com:443")` or `(host CONTAINS "api.stripe.com")`.
 
 A scope that matches nothing is the most common chaos misconfiguration, so per-rule hit counts are reported during and after a run (see [Seeing what happened](#seeing-what-happened)). If a rule shows zero hits, the scope is the first thing to check.
 

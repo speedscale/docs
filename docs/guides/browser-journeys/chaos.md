@@ -152,6 +152,7 @@ Every journey that expects a failure should now fail, and only the journeys with
 
 ## Next steps
 
+- [Break one backend dependency](./dependency-failures.md): keep your services live and fail one external provider behind them.
 - [Chaos Engineering](../../concepts/chaos.md): every effect and knob, how a rule is selected, and reproducible runs.
 - [Write journeys](./write-journeys.md): what a spec needs and how steps are named.
 - [Mocks and real APIs](./mocks-and-real-apis.md): how each call the browser makes is answered.
