@@ -37,7 +37,7 @@ See [Proxy Modes](/getting-started/installation/sidecar/proxy-modes.md) and
 - Public demo: [speedscale/mock-lab](https://github.com/speedscale/mock-lab) (`languages/node` directory)
 - Stack: zero-dependency Node HTTP service (built-in `http` plus the global `fetch`) that calls one downstream, the CNCF projects API at `https://demo-api.trafficreplay.com`
 - Local run: `node index.js` (no `npm install` and no `npm start`)
-- Quick validation: `./lab/tests/run_tests.sh --recording`
+- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/841d8d486f2011743ca0f49b3d0902e08b8974dd/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/841d8d486f2011743ca0f49b3d0902e08b8974dd.zip) and extract it before you run the tests.
 
 This is the canonical public Node.js demo for the proxymock quickstart and local replay workflow.
 
@@ -59,14 +59,15 @@ trusts the proxymock CA for the intercepted TLS connection. These are not needed
 
 ## proxymock {#proxymock}
 
+If you need the CLI, [install `@speedscale/proxymock` with npm](../../proxymock/getting-started/installation.md#npm) or use the installer for your operating system. Follow the [setup instructions for your installation](../../proxymock/getting-started/installation.md#after-installing) before you record.
+
 <ProxymockLanguageWorkflow
   intro="Use this path for the fastest Node.js first success on a developer workstation."
   steps={[
     {
-      title: 'Install and initialize proxymock',
-      command: `brew install speedscale/tap/proxymock
-proxymock init`,
-      note: 'Use browser sign-in by default. Use `proxymock init --api-key <your key>` only for CI or other headless environments.',
+      title: 'Check your installation',
+      command: `proxymock --help`,
+      note: 'Run this in the terminal you will use for the demo. You should see the available commands.',
     },
     {
       title: 'Start recording',
@@ -79,7 +80,7 @@ proxymock record -- node index.js`,
     },
     {
       title: 'Generate one real workflow',
-      command: `./lab/tests/run_tests.sh --recording`,
+      command: `./shared/tests/run_tests.sh --recording`,
       note: 'Run the test driver from the repo root. It drives the requests that become the exported production-style trace.',
     },
     {
