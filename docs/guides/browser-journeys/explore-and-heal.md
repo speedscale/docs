@@ -324,7 +324,7 @@ The GitHub Action and GitLab component run this for you after a failed replay; s
 - **Assertions.** A failed `expect` can be a real regression, so heal reports it and changes nothing. When a button was renamed and a [scenario's total](./scenarios.md) is also wrong, heal fixes the button, and the journey still fails on the total.
 - **A button that suits only one row of a CSV.** The rows share the line heal changes, so a replacement must make every row's own API calls.
 - **A locator kept in a variable or built across lines.** heal replaces a locator written inline on the line that acts on it, such as `page.getByRole('button', { name: 'Sign in' }).click()`, including on a page object such as `this.page`.
-- **A journey with no passing run.** heal compares against replay output in which the journey passed, read from `browser-journey-results.json` and the traffic beside it. By default it searches the workspace's results. Name another folder with `--baseline`, or replay the journey once while it passes.
+- **A journey with no passing run.** heal compares against replay output in which the journey passed, read from `browser-journey-results.json` and the traffic beside it. By default it searches the workspace's results. Name another folder with `--baseline`, or replay the journey once while it passes. A journey that has never passed is compared with its newest run where only a value it checks was wrong, such as a total.
 
 A replay's [failure bundle](../../proxymock/guides/replay-verdicts.md) for a journey that failed on a locator names the exact `proxymock journeys heal` command to run.
 
