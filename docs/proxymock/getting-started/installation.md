@@ -53,7 +53,9 @@ If your outbound proxy requires Kerberos, configure [Kerberos proxy authenticati
 
 ## After installing
 
-Run `proxymock --help` to verify that the executable is on your PATH. If speedctl is already configured for your account, [reuse its shared configuration](/getting-started/command-line-tools/#credentials). Otherwise initialize once before your first recording. Local use requires activation; your recorded traffic stays on your machine. Browser sign-in is the default path:
+Run `proxymock --help` to verify that the executable is on your PATH. If speedctl is already configured for your account, [reuse its shared configuration](/getting-started/command-line-tools/#credentials). Otherwise proxymock is ready to use: local recording, mocking and replaying need no account, and your recorded traffic stays on your machine.
+
+Add an API key when you want to run proxymock in CI or use Speedscale cloud:
 
 - Run `proxymock init` and use the browser sign-in flow.
 - Use `proxymock init --api-key <your key>` only for CI or other headless environments.

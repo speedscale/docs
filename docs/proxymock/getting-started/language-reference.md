@@ -283,7 +283,7 @@ Configure TLS trust in the environment that runs your HTTPS client. Clients that
 
 Native Windows clients that validate certificates with the Windows certificate store ignore `SSL_CERT_FILE`. These include .NET, SQL Server drivers, Go before 1.27, Rust with `native-tls`, and the `curl.exe` that ships with Windows. Trust the proxymock CA in the Windows certificate store instead. Node.js, Python `requests`, and Java keep their own trust settings, described in the tabs above.
 
-On a Windows desktop, `proxymock init` offers to add the CA to your user's **Trusted Root Certification Authorities** store. Confirm the Windows **Security Warning** dialog and no further setup is needed. Use the steps below if you declined the dialog, passed `--no-cert-install`, set up a headless machine, or need trust for another account or the whole machine.
+On a Windows desktop, `proxymock init` offers to add the CA to your user's **Trusted Root Certification Authorities** store. Confirm the Windows **Security Warning** dialog and no further setup is needed. Use the steps below if you use proxymock without an account, declined the dialog, passed `--no-cert-install`, set up a headless machine, or need trust for another account or the whole machine.
 
 Apply trust to the runtime that opens the HTTPS connection. If the test calls your app and your app calls the dependency, configure trust for your app's account or Windows environment.
 

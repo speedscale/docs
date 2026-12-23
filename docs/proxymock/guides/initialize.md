@@ -1,5 +1,5 @@
 ---
-description: "Initialize your API key for proxymock by following simple command prompts, ensuring secure management with Speedscale for your development needs."
+description: "proxymock runs locally without an account. Add an API key when you want to run it in CI or use Speedscale cloud."
 sidebar_position: 1
 ---
 
@@ -9,15 +9,22 @@ import ProxymockLanguageLinks from '@site/src/components/ProxymockLanguageLinks'
 
 # Initialize API Key
 
+You do not need an account to use proxymock on your own machine. Recording, mocking, replaying, reports, the web UI and the MCP server all run without one, and your traffic stays local.
+
+Add an API key when you want to:
+
+- Run proxymock in CI. See [CI and other non interactive modes](#ci-and-other-non-interactive-modes).
+- Use Speedscale cloud, such as pulling a snapshot, sharing a report, or replaying in a registered cluster.
+
 Before initializing, check whether you can [reuse an existing speedctl configuration](/getting-started/command-line-tools/#credentials). Both clients must select the same configuration file and account context. If that configuration already has access to your tenant, skip initialization.
 
-For a new local setup, run the following command and use the browser sign-in flow:
+To add a key on your own machine, run the following command and use the browser sign-in flow:
 
 ```bash
 proxymock init
 ```
 
-Run `proxymock version --client` to see which configuration file your installed version uses. To access a tenant's cloud snapshots, follow [enterprise account setup](#enterprise-account), including the replacement steps if you already activated proxymock with another account.
+Run `proxymock version --client` to see which configuration file your installed version uses. To access a tenant's cloud snapshots, follow [enterprise account setup](#enterprise-account), including the replacement steps if you already initialized proxymock with another account.
 
 Speedscale does not share or sell your email address, although we might send you updates or announcements if we can ever figure out this marketing thing. Engineering is more our wheelhouse.
 
@@ -37,7 +44,7 @@ Get your personal API key from your [Profile page](https://app.speedscale.com/pr
 
 ## Use your enterprise account {#enterprise-account}
 
-Use an account with access to the tenant that owns the snapshot. Free local activation alone does not grant that access. If an existing configuration already includes the right tenant's account context, select it with `--context <name>` when running your commands; replacement is unnecessary.
+Use an account with access to the tenant that owns the snapshot. A free account alone does not grant that access. If an existing configuration already includes the right tenant's account context, select it with `--context <name>` when running your commands; replacement is unnecessary.
 
 The initialization examples below use the default configuration in `~/.speedscale`. For a custom directory or filename, pass both `--home <directory>` and `--config <path>` to `init` so it writes to the intended file.
 
@@ -50,7 +57,7 @@ proxymock init --api-key "$SPEEDSCALE_API_KEY"
 
 ### Replace an existing configuration {#replace-credentials}
 
-If you already activated proxymock locally or configured another account, `proxymock init --api-key` keeps the existing configuration unless you also pass `--overwrite`. A message saying the file already exists and the download was skipped means the credentials were not replaced.
+If you already initialized proxymock with another account, `proxymock init --api-key` keeps the existing configuration unless you also pass `--overwrite`. A message saying the file already exists and the download was skipped means the credentials were not replaced.
 
 Replacement backs up and replaces the entire selected configuration file, including its saved contexts. Both CLIs using that file will use the replacement configuration. Check the file path with `proxymock version --client` before proceeding, and keep the backup path printed by initialization.
 
@@ -64,6 +71,10 @@ proxymock init --overwrite --api-key "$SPEEDSCALE_API_KEY"
 After initialization succeeds, return to [pulling your cloud snapshot](./cloud-snapshot-local.md#pull). Keep using the same configuration file and account context for the pull, mock, and replay commands.
 
 ## CI and other non interactive modes
+
+proxymock needs an API key in CI. When it finds no key and a CI system's environment variable is set, such as `CI`, `GITHUB_ACTIONS`, `GITLAB_CI` or `JENKINS_URL`, it stops with an error that names the variable. This includes coding agents that run inside a CI job.
+
+If your own machine sets `CI`, set `CI=false` for the proxymock command.
 
 If you're trying to initialize **proxymock** without any prompts, specify the API key on the command line:
 

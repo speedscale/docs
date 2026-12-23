@@ -85,7 +85,7 @@ Having issues? See advanced [installation](./getting-started/installation.md).
 
 - **MCP inegration** - proxymock makes its tools available via MCP. Check out our YouTube [channel](https://www.youtube.com/@speedscale) for prompt ideas that let your LLM use proxymock to analyze bugs.
 
-proxymock runs entirely on your machine. The first time you run it you'll register a valid email to activate it (via `proxymock init`); it's free and your recorded traffic stays local. If you later want to deploy any of these [mocks](/reference/glossary.md#mock) or [tests](/reference/glossary.md#test) in the cloud or CI/CD, use that same **free** account [here](https://app.speedscale.com/signup).
+proxymock runs entirely on your machine. You don't need an account, and your recorded traffic stays local. If you later want to deploy any of these [mocks](/reference/glossary.md#mock) or [tests](/reference/glossary.md#test) in the cloud or CI/CD, [add an API key](./guides/initialize.md).
 
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem', marginTop: '2rem' }}>
   <QuickstartCard />

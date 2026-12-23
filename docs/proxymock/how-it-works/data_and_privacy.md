@@ -10,12 +10,15 @@ We take data security and privacy seriously. **proxymock** is designed to handle
 
 # Telemetry
 
-**proxymock** sends telemetry data to Speedscale to help us improve the product
-and know what features are important. It also contacts the Speedscale API to
-validate your API key on each run. It does **not** send any information about
-the specific nature of your traffic (like URLs, ports, content or other
-sensitive data). If you don't believe us feel free to sniff the traffic (you
-could do that with **proxymock**) and see for yourself.
+**proxymock** sends telemetry data to Speedscale to help us improve the product and know what features are important. If you added an API key, it also contacts the Speedscale API to validate the key on each run. Without a key it sends the same telemetry under a random id for the machine, with no name or email address. It does **not** send any information about the specific nature of your traffic (like URLs, ports, content or other sensitive data). If you don't believe us feel free to sniff the traffic (you could do that with **proxymock**) and see for yourself.
+
+## Turn telemetry off
+
+Set `DO_NOT_TRACK=1` to turn telemetry off, with or without an account:
+
+```bash
+export DO_NOT_TRACK=1
+```
 
 ## Counts in your tenant's admin digest
 

@@ -34,7 +34,7 @@ For Playwright and WebSocket examples, see [Browser and WebSocket](../../guides/
 Before you add proxymock to a pipeline, check these requirements.
 
 - Access to modify your CI/CD pipeline
-- A proxymock Pro or Speedscale Enterprise license for [unattended runs](./initialize.md#ci-and-other-non-interactive-modes). Free activation covers interactive local use.
+- A proxymock Pro or Speedscale Enterprise license for [unattended runs](./initialize.md#ci-and-other-non-interactive-modes). Local use on your own machine needs no account.
 - Pre-recorded traffic files (see [recording](/proxymock/getting-started/quickstart/quickstart-cli.md#recording) to record from your app)
 
 ## Let proxymock write the pipeline
@@ -469,6 +469,8 @@ main
 ## 3. The API Key
 
 Use an API key from the account licensed for the job. Follow the [initialization guide](./initialize.md#ci-and-other-non-interactive-modes) to configure the runner. An API key authenticates the account. It does not grant a CI license.
+
+Without a key, proxymock stops as soon as it sees a CI system's environment variable, such as `CI` or `GITHUB_ACTIONS`.
 
 Store the key in your CI secret store and expose it to the job as `SPEEDSCALE_API_KEY`. Keep the key out of source control, command output and build logs.
 

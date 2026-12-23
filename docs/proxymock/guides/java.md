@@ -15,7 +15,6 @@ For an IDE, custom HTTP client, or database connection, use the configuration be
 Run from your application's directory, with a JDK installed and `JAVA_HOME` set to that JDK. Replace `app.jar` with your built application:
 
 ```bash
-proxymock init
 proxymock admin certs --jks
 proxymock record --out ./proxymock/java-recording \
   --app-port 8080 -- java -jar app.jar

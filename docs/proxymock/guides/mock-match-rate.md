@@ -27,7 +27,7 @@ The agent iterates against the projection and you re-run the replay once at the 
 
 ## Before you begin
 
-- `proxymock` [installed](../getting-started/quickstart/quickstart-cli.md) and initialized (`proxymock init --api-key <key>`)
+- `proxymock` [installed](../getting-started/quickstart/quickstart-cli.md)
 - The proxymock MCP server installed for your AI agent: `proxymock mcp install --client <client>`. For Claude Code, Codex, Antigravity or Kiro, add `--skills` to also install the `improve-mock-match-rate` skill, so `/improve-mock-match-rate` is available as a slash command. For GitHub Copilot or Cursor, install the skills with `npx skills add speedscale/skills` (see [Set up your agent](../agent-skills.md#set-up-your-agent)). Other MCP clients get the same workflow as the `improve_mock_match_rate` prompt.
 - `git` and Go, for the mock-lab example
 
