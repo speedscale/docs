@@ -21,7 +21,7 @@ Looking for `speedctl install` or platform resource commands? See [Install speed
 
 ## Try the offline order exercise with Node.js
 
-[Run the dashboard and checkout tests](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) before installing proxymock. The dashboard passes. The recorded order catches a change from `created` to `pending` even though the HTTP codes match. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/6aea88a69682a2e7f73cda1daa369cf0dac6de13.zip) and extract it before you run the tests.
+[Run the dashboard and checkout tests](https://github.com/speedscale/mock-lab/blob/841d8d486f2011743ca0f49b3d0902e08b8974dd/languages/node/order-check/README.md) before installing proxymock. The dashboard passes. The recorded order catches a change from `created` to `pending` even though the HTTP codes match. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/841d8d486f2011743ca0f49b3d0902e08b8974dd.zip) and extract it before you run the tests.
 
 ## Install with your coding agent (recommended) {#install-with-ai-agent}
 
@@ -31,7 +31,9 @@ Looking for `speedctl install` or platform resource commands? See [Install speed
 
 Speedscale publishes [`@speedscale/proxymock`](https://www.npmjs.com/package/@speedscale/proxymock). Include the `@speedscale/` scope when installing. The command name is `proxymock`.
 
-With Node.js and npm on your path, use `npx` to check the CLI without a global install.
+Already have proxymock? Run `proxymock --help` and skip the install commands. Both npm and npx can replace an existing binary at `~/.speedscale/proxymock`, even when you only ask for help.
+
+For a new installation, use `npx` to try the CLI without adding a global npm command.
 
 ```shell
 npx -y @speedscale/proxymock --help
@@ -44,7 +46,7 @@ npm install -g @speedscale/proxymock
 proxymock version
 ```
 
-The package downloads the CLI for your platform and caches it in `~/.speedscale/`. If you use npm, skip the operating system installers below.
+If you installed with npm, skip the operating system installers and continue to [After installing](#after-installing).
 
 ## Install proxymock manually {#install-cli}
 

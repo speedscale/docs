@@ -37,7 +37,7 @@ See [Proxy Modes](/getting-started/installation/sidecar/proxy-modes.md) and
 - Public demo: [speedscale/mock-lab](https://github.com/speedscale/mock-lab) (`languages/node` directory)
 - Stack: zero-dependency Node HTTP service (built-in `http` plus the global `fetch`) that calls one downstream, the CNCF projects API at `https://demo-api.trafficreplay.com`
 - Local run: `node index.js` (no `npm install` and no `npm start`)
-- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/6aea88a69682a2e7f73cda1daa369cf0dac6de13.zip) and extract it before you run the tests.
+- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/841d8d486f2011743ca0f49b3d0902e08b8974dd/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/841d8d486f2011743ca0f49b3d0902e08b8974dd.zip) and extract it before you run the tests.
 
 This is the canonical public Node.js demo for the proxymock quickstart and local replay workflow.
 
@@ -59,16 +59,15 @@ trusts the proxymock CA for the intercepted TLS connection. These are not needed
 
 ## proxymock {#proxymock}
 
-To use npm instead of Homebrew, [install `@speedscale/proxymock`](../../proxymock/getting-started/installation.md#npm) and skip the `brew install` command below.
+If you need the CLI, [install `@speedscale/proxymock` with npm](../../proxymock/getting-started/installation.md#npm) or use the installer for your operating system. Follow the [setup instructions for your installation](../../proxymock/getting-started/installation.md#after-installing) before you record.
 
 <ProxymockLanguageWorkflow
   intro="Use this path for the fastest Node.js first success on a developer workstation."
   steps={[
     {
-      title: 'Install and initialize proxymock',
-      command: `brew install speedscale/tap/proxymock
-proxymock init`,
-      note: 'Use browser sign-in by default. Use `proxymock init --api-key <your key>` only for CI or other headless environments.',
+      title: 'Check your installation',
+      command: `proxymock --help`,
+      note: 'Run this in the terminal you will use for the demo. You should see the available commands.',
     },
     {
       title: 'Start recording',
