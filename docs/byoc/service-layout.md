@@ -146,7 +146,7 @@ Step 2 is a change to the values of the `speedscale-operator` Application. Step 
 
 ### Google Cloud Storage
 
-The layout is in the native `gcs` chart. An installation on the legacy `fluentbit-gcs` chart moves to `gcs` first: install `gcs` under a separate release, check that objects arrive, then change only `forwarder.exporters.byoc_gcs.otel_endpoint` to the new collector. The [chart README](https://github.com/speedscale/speedscale-byoc/tree/main/charts/gcs#migration-from-fluentbit-gcs) has the credential differences. Existing objects remain readable.
+The layout is in the native `gcs` chart. An installation on the legacy `fluentbit-gcs` chart moves to `gcs` first. Install `gcs` under a separate release and leave the old release in place. Change only `forwarder.exporters.byoc_gcs.otel_endpoint` to the new collector and restart the operator as in step 2. Send a request through a captured workload, then check that a new object arrives and that the new collector logs no export error. If none arrives, set the endpoint back to the old collector. Remove the old release after the check passes. The [chart README](https://github.com/speedscale/speedscale-byoc/tree/main/charts/gcs#migration-from-fluentbit-gcs) has the credential differences. Existing objects remain readable.
 
 ### Azure Blob
 
