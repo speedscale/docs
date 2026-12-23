@@ -32,7 +32,7 @@ Use the speedctl extract data command to identify and export data from the snaps
 ### Command Syntax:
 
 ```bash
-speedctl extract data --snapshot SNAPSHOT_UUID --path JSONPATH --filter FILTER
+speedctl extract data SNAPSHOT_UUID --path JSONPATH --filter FILTER
 ```
 ### Example:
 

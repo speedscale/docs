@@ -79,8 +79,8 @@ outlined in the [Istio documentation](https://istio.io/latest/docs/setup/additio
 
 :::
 
-:::warning Sidecar capture is deprecated
-For new Kubernetes installations with Istio, use the [eBPF collector](/reference/ebpf-traffic-collection). Follow the [sidecar installation guide](../sidecar/install.md) only for an existing deployment or when your workload does not meet the eBPF requirements.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs with Istio, use the [eBPF collector](/reference/ebpf-traffic-collection). With the cluster-wide operator, follow the [sidecar installation guide](../sidecar/install.md) only for an existing deployment or when your workload does not meet the eBPF requirements.
 :::
 
 ## Allow Egress Speedscale Traffic (Optional)

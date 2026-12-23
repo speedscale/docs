@@ -54,6 +54,28 @@ Both accept the same files, 3 MiB or smaller:
 
 A schema that does not compile is refused with the compiler's file and line. Uploading a library schema under a name that already exists replaces it. Only admins can upload, replace or remove schemas; everyone can see them.
 
+## Upload a schema
+
+1. Build one file from your `.proto` files. A single `.proto` that imports only the well-known and built-in files can be uploaded as it is. When your files import each other, compile them into a descriptor set with `protoc`, passing `-I` for each directory your imports are written relative to:
+
+   ```bash
+   protoc -I proto -I third_party --include_imports \
+     --descriptor_set_out=orders.protoset \
+     acme/orders/v1/orders.proto
+   ```
+
+   Name the file that declares the service; `--include_imports` adds every file it imports. In a buf module, `buf build -o orders.binpb` does the same.
+
+2. Upload it where it belongs:
+   - For the API the service serves, open the service's page and find **Contract** above Endpoints. Click **Attach a spec**, or **Replace** when the service already has one, and choose the file. The section then shows the file name, Protocol buffers, the version and the schema's sha256.
+   - For an API the service calls, open **Settings** and the **Protobuf schemas** tab. Enter a **Name**, which defaults to the file name, and click **Upload a schema**. The table lists the schema with the gRPC services and packages it declares.
+
+3. Open a recorded call to the API and the request or response **Body** tab. The body opens in the Named view, with a badge naming the message type and where its schema came from, such as the gRPC method it matched. Traffic recorded before the upload reads the same way.
+
+   If the body still opens in Protoscope, the note above it gives the reason. "No schema declares the gRPC method" means the package or service in the schema differs from the one in the request path, `/package.Service/Method`.
+
+4. When the `.proto` files change, build the file again and replace the schema. Snapshots taken before keep the schema they were taken with.
+
 ## How a body finds its schema
 
 A body resolves to a message type by the first rule that matches:

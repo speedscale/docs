@@ -131,7 +131,7 @@ Transient scratch written at the start of every replay. It holds the merged blue
 The quickest way to prune everything proxymock can regenerate (`results/` and `.replay/`) while keeping your recordings and transforms is:
 
 ```shell
-proxymock clean
+proxymock admin clean
 ```
 
 It removes only the regenerable directories (and the legacy `.proxymock-replay/`),
@@ -166,5 +166,5 @@ A few habits keep the workspace clean:
   workspace under a different directory.
 - **Use `--out` in scripts and CI** when you want output in a specific, fixed
   location.
-- **Run `proxymock clean` periodically** to clear regenerable output and scratch.
+- **Run `proxymock admin clean` periodically** to clear regenerable output and scratch.
 - **Sync recordings, not results.** When copying a workspace between machines or to cloud storage, exclude `results/` and the hidden scratch directories; they regenerate on the destination. See [Swapping credentials for replay](/proxymock/guides/credentials-swap.md) for concrete `aws s3 sync` / `gcloud storage rsync` examples.

@@ -30,7 +30,7 @@ Speedscale allows you to search for any substring of data, anywhere in your API 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/SxZ7DFSM89Y?rel=0&modestbranding=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
 Here are the steps for filtering for an OpenTelemetry trace:
-1. Create a Notebook from the traffic viewer
+1. Open the traffic viewer
 1. Add a filter for Request Header *Traceparent* with a CONTAINS of only the middle section of the Traceparent. For example, if the full header is `Traceparent=00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00` then you only need to include 4bf92f3577b34da6a3ce929d0e0e4736 because that is the Trace ID. The Span ID will chagne between services so it isn't a good target.
 
 ## Creating a Trace Snapshot (CLI)
@@ -66,7 +66,7 @@ Using `speedctl edit` or by just looking at your local filesystem you can inspec
 Every request and response involved in that transaction will now be stored in a portable container called a [Snapshot](/reference/glossary.md#snapshot). This command will return a JSON description of the snapshot. Take note of its ID as this is the identifier used to replicate the environment. Snapshots are portable across environments and allow you to re-run the same transactions on your own machine or in a staging environment. As an example, we can replay the inbound traffic against a service running on the local desktop using a command like this:
 
 ```bash
-speedctl replay 2dff1e5a-a32f-4d73-8bb7-990924cec054 --custom-url=localhost:9000
+speedctl replay 2dff1e5a-a32f-4d73-8bb7-990924cec054 --test-against localhost:9000
 ```
 
 This may seem like magic but keep in mind that a snapshot is a recording of the entire data environment during the test timeframe. In this case, the snapshot will include BOTH the inbound requests necessary to initiate the transaction and also the responses received from the downstream services. Practically speaking, this means that the transaction can be replayed with the expectation that the service mocks will automatically be generated to satisfy this transaction.

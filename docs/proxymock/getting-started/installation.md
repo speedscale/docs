@@ -19,9 +19,34 @@ Install proxymock to record traffic, mock dependencies, and replay tests. The sa
 
 Looking for `speedctl install` or platform resource commands? See [Install speedctl CLI](/getting-started/installation/install/cli/) or [choose a command-line tool](/getting-started/command-line-tools/).
 
+## Try the offline order exercise with Node.js
+
+[Run the dashboard and checkout tests](https://github.com/speedscale/mock-lab/blob/841d8d486f2011743ca0f49b3d0902e08b8974dd/languages/node/order-check/README.md) before installing proxymock. The dashboard passes. The recorded order catches a change from `created` to `pending` even though the HTTP codes match. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/841d8d486f2011743ca0f49b3d0902e08b8974dd.zip) and extract it before you run the tests.
+
 ## Install with your coding agent (recommended) {#install-with-ai-agent}
 
 <AgentInstall />
+
+## Run proxymock with npx or install it with npm {#npm}
+
+Speedscale publishes [`@speedscale/proxymock`](https://www.npmjs.com/package/@speedscale/proxymock). Include the `@speedscale/` scope when installing. The command name is `proxymock`.
+
+Already have proxymock? Run `proxymock --help` and skip the install commands. Both npm and npx can replace an existing binary at `~/.speedscale/proxymock`, even when you only ask for help.
+
+For a new installation, use `npx` to try the CLI without adding a global npm command.
+
+```shell
+npx -y @speedscale/proxymock --help
+```
+
+To use the `proxymock` commands in these guides, install the package globally if you haven't already installed the CLI another way.
+
+```shell
+npm install -g @speedscale/proxymock
+proxymock version
+```
+
+If you installed with npm, skip the operating system installers and continue to [After installing](#after-installing).
 
 ## Install proxymock manually {#install-cli}
 

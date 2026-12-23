@@ -1,6 +1,6 @@
 ---
 title: Sidecar capture
-description: "Configure proxy sidecar capture, the supported capture method for namespace-scoped installs. eBPF is the standard default for the cluster-wide operator."
+description: "Configure proxy sidecar capture. Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for namespace-scoped installs."
 sidebar_position: 1
 ---
 
@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 # Sidecar capture
 
 :::info When to use sidecar capture
-The proxy sidecar is the supported capture method for namespace-scoped installs. A namespace-scoped installation has no admission webhook, so use [namespaced sidecar capture](/guides/capture/sidecar-namespaced) there instead of the annotation workflow below. eBPF is the standard default for the cluster-wide operator. See [Kubernetes capture with eBPF and Java Agent](/guides/capture/kubernetes). The annotation workflow on this page needs the cluster-wide operator, and also covers workloads that do not meet the eBPF requirements. Sidecar capture redirects application traffic and has its own permissions and TLS configuration.
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). A namespace-scoped installation has no admission webhook, so use [namespaced sidecar capture](/guides/capture/sidecar-namespaced) there instead of the annotation workflow below. eBPF is the standard default for the cluster-wide operator. See [Kubernetes capture with eBPF and Java Agent](/guides/capture/kubernetes). The annotation workflow on this page needs the cluster-wide operator, and also covers workloads that do not meet the eBPF requirements. Sidecar capture redirects application traffic and has its own permissions and TLS configuration.
 :::
 
 In Kubernetes, Speedscale employs a sidecar (also known as `goproxy`) to capture network level traffic for individual services. The sidecar uses two server sockets to capture traffic:

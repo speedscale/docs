@@ -36,7 +36,7 @@ In the agent tutorials, your coding agent does every step while you paste one pr
 
 <AgentInstall />
 
-Prefer to install manually? Pick your OS:
+Have Node.js? [Install `@speedscale/proxymock` with npm](./getting-started/installation.md#npm) or pick your operating system below.
 
 <Tabs>
   <TabItem value="mac" label="macOS">
