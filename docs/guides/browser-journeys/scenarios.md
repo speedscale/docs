@@ -38,10 +38,10 @@ Let a model write it. It uses the page with one row, then proxymock runs the res
 ```bash
 proxymock journeys create "add the product to the cart in this quantity and check the total" \
   --in proxymock/recorded --url http://localhost:5173 --scenarios cart.csv \
-  --model claude-sonnet-5-5
+  --out journeys --model claude-sonnet-5-5
 ```
 
-The spec, the CSV and a helper named `scenarios.ts` are written to the journeys directory. A row whose total is wrong is reported and does not stop the journey from being kept, because finding it is the point. At least one row must pass.
+The spec, the CSV and a helper named `scenarios.ts` are written to `journeys`. A row whose total is wrong is reported and does not stop the journey from being kept, because finding it is the point. At least one row must pass.
 
 Or write it by hand, with [the helper from our demo store](https://github.com/speedscale/mock-lab/blob/main/labs/frontend-isolation/cart-scenarios/scenarios.ts) beside your spec:
 
