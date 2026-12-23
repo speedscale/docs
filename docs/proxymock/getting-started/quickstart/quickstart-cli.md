@@ -243,7 +243,7 @@ You will also see some additional output in the original proxymock terminal wind
 
 ## Step 5: View recording results {#view-recording}
 
-There should be a new directory in the `proxymock` subdirectory inside `mock-lab/languages/go`. (An offline recording is also committed at `lab/proxymock/recording` if you'd rather skip recording and jump straight to mocking.)
+Check for a new directory under `mock-lab/languages/go/proxymock`. To skip recording, use the saved requests in `mock-lab/languages/go/proxymock/recording`.
 
 ```shell
 ls proxymock
