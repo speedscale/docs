@@ -123,13 +123,13 @@ First thing you need to do is create a snapshot that includes your desired RRPai
 
 #### Download the "raw" file using speedctl <a href="#download-the-raw-file-using-speedctl" id="download-the-raw-file-using-speedctl"></a>
 
-Make sure speedctl is installed as outlined in the documentation. Run the following command in the directory you would like the JSON raw file downloaded. Make sure to substitute **18f253d91c05-498a-b1d4-1cc091d5a2a1** with the UUID of your snapshot.
+Make sure speedctl is installed as outlined in the documentation. Run the following command to download the snapshot. Make sure to substitute **18f253d91c05-498a-b1d4-1cc091d5a2a1** with the UUID of your snapshot.
 
 ```
-speedctl get raw 18f253d91c05-498a-b1d4-1cc091d5a2a1
+speedctl pull snapshot 18f253d91c05-498a-b1d4-1cc091d5a2a1
 ```
 
-You should now have a file with the filename **-raw.jsonl** in the current directory. It will look something like this:
+You should now have the file `~/.speedscale/data/snapshots/{SNAPSHOT_ID}/raw.jsonl`. It will look something like this:
 
 ```
 {"msgType":"rrpair", "version":"0.0.1", "resource":"moto-api", "ts":"2020-11-23T17:00:37.120600459Z", "meta":{"clientType":"goproxy", "k8sAppLabel":"moto-api", "k8sAppPodName":"moto-api-f655b4b74-s2qn4", "k8sAppPodNamespace":"motoshop", "k8sClusterName":"aztest", "proxyId":"moto-api-f655b4b74-s2qn4", "proxyLocation":"in", "proxyType":"transparent", "proxyVersion":"v0.1.14-2-g8532110", "sequence":"141806", "targetHost":"localhost", "targetPort":"8079"}, "l7protocol":"http", "duration":383, "http":{"req":{"url":"/login", "uri":"/login", "version":"1.0", "method":"GET", "host":"moto-api", "headers":{"Accept-Encoding":["gzip, deflate, br"], "Authorization":["Basic RXZlX0JlcmdlcjpldmU="], "Connection":["close"], "User-Agent":["got (https://github.com/sindresorhus/got)"]}}, "res":{"contentType":"text/html; charset=utf-8", "statusCode":200, "statusMessage":"200 OK", "headers":{"Content-Length":["13"], "Content-Type":["text/html; charset=utf-8"], "Date":["Mon, 23 Nov 2020 17:00:37 GMT"], "Etag":["W/\"d-OaJpCA6TxxBt1wHxeVRVz2LhB2I\""], "Set-Cookie":["logged_in=vMHkNOXB9hWVc1e16PwyBMl80wGqvps9; Max-Age=3600; Path=/; Expires=Mon, 23 Nov 2020 18:00:37 GMT", "md.sid=s%3AvMHkNOXB9hWVc1e16PwyBMl80wGqvps9.CFsyvcDx5ha5MrjuXnmB4YtqhuyiyYrMwseetgirBL8; Path=/; HttpOnly"], "X-Powered-By":["Express"]}, "bodyBase64":"Q29va2llIGlzIHNldA=="}}}

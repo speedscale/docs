@@ -20,6 +20,6 @@ Each host gets a card with the prompt. **Copy** copies it exactly, and **Downloa
 
 ## Same prompt as proxymock
 
-The prompt is the same markdown, byte for byte, that `proxymock client-prompt` writes for the same snapshot after `proxymock cloud pull snapshot`, so a prompt made in the dashboard and one made on a laptop agree. The examples come from recorded traffic, so check a prompt before you share it outside your team.
+The prompt is the same markdown, byte for byte, that the **Client SDK** page in `proxymock web` generates for the same snapshot after `proxymock cloud pull snapshot`, so a prompt made in the dashboard and one made on a laptop agree. The examples come from recorded traffic, so check a prompt before you share it outside your team.
 
 A snapshot is read up to its first 10,000 requests; the caveats say so when it is larger.

@@ -9,7 +9,7 @@ sidebar_position: 1
 Speedscale captures [traffic](/reference/glossary.md#traffic) flowing through your application, including inbound and outbound traffic. For Kubernetes, start with [Kubernetes capture with eBPF and Java Agent](/guides/capture/kubernetes) to configure and verify capture.
 
 :::info Capture methods on Kubernetes
-The eBPF collector is the standard default for the cluster-wide operator. The [proxy sidecar](/reference/glossary.md#proxy) is the supported capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). See [sidecar capture for namespaced installs](/guides/capture/sidecar-namespaced). The sidecar also works with the cluster-wide operator, for workloads that do not meet the eBPF requirements.
+The eBPF collector is the standard default for the cluster-wide operator. Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). See [the proxy sidecar](/reference/glossary.md#proxy) and [sidecar capture for namespaced installs](/guides/capture/sidecar-namespaced). The sidecar also works with the cluster-wide operator, for workloads that do not meet the eBPF requirements.
 :::
 
 ## Why capture traffic?

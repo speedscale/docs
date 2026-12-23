@@ -116,8 +116,8 @@ Generate traffic from the selected workload, then confirm that the traffic appea
 
 ## Use sidecar capture
 
-:::warning Sidecar capture is deprecated
-Use eBPF for new Kubernetes installations. Sidecar capture remains available for existing deployments or when your security policy does not permit the Bottlerocket SELinux override.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). Use eBPF for new cluster-wide installs. With the cluster-wide operator, sidecar capture remains available for existing deployments or when your security policy does not permit the Bottlerocket SELinux override.
 :::
 
 Sidecar capture is available when you want to capture individual workloads without the Bottlerocket SELinux override. Add these annotations to the workload's pod template:
