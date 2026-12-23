@@ -618,6 +618,7 @@ const sidebars = {
                 "guides/browser-journeys/read-results",
                 "guides/browser-journeys/mocks-and-real-apis",
                 "guides/browser-journeys/chaos",
+                "guides/browser-journeys/dependency-failures",
                 "guides/browser-journeys/isolation-test"
               ],
               "collapsed": true
