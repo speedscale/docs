@@ -4,7 +4,7 @@ Open PowerShell and run:
 irm https://downloads.speedscale.com/proxymock/install-proxymock.ps1 | iex
 ```
 
-The installer needs no administrator rights. It puts `proxymock.exe` in `%USERPROFILE%\.speedscale`, adds that folder to your user Path and runs `proxymock init`. When init offers to trust the proxymock certificate, confirm the **Security Warning** dialog so clients that use the Windows certificate store, such as .NET, accept proxymock for HTTPS. Run the same command again to upgrade.
+The installer needs no administrator rights. It puts `proxymock.exe` in `%USERPROFILE%\.speedscale` and adds that folder to your user Path. Clients that use the Windows certificate store, such as .NET, must trust the proxymock certificate for HTTPS: follow the [Windows certificate store](/proxymock/getting-started/language-reference#windows-tls-trust) steps. Run the same command again to upgrade.
 
 To install a specific version:
 
@@ -32,7 +32,7 @@ if (($userPath -split ';') -notcontains $dir) {
 }
 ```
 
-Restart PowerShell and run `proxymock init`. If you skip the certificate prompt or set up a headless machine, follow the [Windows certificate store](/proxymock/getting-started/language-reference#windows-tls-trust) steps.
+Restart PowerShell so it picks up the new Path.
 
 </details>
 

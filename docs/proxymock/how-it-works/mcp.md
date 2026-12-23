@@ -84,7 +84,7 @@ Most modern AI applications support both approaches, and MCP enables seamless in
 
 ## Install or remove an agent integration
 
-Agent setup is optional and separate from `proxymock init`. It needs no Speedscale account. Select the client and preview the paths before applying changes:
+Agent setup is optional and separate from `proxymock init`. It needs no Speedscale account, and neither do the tools that work on this machine. Tools that reach Speedscale cloud do. Select the client and preview the paths before applying changes:
 
 ```bash
 proxymock mcp install --client claude-code --skills --dry-run

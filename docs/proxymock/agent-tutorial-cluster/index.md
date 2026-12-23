@@ -48,7 +48,7 @@ By the end you have:
 - **Docker**, for a local [minikube](https://minikube.sigs.k8s.io/) cluster with 4 GB of memory. If you already have a cluster you want to use, name it in chapter 1: the agent asks before touching a cluster and never switches your kube context on its own.
 - **Your language's toolchain**, for chapters 4 and 5, which check the test config and measure the mocks with the app on your machine: Go 1.25 or newer, JDK 21 or newer, Python 3.11 or newer, or Node.js 22.21 or newer.
 - **A coding agent** that can run shell commands, such as Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro or Cursor.
-- **A free Speedscale account**, for the API key the operator and proxymock need. Sign up at [app.speedscale.com/proxymock/signup](https://app.speedscale.com/proxymock/signup).
+- **A free Speedscale account**, for the API key the operator needs. Sign up at [app.speedscale.com/proxymock/signup](https://app.speedscale.com/proxymock/signup).
 - **Windows**: use WSL2 and run your agent inside it.
 
 The agent installs `kubectl`, `helm`, `minikube` and proxymock if they are missing.

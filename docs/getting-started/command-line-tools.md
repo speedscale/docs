@@ -27,7 +27,7 @@ First choose where your traffic is now and where you want to test it. Traffic re
 
 ## Start with proxymock
 
-For a local record/mock/replay workflow, install proxymock alone. Initialize it once with `proxymock init`, or [reuse your existing speedctl credentials](#credentials), then work through the quickstart with your application. Local recording requires one-time activation, and recorded traffic stays on your machine by default. See [data and privacy](../proxymock/how-it-works/data_and_privacy.md) for details.
+For a local record/mock/replay workflow, install proxymock alone. Then work through the quickstart with your application. Local use needs no account, and recorded traffic stays on your machine by default. For CI or Speedscale cloud, run `proxymock init` or [reuse your existing speedctl credentials](#credentials). See [data and privacy](../proxymock/how-it-works/data_and_privacy.md) for details.
 
 - [Install proxymock CLI](../proxymock/getting-started/installation.md): installation and initialization for macOS, Linux, and Windows.
 - [proxymock CLI quickstart](../proxymock/getting-started/quickstart/quickstart-cli.md): a complete record, mock, and replay loop with a demo app.
@@ -71,4 +71,4 @@ Compare the `ConfigFile` paths. Older clients use `config.yaml`; newer clients p
 
 With the same file and account context selected, initialize once with either `proxymock init` or `speedctl init`. If speedctl is already configured for your enterprise tenant, proxymock can reuse that configuration. Installing the second binary does not require registering another email or running `init` again.
 
-The account in that configuration determines your access. Free proxymock activation enables local workflows; accessing a tenant's cloud snapshots requires credentials for that tenant. Follow [enterprise account setup](../proxymock/guides/initialize.md#enterprise-account) for sign-in and API-key options. If the file already contains credentials for another account, [replace the existing configuration](../proxymock/guides/initialize.md#replace-credentials). `proxymock init --api-key` alone keeps an existing configuration. Changing the shared credentials affects both CLIs.
+The account in that configuration determines your access. Local proxymock workflows need no account; accessing a tenant's cloud snapshots requires credentials for that tenant. Follow [enterprise account setup](../proxymock/guides/initialize.md#enterprise-account) for sign-in and API-key options. If the file already contains credentials for another account, [replace the existing configuration](../proxymock/guides/initialize.md#replace-credentials). `proxymock init --api-key` alone keeps an existing configuration. Changing the shared credentials affects both CLIs.

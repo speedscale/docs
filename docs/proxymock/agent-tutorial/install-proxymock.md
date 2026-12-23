@@ -9,7 +9,7 @@ sidebar_label: "1. Install proxymock"
 
 Your agent installs proxymock, connects its MCP server to the agent, and proves that a recording can be played back from a mock.
 
-Time: about 2 minutes, plus a browser sign-in if proxymock is new on this machine.
+Time: about 2 minutes. You need no account.
 
 ## Prompt
 
@@ -23,8 +23,7 @@ The `install-speedscale` skill takes the local path and skips any step that is a
 
 - Runs the skill's preflight script, a read-only report of the OS, package managers and what is already installed.
 - Installs proxymock with Homebrew (`brew install speedscale/tap/proxymock`) or the install script, and adds `~/.speedscale` to your `PATH` if the script was used.
-- Asks you to run `proxymock init` in your own terminal. It opens a browser sign-in and writes `~/.speedscale/config.json`. The agent never asks for the API key in chat and never prints it.
-- Asks which agent should receive MCP and optional skills, previews its exact paths, then installs only that selection. For example, `proxymock mcp install --client claude-code --skills --yes` writes the project MCP config and bundled skills after scope selection. Authentication does not install agent integrations.
+- Asks which agent should receive MCP and optional skills, previews its exact paths, then installs only that selection. For example, `proxymock mcp install --client claude-code --skills --yes` writes the project MCP config and bundled skills after scope selection.
 - Proves it works: records `curl http://example.com` with `proxymock record`, plays it back with `proxymock mock`, and checks that the call is tagged `match=HIT`, meaning the answer came from the recording, not the network.
 
 ## What you should see
@@ -55,7 +54,7 @@ tags: decoded=true, match=HIT, msgNum=1, ...
 - **You have an older proxymock.** The skill upgrades it with the same method it was installed with. If you build proxymock yourself, its version ends in `-g` and a commit hash, and the skill leaves it alone.
 - **Homebrew installs a version older than the latest release.** Homebrew refreshes its copy of the tap at most once a day, so a release from the last few hours can be missing. Run `brew update`, then `brew upgrade speedscale/tap/proxymock`.
 - **`proxymock mcp skills list` reports skills as not installed or outdated.** Pass `--dir ./.claude/skills` for the project installation. The default still checks the legacy user directory `~/.claude/skills`.
-- **`proxymock version` shows no config file.** `proxymock init` did not finish. Run it again in your terminal.
+- **`proxymock version` says "not initialized".** That is expected without an account. You need `proxymock init` only for CI and Speedscale cloud.
 - **You already have proxymock from Homebrew.** Do not also run the install script. The skill keeps the install you have.
 
 If `proxymock --help` works, keep your current installation. Otherwise, choose one method before you run the commands below. Use [`@speedscale/proxymock` with npm](../getting-started/installation.md#npm) or the [installer for your operating system](../getting-started/installation.md#install-cli).
@@ -66,9 +65,6 @@ If `proxymock --help` works, keep your current installation. Otherwise, choose o
 ```bash
 # Check the installation
 proxymock --help
-
-# Sign in and write ~/.speedscale/config.json
-proxymock init
 
 # Preview, then connect the selected agent (Claude Code in this example;
 # use codex, copilot or vscode for GitHub Copilot, antigravity, kiro or cursor for the others)
