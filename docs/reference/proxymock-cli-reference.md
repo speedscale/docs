@@ -1246,6 +1246,7 @@ proxymock journeys create "<what the journey does>" [flags]
 proxymock journeys create "sign in and open order #2" --url http://localhost:5173 --model claude-sonnet-5-5
 proxymock journeys create "add a notebook to the cart" --url http://localhost:5173 --model qwen3:14b --model-endpoint http://localhost:11434/v1
 proxymock journeys create "open the saturation chart for checkout" --url http://localhost:5173 --model claude-sonnet-5-5 --live
+proxymock journeys create "buy the product and check the order total" --url http://localhost:5173 --model claude-sonnet-5-5 --scenarios cart.csv
 ```
 
 **Flags**
@@ -1267,6 +1268,7 @@ proxymock journeys create "open the saturation chart for checkout" --url http://
 - `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
 - `--reads strings` - With `--live`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
 - `--record-to string` - With `--live`, directory to record the live API calls to (default `proxymock/created-<time>`)
+- `--scenarios string` - CSV file with a `Scenario` column; the journey runs once for each row and checks its total ([Check prices with a CSV](/guides/browser-journeys/scenarios.md))
 - `--start string` - Page the journey starts on, relative to `--url` (default `/`)
 - `--url string` - Frontend to use, such as `http://localhost:5173`
 
@@ -1661,7 +1663,7 @@ proxymock ci tickets proxymock/results/ci --tracker jira --project SHOP --dry-ru
 
 **Flags**
 
-- `--bucket strings` - Likely causes to file tickets for: `sut-regression`, `mock-gap`, `volatile-data`, `environment`, `test-config` (default `sut-regression`)
+- `--bucket strings` - Likely causes to file tickets for: `sut-regression`, `mock-gap`, `volatile-data`, `environment`, `test-config`, `unverified`, `test-repair` (default `sut-regression`)
 - `--dry-run` - List what would be filed and commented without changing anything
 - `--issue-type string` - Jira issue type (default `Bug`)
 - `--max int` - Most new tickets to file in one run (default `5`)

@@ -102,6 +102,7 @@ Add assertions for what the user should see to the generated spec, then [set goa
 
 - [Test a frontend from local recording to Cloud replay](./local-to-cloud.md) uses the mock-lab demo shop for API mocking, live API comparison, failure diagnosis, heal, and a Speedscale Cloud report.
 - [Write journeys](./write-journeys.md): what a spec needs, how steps are named, and how to start a journey signed in.
+- [Check prices with a CSV](./scenarios.md): run one journey for many products, quantities and discounts, and check each total to the cent.
 - [Set browser test goals](./set-goals.md): choose acceptance criteria, add them in the UI, save a reusable config, and interpret a missed goal.
 - [Playwright config and run settings](./playwright-config.md): your own config, browsers and devices, retries, video, sharding, screenshot baselines and accessibility scans.
 - [Explore and heal journeys](./explore-and-heal.md): write a journey from a recorded user session, and repair one whose element moved.

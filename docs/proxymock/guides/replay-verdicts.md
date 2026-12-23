@@ -141,10 +141,12 @@ Each bundle sorts its failure into one cause, with the evidence for it in `bucke
 
 | `bucket` | Evidence | What to do |
 | --- | --- | --- |
-| `sut-regression` | The status changed, or a response field that was stable in the recording changed | Fix the application, or record again if the change is intended |
-| `mock-gap` | A dependency call made during the request was a `MISS` or a `PASSTHROUGH`, or a journey made a call the recording could not answer | Record the missing calls, or [tune the mocks](./mock-match-rate.md) |
+| `sut-regression` | The status changed, or a response field that was stable in the recording changed, or a journey's page shows another [total](/guides/browser-journeys/scenarios.md) than its API returned | Fix the application, or record again if the change is intended |
+| `mock-gap` | A dependency call made during the request was a `MISS` or a `PASSTHROUGH`, a journey made a call the recording could not answer, or the recording holds a wrong total | Record the missing calls, or [tune the mocks](./mock-match-rate.md) |
 | `volatile-data` | The application refused the recorded credential with `401` or `403`, or every changed field holds a value that differs on each run | Apply a [recommendation](./recommendations.md) that keeps the value current |
 | `environment` | No response came back, or the browser could not reach the frontend | Check that the target is running and reachable |
+| `test-repair` | A browser journey's action no longer finds its element, and every call before it was answered | [Heal the journey](/guides/browser-journeys/explore-and-heal.md#heal-a-journey-whose-element-moved), or fix the frontend when the element should still be there |
+| `unverified` | A journey's page shows an unexpected total and no API response holds either amount | Check which of the two is right |
 | `test-config` | A goal or `--fail-if` condition failed while every request replayed as recorded | Check the limit itself |
 
 A cloud replay report names causes with the same rules, on its Accuracy tab. See [Likely cause of a failed request](/guides/reports/README.md#likely-cause-of-a-failed-request).
