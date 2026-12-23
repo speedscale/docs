@@ -150,6 +150,8 @@ To keep the config's projects and run only some of them, use `--browser-project`
 proxymock replay ... --browser-project firefox
 ```
 
+When the frontend and its API are both on your machine, on different ports, Firefox and WebKit cannot send everything for the API's port to the mocks. proxymock redirects the page's fetch and XHR calls, but a form post, a page load or an event stream to that port reaches the real API. Chromium sends all of them to the mocks.
+
 On your machine, install the browsers the run needs next to `@playwright/test`, for example `npx playwright install chromium firefox webkit`. In a cluster the generator image is the official Playwright image, which has Chromium, Firefox and WebKit.
 
 Each journey is reported once per project, as `[project] title`, such as `[firefox] shopper checks out`.

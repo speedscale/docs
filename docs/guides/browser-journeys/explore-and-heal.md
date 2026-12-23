@@ -13,7 +13,7 @@ Each command judges a step by the API calls it makes, which Speedscale already r
 - **explore** writes a journey from a recorded user session. A step counts only when the mock answers its call from the recording.
 - **create** has a model write a journey from a description. The journey is kept only when it passes a replay with every call answered from the recording, or with `--live`, from the recording of the calls it made itself.
 - **discover** is for a frontend with no recording yet. It follows the frontend's links, records the live API calls on the way, and has a model plan the journeys to test.
-- **heal** proposes a new locator for a step whose element moved. A replacement counts only when the journey then makes the same API calls as the last run where it passed.
+- **heal** proposes a new locator for a step whose element moved. A replacement counts only when the journey then makes the same API calls, for the same products and quantities, as the last run where it passed.
 
 All need `node` and `@playwright/test` with Chromium, found the same way as for [running journeys on your machine](./run-locally.md).
 
@@ -253,7 +253,7 @@ proxymock journeys heal --in proxymock/recorded --browser journeys --url http://
 
 `--url` takes the frontend as `--test-against` does, so `localhost:5173` works too.
 
-proxymock runs the journeys with the API answered from the recording. For each one that fails on an action's locator, it looks at the page where the step failed and tries the elements that most resemble the lost one. It accepts a replacement only when the journey then passes and makes the same API calls as the newest replay in which it passed:
+proxymock runs the journeys with the API answered from the recording. For each one that fails on an action's locator, it looks at the page where the step failed and tries the elements that most resemble the lost one. It accepts a replacement only when the journey then passes and makes the same API calls, for the same products and quantities, as the newest replay in which it passed:
 
 ```text
 sign in and open an order (shop.spec.ts): healed
@@ -270,6 +270,25 @@ heal runs the journeys the way the passing run did: with its browser clock, rand
 The first link in the example resembles the lost one and lets the journey pass, but it opens another order, so it is not a heal. Comparing the API calls turns "the UI moved but the flow is intact" into a fact proxymock checks, rather than a judgment.
 
 When several elements moved, proxymock heals the next failure after each accepted heal, up to five per journey, and accepts them together only when the whole journey passes.
+
+### The same product and quantity
+
+Two **Add to cart** buttons can send the same `POST /cart` for different products, and a recording can answer both. So heal also compares what each call sent. By default it compares these fields, in a request's path, query and body, in their common spellings such as `productId` and `product_id`:
+
+- SKU
+- product ID
+- variant ID
+- quantity
+
+A replacement that changes one is rejected, and heal says which:
+
+```text
+  tried page.getByRole('button', { name: 'Add mug to cart', exact: true }): the journey passes, but it sends POST /cart/quote with productId etcd-mug, qty 1, which the passing run did not send
+```
+
+To compare more fields, [name them in the journey](./write-journeys.md#protect-what-a-journey-buys). When the passing run pinned both the browser's clock and its random seed, as an isolation test can, the page sends the same values every run, so heal compares the whole request body.
+
+heal cannot read these fields in a binary body, such as gRPC-Web, or in values written inside a GraphQL query's text. GraphQL variables are compared.
 
 ### Review and apply the patch
 
@@ -318,7 +337,15 @@ proxymock replay --in proxymock/recorded --browser e2e/journeys --browser-proxy 
 
 When a click, fill or other action has not found its element after 10 seconds, proxymock sends the model the action, the lost locator, the page's URL, the test's title and the page's accessibility tree. It tries the locators the model suggests, in order. The first that finds exactly one element and whose action works carries the journey on, and the journey's timeout grows by 90 seconds to make room for the model.
 
-A recovered journey is held to the recording. With mocks answering the frontend, it passes only if every call it made was answered from the recording; a replacement that leads to a call the recording does not have, such as another order's details, fails the journey with those calls named. Without mocks the calls cannot be checked, and the recovery is reported as not checked.
+A recovered journey is held to the recording. With mocks answering the frontend, it passes only if every call it made was answered from the recording; a replacement that leads to a call the recording does not have, such as another order's details, fails the journey with those calls named. Without mocks, whether the recording has each call cannot be checked, and the recovery is reported as not checked.
+
+A recovered journey must also keep to the [same product and quantity](#the-same-product-and-quantity), with or without mocks. After a replacement, each product or quantity the journey sends must be confirmed by one of these, checked in this order:
+
+1. The value the journey declares with [`speedscale:protect`](./write-journeys.md#protect-what-a-journey-buys).
+2. The newest run in the workspace's results in which the journey passed. A cluster or cloud replay has no such run to read.
+3. What the journey sent before the replacement, such as the cart it filled before **Place order** was renamed.
+
+When nothing confirms the value, the journey fails and says so, because a pass could mean it bought the wrong product. Its replacement is left out of the patch.
 
 ```text
   ✓ sign in and open an order (shop.spec.ts:3) 52.372s

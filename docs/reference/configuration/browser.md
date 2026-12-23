@@ -130,7 +130,7 @@ Values that come from a secret or a token are replaced with `[redacted]` in the 
 
 | Field | Description |
 |---|---|
-| `recover.enabled` | When an action's locator finds no element, send the page's accessibility tree to a model and carry on with the first suggested locator that finds exactly one element. A recovered journey passes only if every call it makes is answered from the recording. |
+| `recover.enabled` | When an action's locator finds no element, send the page's accessibility tree to a model and carry on with the first suggested locator that finds exactly one element. A recovered journey passes only if every call it makes is answered from the recording and any product or quantity it then sends is confirmed. |
 | `recover.maxSuggestions` | The most model calls in one run. Defaults to 10. |
 
 `proxymock replay` asks the model its `--browser-recover-model` flag names. A cluster or cloud replay asks your Speedscale tenant's configured model; a replay without Speedscale cloud runs without recovery. Each journey's results list its recovered steps with the old and new locator. [Recover during the run](../../guides/browser-journeys/explore-and-heal.md#recover-during-the-run) explains the rules.
