@@ -791,6 +791,7 @@ const sidebars = {
             "byoc/how-it-works",
             "byoc/backends",
             "byoc/configure-kubernetes",
+            "byoc/service-layout",
             "byoc/verify",
             "byoc/use-traffic",
             {

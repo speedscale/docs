@@ -41,6 +41,25 @@ For object storage, also check encryption-key permissions, public-access policie
 
 The `_speedscale/byoc-layout.json` manifest improves narrow discovery but is not a substitute for access to the objects it references.
 
+## The service list is slow
+
+proxymock v2.5.1677 and later list services from object keys when the bucket uses [one service per object](./service-layout.md). For other objects it must read each object in the time range, and the status line in `proxymock web` shows how many it read.
+
+- Check that new keys contain `namespace=` and `app=`. If they do not, one of the two settings is off. See the [upgrade steps](./service-layout.md#upgrade-an-existing-installation).
+- Objects written before the change keep the older layout. Narrow the time range to traffic written after the change.
+
+## The Forwarder exporter does not show `otel_byoc_prefix`
+
+The operator gives the Forwarder its exporters only when the operator starts. Restart it, then read the `EXPORTERS` value again:
+
+```bash
+kubectl -n speedscale rollout restart deploy/speedscale-operator
+```
+
+## A saved source is missing after a restart
+
+`proxymock web` keeps saved sources in `.proxymock/byoc-sources.json` in the workspace. In v2.5.1677, a source saved in a folder that had no `proxymock/` directory is not listed after the first saved import and a restart. Add the source again; it then stays. Later versions keep it.
+
 ## GCS S3 interoperability fails
 
 Prefer `proxymock import gcs`. If an existing workflow requires the XML interoperability API, use GCS HMAC credentials, endpoint `https://storage.googleapis.com`, region `auto`, and path-style addressing. Do not use a bucket-qualified endpoint.

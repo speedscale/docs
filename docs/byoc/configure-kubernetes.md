@@ -220,6 +220,8 @@ helm upgrade --install speedscale-operator speedscale/speedscale-operator \
   -f values.yaml
 ```
 
+For an S3, GCS, or Azure Blob collector, also set `otel_byoc_prefix: true` on its exporter and `byServiceLayout.enabled: true` on the collector chart. proxymock then finds services from the bucket listing with no download. Follow [One service per object](./service-layout.md) for the versions, the restart, and the sizing.
+
 :::caution
 
 Use the receiver's actual protocol port. A reference collector normally uses OTLP/gRPC on `4317`. Including `http://` is recommended for compatibility with Forwarder versions older than v2.5.617; newer Forwarders also accept scheme-less gRPC endpoints.
