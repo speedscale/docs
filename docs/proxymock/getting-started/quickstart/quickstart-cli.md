@@ -23,6 +23,8 @@ Use the **proxymock CLI** to record a demo Go app, create a [mock server](/refer
 - **Enterprise controls:** if your org requires cloud boundary ownership, pair workflows with [BYOC](/byoc/) and use [DLP](/guides/dlp/) for sensitive fields.
 :::
 
+Want to check a saved order before installing anything? The [offline Node.js exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) shows how a dashboard fix can pass while checkout returns the wrong order status.
+
 ## Choose Your Environment
 
 Select your environment below and all instructions will update accordingly. If you prefer to run everything locally pick your operating system. If you want to access a pre-built environment in the cloud check out [GitHub Codespaces](https://github.com/speedscale/mock-lab).
@@ -97,6 +99,8 @@ flowchart LR
 For this example we'll be using a simple demo app that accepts an API request, calls a downstream API and returns the results.
 
 ## Step 1: Install proxymock {#install}
+
+If you already use npm, [install `@speedscale/proxymock` globally](../installation.md#npm) and continue to Step 2.
 
 :::tip Let your coding agent install it
 Paste the prompt from [Install with your coding agent](../installation.md#install-with-ai-agent) into Claude Code, OpenAI Codex, GitHub Copilot, Google Antigravity, Amazon Kiro, Cursor, or any agent that can run commands, then skip to Step 2. Prefer to install manually? Use the commands below.
@@ -192,19 +196,19 @@ Start a _new_ terminal and run the following command.
   <TabItem value="mac" label="🍎 macOS">
     ```shell jsx title="Run in new terminal window"
     # from the mock-lab repo root
-    ./lab/tests/run_tests.sh --recording
+    ./shared/tests/run_tests.sh --recording
     ```
   </TabItem>
   <TabItem value="linux" label="🐧 Linux">
     ```shell jsx title="Run in new terminal window"
     # from the mock-lab repo root
-    ./lab/tests/run_tests.sh --recording
+    ./shared/tests/run_tests.sh --recording
     ```
   </TabItem>
   <TabItem value="codespaces" label="☁️ Codespaces">
     ```shell jsx title="Run in new terminal window"
     # from the mock-lab repo root
-    ./lab/tests/run_tests.sh --recording
+    ./shared/tests/run_tests.sh --recording
     ```
 
     :::note Codespaces Port Forwarding
@@ -215,7 +219,7 @@ Start a _new_ terminal and run the following command.
   <TabItem value="binary" label="🔧 Other (Detailed)">
     ```shell jsx title="Run in new terminal window"
     # from the mock-lab repo root
-    ./lab/tests/run_tests.sh --recording
+    ./shared/tests/run_tests.sh --recording
     ```
   </TabItem>
 </Tabs>
@@ -223,7 +227,7 @@ Start a _new_ terminal and run the following command.
 You will now see a set of output from the tests:
 
 ```shell jsx title="Test output"
-$ ./lab/tests/run_tests.sh --recording
+$ ./shared/tests/run_tests.sh --recording
 Recording mode enabled, using port 4143
 Testing GET  http://localhost:4143/... OK (200)
 Testing GET  http://localhost:4143/api/projects... OK (200)

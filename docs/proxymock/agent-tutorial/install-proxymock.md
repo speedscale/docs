@@ -58,13 +58,14 @@ tags: decoded=true, match=HIT, msgNum=1, ...
 - **`proxymock version` shows no config file.** `proxymock init` did not finish. Run it again in your terminal.
 - **You already have proxymock from Homebrew.** Do not also run the install script. The skill keeps the install you have.
 
-See [Installation](../getting-started/installation.md) for the install options per operating system.
+For a manual install, use [`@speedscale/proxymock` with npm](../getting-started/installation.md#npm) or the [installer for your operating system](../getting-started/installation.md#install-cli).
 
 <details>
 <summary>Manual equivalent</summary>
 
 ```bash
 # Install (pick one)
+npm install -g @speedscale/proxymock
 brew update && brew install speedscale/tap/proxymock
 sh -c "$(curl -Lfs https://downloads.speedscale.com/proxymock/install-proxymock)"
 # Windows PowerShell: irm https://downloads.speedscale.com/proxymock/install-proxymock.ps1 | iex

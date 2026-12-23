@@ -23,6 +23,25 @@ Looking for `speedctl install` or platform resource commands? See [Install speed
 
 <AgentInstall />
 
+## Install with npm {#npm}
+
+Speedscale publishes [`@speedscale/proxymock`](https://www.npmjs.com/package/@speedscale/proxymock). Include the `@speedscale/` scope when installing. The command name is `proxymock`.
+
+With Node.js and npm on your path, you can check the CLI without a global install.
+
+```shell
+npx -y @speedscale/proxymock --help
+```
+
+To use the `proxymock` commands in these guides, install the package globally if you haven't already installed the CLI another way.
+
+```shell
+npm install -g @speedscale/proxymock
+proxymock version
+```
+
+The package downloads the CLI for your platform and caches it in `~/.speedscale/`. If you use npm, skip the operating system installers below.
+
 ## Install proxymock manually {#install-cli}
 
 Prefer to install it yourself? Pick your OS:

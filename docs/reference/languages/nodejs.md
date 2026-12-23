@@ -37,7 +37,7 @@ See [Proxy Modes](/getting-started/installation/sidecar/proxy-modes.md) and
 - Public demo: [speedscale/mock-lab](https://github.com/speedscale/mock-lab) (`languages/node` directory)
 - Stack: zero-dependency Node HTTP service (built-in `http` plus the global `fetch`) that calls one downstream, the CNCF projects API at `https://demo-api.trafficreplay.com`
 - Local run: `node index.js` (no `npm install` and no `npm start`)
-- Quick validation: `./lab/tests/run_tests.sh --recording`
+- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses.
 
 This is the canonical public Node.js demo for the proxymock quickstart and local replay workflow.
 
@@ -59,6 +59,8 @@ trusts the proxymock CA for the intercepted TLS connection. These are not needed
 
 ## proxymock {#proxymock}
 
+To use npm instead of Homebrew, [install `@speedscale/proxymock`](../../proxymock/getting-started/installation.md#npm) and skip the `brew install` command below.
+
 <ProxymockLanguageWorkflow
   intro="Use this path for the fastest Node.js first success on a developer workstation."
   steps={[
@@ -79,7 +81,7 @@ proxymock record -- node index.js`,
     },
     {
       title: 'Generate one real workflow',
-      command: `./lab/tests/run_tests.sh --recording`,
+      command: `./shared/tests/run_tests.sh --recording`,
       note: 'Run the test driver from the repo root. It drives the requests that become the exported production-style trace.',
     },
     {
