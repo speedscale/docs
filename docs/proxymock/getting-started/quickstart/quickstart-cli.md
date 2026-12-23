@@ -23,7 +23,7 @@ Use the **proxymock CLI** to record a demo Go app, create a [mock server](/refer
 - **Enterprise controls:** if your org requires cloud boundary ownership, pair workflows with [BYOC](/byoc/) and use [DLP](/guides/dlp/) for sensitive fields.
 :::
 
-Want to check a saved order before installing anything? The [offline Node.js exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) shows how a dashboard fix can pass while checkout returns the wrong order status.
+Want to check a saved order before installing anything? The [offline Node.js exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) shows how a dashboard fix can pass while checkout returns the wrong order status. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/6aea88a69682a2e7f73cda1daa369cf0dac6de13.zip) and extract it before you run the tests.
 
 ## Choose Your Environment
 

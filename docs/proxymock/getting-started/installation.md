@@ -21,7 +21,7 @@ Looking for `speedctl install` or platform resource commands? See [Install speed
 
 ## Try the offline order exercise with Node.js
 
-[Run the dashboard and checkout tests](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) before installing proxymock. The dashboard passes. The recorded order catches a change from `created` to `pending` even though the HTTP codes match.
+[Run the dashboard and checkout tests](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) before installing proxymock. The dashboard passes. The recorded order catches a change from `created` to `pending` even though the HTTP codes match. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/6aea88a69682a2e7f73cda1daa369cf0dac6de13.zip) and extract it before you run the tests.
 
 ## Install with your coding agent (recommended) {#install-with-ai-agent}
 

@@ -37,7 +37,7 @@ See [Proxy Modes](/getting-started/installation/sidecar/proxy-modes.md) and
 - Public demo: [speedscale/mock-lab](https://github.com/speedscale/mock-lab) (`languages/node` directory)
 - Stack: zero-dependency Node HTTP service (built-in `http` plus the global `fetch`) that calls one downstream, the CNCF projects API at `https://demo-api.trafficreplay.com`
 - Local run: `node index.js` (no `npm install` and no `npm start`)
-- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses.
+- [Try the offline order exercise](https://github.com/speedscale/mock-lab/blob/6aea88a69682a2e7f73cda1daa369cf0dac6de13/languages/node/order-check/README.md) with Node.js alone. It uses a separate demo app and recorded responses. [Download the matching ZIP](https://github.com/speedscale/mock-lab/archive/6aea88a69682a2e7f73cda1daa369cf0dac6de13.zip) and extract it before you run the tests.
 
 This is the canonical public Node.js demo for the proxymock quickstart and local replay workflow.
 
