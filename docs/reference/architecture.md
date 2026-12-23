@@ -138,8 +138,8 @@ kubectl -n speedscale get daemonset nettap
 
 ### Sidecar Capture
 
-:::warning Deprecated capture method
-For new Kubernetes installations, use [eBPF capture](#ebpf-capture). Sidecar capture remains available for existing deployments and workloads that do not meet the [eBPF system requirements](/reference/ebpf-traffic-collection#system-requirements).
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs, use [eBPF capture](#ebpf-capture). With the cluster-wide operator, sidecar capture remains available for existing deployments and workloads that do not meet the [eBPF system requirements](/reference/ebpf-traffic-collection#system-requirements).
 :::
 
 ```mermaid

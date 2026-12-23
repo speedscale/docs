@@ -94,7 +94,7 @@ The following keywords can be used in your filter query:
 | service | service name | service CONTAINS frontend
 | session | session (if set) | session IS "JWT:abc123"
 | snapshot | snapshot ID (if present) | snapshot IS 88e9b593-b617-44a2-9eaf-06f76605e941
-| source | traffic source (goproxy, snapshot, responder, generator, notebook) | source IS goproxy
+| source | traffic source (goproxy, snapshot, responder, generator) | source IS goproxy
 | status | status code | status IS 404
 | tag[\{key\}] | tag value | tag[testReportId] IS 88e9b593-b617-44a2-9eaf-06f76605e941
 | tech | detected tech (primary) | tech NOT CONTIANS "Google Spanner"
@@ -167,7 +167,7 @@ You can list your clusters with `speedctl infra inspectors -o pretty`.
 Check these items if the filter is not being applied correctly.
 
 - Ensure the filter rule exists on the [filter page](https://app.speedscale.com/filterRules) or with `speedctl get filters -o pretty`
-- If you have modified the filter rule from the CLI with `speedctl pull filter-rule` ensure it is pushed back to the Speedscale cloud with `speedctl push filter-rule`
+- If you have modified the filter rule from the CLI with `speedctl pull filter` ensure it is pushed back to the Speedscale cloud with `speedctl push filter`
 - Verify the setting directly in your cluster with `kubectl -n speedscale get cm speedscale-forwarder -o jsonpath='{.data.SPEEDSCALE_FILTER_RULE}'`
 
 

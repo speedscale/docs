@@ -44,8 +44,8 @@ globalSecurityContext:
 
 ## Capturing Traffic
 
-:::warning Sidecar capture is deprecated
-For new OpenShift installations, use the [eBPF collector](/reference/ebpf-traffic-collection) when your nodes meet its system requirements. Use the sidecar instructions below only for an existing deployment or an incompatible cluster.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs on OpenShift, use the [eBPF collector](/reference/ebpf-traffic-collection) when your nodes meet its system requirements. With the cluster-wide operator, use the sidecar instructions below only for an existing deployment or an incompatible cluster.
 :::
 
 Speedscale is able to capture traffic from your workload by either running as a sidecar injected onto your workload or as an eBPF agent. The sidecar mode requires additional configuration and setup in order to function

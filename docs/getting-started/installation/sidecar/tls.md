@@ -11,8 +11,8 @@ import Mermaid from '@theme/Mermaid';
 
 TLS interception and unwrapping is not enabled by default, but can be done so with annotations to your workload.
 
-:::warning Sidecar capture is deprecated
-For new Kubernetes installations, use the [eBPF collector](/reference/ebpf-traffic-collection) to capture supported TLS traffic without certificates or proxy configuration. The TLS guidance below is retained for existing sidecar deployments and workloads that do not meet the eBPF requirements.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs, use the [eBPF collector](/reference/ebpf-traffic-collection) to capture supported TLS traffic without certificates or proxy configuration. The TLS guidance below applies to namespace-scoped installs, existing sidecar deployments and workloads that do not meet the eBPF requirements.
 :::
 
 :::tip Remember

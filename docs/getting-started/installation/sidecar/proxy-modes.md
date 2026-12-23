@@ -26,8 +26,8 @@ while outbound capture stays empty if the workload runtime does not send traffic
 When using the annotation examples below, be sure to _add_ them to any existing annotations on your workload.
 :::
 
-:::warning Sidecar capture is deprecated
-For new Kubernetes installations, use the [eBPF collector](/reference/ebpf-traffic-collection). The proxy modes below are retained for existing sidecar deployments and workloads that do not meet the eBPF requirements.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs, use the [eBPF collector](/reference/ebpf-traffic-collection). The proxy modes below apply to namespace-scoped installs, existing sidecar deployments and workloads that do not meet the eBPF requirements.
 :::
 
 ## Proxy Configuration

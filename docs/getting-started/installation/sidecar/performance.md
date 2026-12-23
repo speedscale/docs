@@ -11,8 +11,8 @@ exact impact of the proxy will vary based upon your workload and conditions. For
 testing the sidecar in pre-production and then using a progressive rollout strategy in production. Due to high
 variability, Speedscale does not currently publish benchmarks.
 
-:::warning Sidecar capture is deprecated
-For new Kubernetes installations, use the [eBPF collector](/reference/ebpf-traffic-collection) to avoid proxy-induced latency. Use the sidecar only for an existing deployment or when your workload or cluster does not meet the eBPF requirements.
+:::warning Sidecar capture is deprecated for cluster-wide installs
+Sidecar capture is deprecated for cluster-wide operator installs and is the capture method for [namespace-scoped installs](/getting-started/installation/install/kubernetes-namespaced). For new cluster-wide installs, use the [eBPF collector](/reference/ebpf-traffic-collection) to avoid proxy-induced latency. With the cluster-wide operator, use the sidecar only for an existing deployment or when your workload or cluster does not meet the eBPF requirements.
 
 Unlike the sidecar, the eBPF collector does not sit in the request path, so there is no additional network hop. It does have a cost, but it is a small amount of in-kernel work per syscall rather than a proxy round trip. See [Workload Impact](/reference/ebpf-traffic-collection/workload-impact.md) for measured per-syscall figures and a procedure for verifying the effect on your own workload.
 :::

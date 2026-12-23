@@ -49,6 +49,4 @@ them between machines. They can also be sent to the Speedscale cloud with the
 machines, or can be used to create automated replays in environments like
 Kubernetes which support such automation.
 
-**proxymock** does support being embedded into a CI/CD pipeline but requires a
-commercial license. You can learn more about `proxymock push` and `proxymock
-pull` in the [Speedscale Enterprise](/) documentation.
+**proxymock** does support being embedded into a CI/CD pipeline but requires a commercial license. You can learn more about `proxymock cloud push` and `proxymock cloud pull` in the [Speedscale Enterprise](/) documentation.

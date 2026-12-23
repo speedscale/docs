@@ -28,7 +28,7 @@ Speedscale replays involve three distinct steps that are supported separately: *
 
 | Technology        | Type     | Support      | Notes                                                                              |
 | ----------------- | -------- | ------------ | ---------------------------------------------------------------------------------- |
-| AMQP              | Protocol | Partial      | 0.9.1: captured by the sidecar, eBPF and proxymock, mocked, and replayed by publishing recorded deliveries. See [Record RabbitMQ traffic](../proxymock/message-brokers/record/rabbitmq.md), [Mock a broker](../proxymock/message-brokers/mock-a-broker.md#rabbitmq) and [RabbitMQ](../guides/message-brokers/rabbitmq.md). AMQP 1.0, used by ActiveMQ and Azure Service Bus, is not supported yet; see [Apache ActiveMQ](../guides/message-brokers/apache-activemq.md) |
+| AMQP 0.9.1        | Protocol | Full         | Captured by the sidecar, eBPF and proxymock, mocked, and replayed by publishing recorded deliveries. See [Record RabbitMQ traffic](../proxymock/message-brokers/record/rabbitmq.md), [Mock a broker](../proxymock/message-brokers/mock-a-broker.md#rabbitmq) and [RabbitMQ](../guides/message-brokers/rabbitmq.md). AMQP 1.0, used by ActiveMQ and Azure Service Bus, is not supported yet; see [Apache ActiveMQ](../guides/message-brokers/apache-activemq.md) |
 | Form URL Encoded  | Protocol | Full         |                                                                                    |
 | Google Pub/Sub     | Protocol | Partial      | gRPC calls such as `Publish` and `Acknowledge` are captured, mocked and replayed as gRPC. `StreamingPull` and `Pull` subscribers can be mocked from the messages they received, and a subscriber under test can be driven by republishing them. A publisher's recorded messages can be republished to load a topic. REST clients get the same mock and republish for `:pull`, `:acknowledge`, `:modifyAckDeadline` and `:publish`, and push deliveries replay as inbound HTTP. See [Google Pub/Sub](../guides/message-brokers/google-pubsub.md) and [Record Google Pub/Sub traffic](../proxymock/message-brokers/record/google-pubsub.md) |
 | GraphQL           | Protocol | Full         | See [GraphQL guide](/guides/graphql/) and [GraphQL in proxymock](/proxymock/graphql/). See [details](/guides/capture/bodies#graphql) |
@@ -67,6 +67,8 @@ Speedscale replays involve three distinct steps that are supported separately: *
 | AWS DynamoDB          | DBMS | Full         |                                                  |
 | AWS RDS               | DBMS | Full         | Full for the Postgres and MySQL engines. The SQL Server engine is Partial, the same as SQL Server below. |
 | AWS Redshift          | DBMS | Full         |                                                  |
+| ClickHouse            | DBMS | Partial      | Native protocol, TCP 9000 and TLS 9440. Recorded by the sidecar, eBPF and proxymock, shown in the database views and mocked. Not replayed against a database. |
+| Couchbase             | DBMS | Partial      | Data Service (KV) protocol, ports 11210 and 11207. Recorded by the sidecar, eBPF and proxymock and mocked. Most SDKs need the Couchbase user and password in the test config for the mock. Not replayed against a database. |
 | Elasticsearch         | DBMS | Full         | For the REST API                                 |
 | Google BigQuery       | DBMS | Full         | If using the Google SDK with standard pagination |
 | Google BigTable       | DBMS | Full         | If using the Google SDK with standard pagination |

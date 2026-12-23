@@ -110,7 +110,7 @@ A **Checks** table lists the pair counts behind the measure: pairs checked, conf
 
 Each row shows the change since the previous graded report, judged on the share of pairs checked.
 
-A **Graded against** table names the contract each service was checked with: filename, version or proxymock push, hash and upload date.
+A **Graded against** table names the contract each service was checked with: filename, version (or **proxymock push** for a spec pushed with a snapshot), hash and upload date.
 
 Findings are marked "new since report X" or "also on report X" by comparing with the previous graded report's findings.
 
