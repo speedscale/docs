@@ -284,6 +284,31 @@ For a site that signs in with a passkey, put the passkey in a storage state. Pla
 
 Use a passkey registered for a test user. To get one, have a setup test register it through your site with the virtual authenticator installed (`context.credentials.install()`), then print what `context.credentials.get()` returns: it has these fields. A role or identity can have passkeys of its own in its storage state. Passkeys need `@playwright/test` 1.61 or later in the journeys.
 
+## Protect what a journey buys
+
+A journey can carry rules of its own, as [Playwright annotations](https://playwright.dev/docs/test-annotations). Playwright ignores them, so the journey still runs on its own.
+
+```ts
+test('buys a hoodie', {
+  annotation: [
+    { type: 'speedscale:protect', description: 'productId=kube-hoodie' },
+    { type: 'speedscale:protect', description: 'color' },
+    { type: 'speedscale:require', description: 'POST /orders' },
+    { type: 'speedscale:dismiss', description: 'role=button[name="Accept all"]' },
+  ],
+}, async ({ page }) => {
+  // ...
+});
+```
+
+| Annotation | What it does |
+| --- | --- |
+| `speedscale:protect` | Names a request field that [heal](./explore-and-heal.md#the-same-product-and-quantity) and [recovery](./explore-and-heal.md#recover-during-the-run) must not change, besides SKU, product ID, variant ID and quantity. With `=value`, the field must have that value. |
+| `speedscale:require` | Names a call every run must make. A run that passes without making it fails. `*` stands for one path segment, as in `GET /orders/*`. |
+| `speedscale:dismiss` | The [selector](https://playwright.dev/docs/other-locators) of a button that closes a known banner. When the banner blocks an action, the journey clicks the button and carries on, and the results list each dismissal. |
+
+Give each rule its own annotation.
+
 ## Keep journeys deterministic
 
 Third-party scripts such as analytics, chat widgets and error reporters make journeys slow and flaky, and their calls are rarely in a recording. Block them in the browser:

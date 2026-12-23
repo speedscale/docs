@@ -209,7 +209,7 @@ shopper loads the item list (items.spec.ts): healed
 Patch: journey-heal.diff
 ```
 
-Heal accepts a locator only when the journey passes with it and makes the same API calls as in the passing run. It changes nothing until you apply `journey-heal.diff` with `git apply` or run heal again with `--write`, and with `--pr` it opens a pull request instead. Leave the patch unapplied here: put the button text back to **Load items** and restart `make site` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+Heal accepts a locator only when the journey passes with it and makes the same API calls, for the same products and quantities, as in the passing run. It changes nothing until you apply `journey-heal.diff` with `git apply` or run heal again with `--write`, and with `--pr` it opens a pull request instead. Leave the patch unapplied here: put the button text back to **Load items** and restart `make site` before you continue. See [Explore and heal journeys](./explore-and-heal.md#heal-a-journey-whose-element-moved).
 
 <details className="llm-prompt">
 <summary>Coding agent prompt to heal the renamed button</summary>
