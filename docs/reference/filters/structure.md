@@ -74,6 +74,6 @@ Line 11 will be one of the following conditions:
     SampleFilter Sample = 51 [json_name="sample"];
 ```
 
-The `sample` criterion deterministically keeps a fraction of traffic (`keep` out of `out_of`) and is used to fit an oversized selection under the snapshot limit. See [Sampling a large selection](../../guides/creating-filters.md#sampling-a-large-selection).
+The `sample` criterion deterministically keeps a fraction of traffic (`keep` out of `out_of`) and is used to fit an oversized selection under the snapshot limit. See [Sampling a large selection](../../guides/creating-filters.md#sampling-a-large-selection). Its `key` says what stays together: a session (the default), a single pair, or in a filter rule a [client connection](../../guides/creating-filters.md#sampling-connections).
 
 Check out the protobufs for explanations of each type of filter if you enjoy learning the hard way. Or just build your filter in the Traffic Viewer and copy/paste it if you are in a rush.

@@ -28,6 +28,8 @@ Every Postgres, MySQL, SQL Server and Oracle call is one request and response pa
 | Attention | Why a call needs a look: cancelled, timeout, deadlock, lock timeout, terminated, cancel request or aborted. |
 | Trace id and route | The W3C trace id and the route the app wrote into a SQL comment, which link the statement to the request that ran it. See [Link queries to the request that ran them](../proxymock/databases/link-queries-to-requests.md). |
 
+Some Postgres housekeeping is not recorded, because it says nothing about your app: driver pings, and the statements a connection pool sends to clean a connection before reusing it, such as `DISCARD ALL` or Npgsql's batch of resets. Mocks answer them without a recording.
+
 proxymock and the Speedscale cloud compute these facts the same way, so a filter selects the same calls on your laptop and in the dashboard.
 
 Connection facts (user, database, application, session) need a capture from proxymock or the Speedscale operator at version 2.5.1103 or later. Trace ids and routes need 2.5.1153 or later. In the cloud, traffic indexed before an upgrade keeps the facts it was indexed with.
