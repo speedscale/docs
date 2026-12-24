@@ -58,6 +58,8 @@ Look for rejected records, authentication errors, retries, or destination thrott
 
 Narrow the destination query to the test workload and request time. For object storage, inspect one newly written OTLP JSON object and confirm it contains the expected service, URL, status, and response data.
 
+With [one service per object](./service-layout.md) turned on, new keys contain `namespace=<namespace>/app=<service>/`. On Azure Blob they start with `byoc/`. If new keys still have the older shape, check both settings in the [upgrade steps](./service-layout.md#upgrade-an-existing-installation).
+
 The Speedscale Forwarder sends RRPairs through the **logs** pipeline. Check APM services, traces, or metrics only when the application independently sends those signals to the same collector. Their absence does not indicate a failed capture-only BYOC installation.
 
 ## 4. Confirm the reuse path
@@ -69,6 +71,6 @@ proxymock import s3 --bucket <BUCKET> --prefix byoc/ \
   --service <SERVICE> --from now-15m --out ./proxymock/byoc-check
 ```
 
-Use `proxymock import gcs` for native GCS. See [Use BYOC traffic with proxymock](./use-traffic.md) for credentials, filters, DLP, MCP, and web workflows.
+Use `proxymock import gcs` for native GCS. For Azure Blob use `proxymock import azureblob` with `--azure-account-url` or a connection string, and omit `--prefix` unless [one service per object](./service-layout.md) is on. Add `--list-services` in place of `--service` and `--out` to see which services had traffic without an import. See [Use BYOC traffic with proxymock](./use-traffic.md) for credentials, filters, DLP, MCP, and web workflows.
 
 If any check fails, use the [troubleshooting guide](./troubleshooting.md) to isolate that hop.

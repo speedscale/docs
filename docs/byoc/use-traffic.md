@@ -19,7 +19,9 @@ There are three ways to run the pull, over the same bucket layout:
 
 ## How the bucket is laid out
 
-The BYOC OpenTelemetry `awss3` exporter writes OTLP-JSON objects under the `byoc/` prefix, in hive-style `year=/month=/day=/hour=/minute=` partitions. When the bucket contains `_speedscale/byoc-layout.json`, proxymock reads it to enumerate workload-specific `namespace=/app=/…` prefixes directly, which makes a narrow pull cheap. The legacy Fluent Bit layout, with objects at the bucket root and hour-granularity partitions, is also supported.
+The BYOC OpenTelemetry `awss3` exporter writes OTLP-JSON objects under the `byoc/` prefix, in hive-style `year=/month=/day=/hour=/minute=` partitions. Where keys contain `namespace=/app=/…` prefixes, proxymock lists them directly, which makes a narrow pull cheap. A `_speedscale/byoc-layout.json` manifest in the bucket can name a base prefix other than `byoc/`. The legacy Fluent Bit layout, with objects at the bucket root and hour-granularity partitions, is also supported.
+
+With [one service per object](./service-layout.md) turned on, the collector writes `byoc/namespace=<namespace>/app=<service>/year=/month=/day=/hour=/minute=` keys for every service, with no workload list. proxymock v2.5.1677 and later find every namespace and service from those keys without a download, and read both layouts in one pull.
 
 Point `--prefix` at `byoc/` for the current S3 and native GCS collector layouts. For Hive-style partitions, proxymock uses the time window to narrow the object listing before downloading. The [Azure chart uses a different layout](#azure-blob-storage).
 
@@ -55,6 +57,16 @@ The imported RRPairs land in `proxymock/imported-s3-<timestamp>/` by default. Fr
 ```shell
 proxymock replay --in ./proxymock/imported-s3-<timestamp> --test-against http://localhost:8080
 ```
+
+### Find services before you pull {#list-services}
+
+`--list-services` (v2.5.1677+) shows which services had traffic between `--from` and `--to` and writes no files. `--namespace` and `--service` narrow the list. It is available on `import s3`, `import gcs`, and `import azureblob`:
+
+```shell
+proxymock import s3 --bucket my-bucket --prefix byoc/ --from now-24h --list-services
+```
+
+The table has one row for each namespace and service, with the time it was last seen. It shows the object count and stored bytes for the new layout, and the record count for the older layouts. On a bucket with [one service per object](./service-layout.md) the answer comes from the bucket listing in seconds. On the older layouts proxymock reads the objects in the time range and reports its progress, so use a short range.
 
 ### Test the layout with a local directory
 
@@ -127,7 +139,7 @@ proxymock import azureblob \
   --limit 100 --out proxymock/azure-traffic --output json
 ```
 
-The account URL contains the HTTPS storage account endpoint only, without a container path or SAS token. `--bucket` names the container. The reference Azure chart writes blobs under `YYYY/MM/DD/logs_*` at the container root, so leave `--prefix` unset unless you configured a matching prefix. The S3 chart's `byoc/` prefix does not apply.
+The account URL contains the HTTPS storage account endpoint only, without a container path or SAS token. `--bucket` names the container. The reference Azure chart writes blobs under `YYYY/MM/DD/logs_*` at the container root, so leave `--prefix` unset unless you configured a matching prefix. The S3 chart's `byoc/` prefix does not apply. With [one service per object](./service-layout.md#azure-blob) turned on, new blobs start with `byoc/`: use `--prefix byoc/` to read only those, or leave `--prefix` unset to read both.
 
 For connection-string authentication, set `AZURE_STORAGE_CONNECTION_STRING` securely in the process environment and omit `--azure-account-url`. Identity authentication uses `--azure-account-url` or `AZURE_STORAGE_ACCOUNT_URL`. Do not put a connection string or SAS token in command arguments, source-controlled values, or chat. Azure account-URL identity and connection-string settings are mutually exclusive.
 
@@ -159,20 +171,21 @@ The `pull_byoc_bucket` MCP tool gives an AI coding assistant the same pull. It r
 
 > Pull the last 15 minutes of checkout 500s from the `my-bucket` BYOC bucket and replay them against my local build.
 
-Set `storage-provider` to `gcs` for Google Cloud Storage or `azureblob` for Azure Blob; the default is `s3`. Azure identity uses `azure-account-url`; connection-string authentication reads `AZURE_STORAGE_CONNECTION_STRING` from the MCP server environment. The tool takes `bucket` plus the same narrowing parameters as the CLI (`prefix`, `from`, `to`, `service`, `namespace`, `status`, `trace-id`, or a full `filter`), returns the import summary, and writes RRPair files under `./proxymock/` in an `imported-s3-<timestamp>`, `imported-gcs-<timestamp>`, or `imported-azureblob-<timestamp>` directory for the selected provider. This is distinct from `pull_remote_recording`, which pulls from Speedscale-managed cloud; use `pull_byoc_bucket` when the traffic lives in your own bucket. See the [MCP Tools reference](/proxymock/how-it-works/mcp-tools.md) for the full parameter list.
+Set `storage-provider` to `gcs` for Google Cloud Storage or `azureblob` for Azure Blob; the default is `s3`. Azure identity uses `azure-account-url`; connection-string authentication reads `AZURE_STORAGE_CONNECTION_STRING` from the MCP server environment. The tool takes `bucket` plus the same narrowing parameters as the CLI (`prefix`, `from`, `to`, `service`, `namespace`, `status`, `trace-id`, or a full `filter`), returns the import summary, and writes RRPair files under `./proxymock/` in an `imported-s3-<timestamp>`, `imported-gcs-<timestamp>`, or `imported-azureblob-<timestamp>` directory for the selected provider. Set `list-services` to `true` with `from` and `to` to get the services with traffic in that range before a pull. This is distinct from `pull_remote_recording`, which pulls from Speedscale-managed cloud; use `pull_byoc_bucket` when the traffic lives in your own bucket. See the [MCP Tools reference](/proxymock/how-it-works/mcp-tools.md) for the full parameter list.
 
-## Pull from proxymock web {#web}
+## Browse and pull from proxymock web {#web}
 
-Open **Get traffic** in `proxymock web`. Select **Google Cloud Storage** to use the proxymock process's Google ADC credentials, or **Azure Blob Storage** to use its local Azure credentials.
+In v2.5.1677 and later, the **Traffic Viewer** in `proxymock web` shows what a bucket holds before you import anything. You save the bucket once as a source, then pick services and a time range with the mouse.
 
-### Explore Azure traffic and drill into a request
+1. **Add the source.** Open **Traffic Viewer** and select **Add source**. Choose **BYOC Bucket (S3-compatible)**, **Google Cloud Storage**, or **Azure Blob Storage**, then enter the bucket or container. Leave the prefix at its default unless your collector writes under a different one. For Azure identity, enter the storage account URL; leave it blank when the proxymock process uses a connection string. Select **Save and browse**.
+2. **Find the services.** The viewer lists the namespaces and services with traffic in the time range, with the approximate stored size or the request count of each, and draws **Requests over time**. Change the range from **Last 15 minutes** up to **Last 7 days**, or set a custom range. Drag on the chart to zoom.
+3. **Check the status line.** It names the layout, how many objects were read, and whether the result is **Complete** or a **Partial result**. With [one service per object](./service-layout.md) the list needs no object read. On the older layouts the viewer reads objects in the range and updates as it goes.
+4. **Load requests.** Select one or more services, type part of an endpoint if you want one, and select **Load traffic**. The newest matching requests appear in the grid, up to **Limit**. Then narrow by endpoint, protocol, direction, or status from the values found. Select a row to inspect the request and response.
+5. **Save what you need.** Select rows and **Create snapshot from N selected**, or **Create snapshot from all N**. The traffic is written to the workspace as ordinary RRPair files, and **Open saved traffic** opens it for mocking and replay. For replay, include the inbound request and the outbound calls it needs.
 
-1. **Find the source.** In the [Azure portal](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-data-operations-portal#navigate-to-blobs-in-the-azure-portal), open your storage account, then **Data storage > Containers**. Select the container where your collector sends traffic. For the reference collector, blob names start with the UTC date, such as `2026/06/13/`. Use the container name and date folder in **Get traffic**. Enter the storage account URL when using Azure identity. Leave it blank when the proxymock process uses a connection string.
-2. **Start with the period you want to investigate.** Set **From** and **To** to the hours you care about. Use **Prefix** to keep the pull in the corresponding folder when you know where the traffic was written. Start with **Namespace** and **Service** if you know the application. A low **Limit** gives you a sample of matching records. It can still take time to find those matches, and a sample can omit parts of a request flow.
-3. **Drill into the sample.** When the pull completes, choose the imported recording in the **Run** selector. In **Requests**, narrow to an endpoint or status and select a row to inspect the request and response. Use the **Trace** view to follow related calls when the recording contains trace context.
-4. **Pull the slice you want to keep.** Reopen **Get traffic** with the same source. Use **Trace ID** for a known transaction, or use **Endpoint contains** and **Direction** for a dependency sample. For replay, include the inbound request and the outbound calls it needs, and verify the full flow is present before creating a snapshot.
+proxymock keeps the source, the time range, and the selected services in `.proxymock/byoc-sources.json` in the workspace, and opens the last source on the next start. The file holds no credentials. It records only where they come from: the environment of the proxymock process (the AWS credential chain, Google ADC, or local Azure credentials) or the connected cluster. **Edit** changes a source and **Forget** removes it; traffic you already saved stays in the workspace.
 
-The **Get traffic** form imports records before the Requests grid can show them. The Azure container is the place to find the date folders before a pull.
+**Get traffic** in the top bar opens the same dialog. Its **Pull** button imports with the filters you type and does not browse first.
 
 ## Next steps
 

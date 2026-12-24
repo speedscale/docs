@@ -72,6 +72,8 @@ receivers:
 
 The S3 and native GCS collectors write OTLP JSON beneath a `byoc/` prefix. proxymock can import a bounded time range directly from those buckets, turn the records back into RRPairs, and use them for local analysis, dependency mocking, or replay. Other destinations require a backend-specific retrieval path. See [Use BYOC traffic with proxymock](./use-traffic.md).
 
+By default one object holds records of several services. With [one service per object](./service-layout.md) turned on, the Forwarder sends one OTLP export per namespace and service, and the collector puts both names in the object key. No pod, database, or index is added.
+
 ## Next step
 
 [Compare the supported backends](./backends.md), then follow the [Kubernetes configuration guide](./configure-kubernetes.md).

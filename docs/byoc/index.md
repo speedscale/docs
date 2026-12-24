@@ -46,6 +46,8 @@ Each named Forwarder exporter sends captured traffic as OTLP logs to your collec
 
 The classic operator enables capture through workload annotations; a namespaced installation uses proxymock sidecar injection. The default S3 and GCS collector layouts use the `byoc/` prefix. Azure Blob supports [native imports](./use-traffic.md#azure-blob-storage) in proxymock v2.5.1169 and later; its reference collector writes blobs at the container root under `YYYY/MM/DD/logs_*`. Observability destinations use the retrieval paths in the [backend guide](./backends.md).
 
+For S3, GCS, and Azure Blob, turn on [one service per object](./service-layout.md) so that proxymock finds services from the bucket listing. It needs operator chart and proxymock v2.5.1677 or later.
+
 Start with [Kubernetes collector export](./configure-kubernetes.md#1-add-the-helm-repositories) after completing the [checks below](#before-you-capture).
 
 <span id="1-add-the-helm-repos"></span>
@@ -92,5 +94,6 @@ You operate destination credentials, workload identity, encryption, retention, n
 
 - [How BYOC works](./how-it-works.md): components, data boundaries, and OTLP transport.
 - [Storage and observability backends](./backends.md): destination capabilities and collector support.
+- [One service per object](./service-layout.md): the bucket layout that makes services fast to find, and how to upgrade to it.
 - [Speedscale BYOC reference charts](https://github.com/speedscale/speedscale-byoc): backend configuration and credentials.
 - [Kubernetes installation options](/getting-started/installation/install/kubernetes.md): classic and namespaced permission scopes.
