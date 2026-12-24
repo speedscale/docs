@@ -381,14 +381,37 @@ To give heal a passing run, turn on **Browser journeys** in the **Replay** tab w
 
 ## In the dashboard
 
-Explore and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls. They need Speedscale v2.5.1552 or later in the cluster; on an older cluster the panel says so and **Replay** stays off. The responder answers the explore from the chosen user's calls only, picked as proxymock picks them, and a run whose browser never started is reported as an error, not as passed.
+Explore, create and heal run in your cluster, in the same browser pod as a browser journeys replay, with every API call the frontend makes answered from the snapshot. Nothing reaches a real backend. The frontend must be reachable from the cluster, and the snapshot is a recording of the backend the frontend calls. Explore and heal need Speedscale v2.5.1552 or later in the cluster, and create needs v2.5.1698; on an older cluster the panel says so and **Replay** stays off. The responder answers the explore from the chosen user's calls only, picked as proxymock picks them, and a run whose browser never started is reported as an error, not as passed.
 
 - **Explore.** Open a snapshot and choose **More actions → Inspect data → Browser journeys**, then **Explore journeys**. **Replay** opens with **Explore journeys** chosen under **Request variations and browser journeys**, which you can also pick for any snapshot. Set the start path, session, step limit and API host in the explore panel below it, and the frontend URL under **Choose where to send traffic**. The frontend is the only target: the recording answers its API calls, so there are no mocks to attach. The report's **Journeys** tab shows the steps the explorer found, the calls it could not reach and the journey it wrote. **Add to snapshot** keeps the journey with the snapshot.
+- **Create.** In the same drawer, choose **Create journey**, or pick it under **Request variations and browser journeys**. Say what the user does and what the page shows when it worked, and set the frontend URL. A model then uses the frontend until it does that, as [`proxymock journeys create`](#write-a-journey-from-a-description) does, and the journey it writes runs once more on its own before you see it. See [Create a journey in the dashboard](#create-a-journey-in-the-dashboard).
 - **Heal.** On a browser journeys report, a failed journey has a **Heal** button. Pick a report where the journey passed as the baseline, or paste the ID of one from another snapshot of the same app when the snapshot has no other report, and **Replay** opens a heal of that journey with the report's cluster, namespace and test settings, the baseline and journey in its heal panel. The heal report shows each heal and its diff, and **Apply to snapshot** changes the snapshot's journey file.
 
-For an explore or a heal, the replay's command panel prints `proxymock cloud pull snapshot` and the `proxymock journeys explore` or `proxymock journeys heal` command with the same settings, to run against a frontend on your machine. `proxymock cloud pull snapshot` writes the snapshot's traffic to `proxymock/snapshot-<id>` and its journeys to `proxymock/snapshot-<id>/journeys`, so the heal and run commands point `--in` and `--browser` there.
+For an explore, a create or a heal, the replay's command panel prints `proxymock cloud pull snapshot` and the `proxymock journeys explore`, `proxymock journeys create` or `proxymock journeys heal` command with the same settings, to run against a frontend on your machine. `proxymock cloud pull snapshot` writes the snapshot's traffic to `proxymock/snapshot-<id>` and its journeys to `proxymock/snapshot-<id>/journeys`, so the heal and run commands point `--in` and `--browser` there.
 
-The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Its **Ways to add journeys** section, open when the snapshot has no journeys yet, lists Explore and the proxymock commands that record, write or discover journeys and push them with a snapshot. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
+The **Browser journeys** drawer on a snapshot lists its journey files and their content, and removes one. Its **Ways to add journeys** section, open when the snapshot has no journeys yet, lists Explore, Create and the proxymock commands that record, write or discover journeys and push them with a snapshot. Changing journeys is refused while the snapshot is locked, and each change is recorded in the snapshot's history.
+
+### Create a journey in the dashboard
+
+You need a snapshot of the backend the frontend calls, and a frontend the cluster can reach. The model is the one your Speedscale tenant has configured, so there is no key to enter. When the tenant has none, **Create journey** is disabled and says so.
+
+1. Open the snapshot, choose **More actions → Inspect data → Browser journeys**, then **Create journey**.
+2. Under **What the user does**, describe the journey, such as `Add a medium hoodie to the cart and place the order`. Under **What the page shows when it worked**, give the result to check, such as `The order confirmation with an order number`.
+3. To run the journey once for each case, choose **Attach a CSV of cases**. Its `Scenario` column names each row; [Check prices with a CSV](./scenarios.md#write-the-csv) describes the other columns. The file can be up to 256 KB.
+4. If the journey signs in, open **Sign-in and other options** and add the password under **Sign-in secrets**, one `JOURNEY_<NAME>` per line, as a reference to a Kubernetes secret in the replay namespace: `JOURNEY_PASSWORD=${{secret:shop-login/password}}`. The model types it by name and never sees the value.
+5. Set the frontend URL under **Choose where to send traffic**, then start the replay.
+
+The report's **Journeys** tab lists the steps and checks in words. Before you choose **Add to snapshot**:
+
+- **Remove** leaves a step or check out. A later step may need the page an earlier one opened, and at least one check has to stay.
+- **Change** edits the text a check expects.
+- **View code** shows the Playwright test that is saved.
+
+With a CSV, the tab also lists the rows whose amounts disagree with the page, and those the snapshot has no recorded calls for.
+
+An edited journey has not run with your changes, so run it after you add it. Set the same sign-in secrets under **Browser run settings** when you do. If the model did not reach the goal, or the journey failed when it ran on its own, the tab shows the reason and the steps it tried, and there is nothing to add. Describe the goal more precisely, or add **Notes for the model**, and start it again.
+
+Creating a journey against a live backend is a [proxymock command](#write-one-against-the-live-backend) only.
 
 ## From a coding agent
 
