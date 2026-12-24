@@ -13,7 +13,7 @@ Record traffic on your machine and generate mocks/tests. Use the CLI or MCP to c
 - Replay locally or run in cluster (optional)
 
 ## Prerequisites
-- proxymock installed (CLI) and API key configured
+- proxymock installed (CLI); no account needed
 - Your service can run locally
 - Optional: start proxymock web to browse results
 
@@ -28,7 +28,7 @@ Follow the end-to-end CLI quickstart for recording, inspecting, mocking, and rep
 - [proxymock CLI quickstart](../quickstart-cli.md)
 
 Key steps in brief:
-1) Install and init: `proxymock init`
+1) [Install proxymock](/proxymock/getting-started/installation)
 2) Record: `proxymock record -- <your run command>`
 3) Exercise your app: curl/tests hit proxymock IN port (default 4143)
 4) Inspect recordings in `./proxymock/recorded-*` and in proxymock web (Requests tab)

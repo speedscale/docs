@@ -29,9 +29,8 @@ This guide runs the whole loop locally with the open-source
 
 ## Prerequisites
 
-- proxymock installed and an API key configured — see
-  [Installation](/proxymock/getting-started/installation.md) and
-  [Initialize API Key](/proxymock/guides/initialize.md).
+- proxymock installed. See
+  [Installation](/proxymock/getting-started/installation.md).
 - Git and Go (to run the demo).
 - Two terminals: one for the app, one for the test driver.
 

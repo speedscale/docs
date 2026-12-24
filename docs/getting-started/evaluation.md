@@ -34,7 +34,7 @@ BYOC requires Enterprise enablement and still needs Speedscale API connectivity 
 | --- | --- |
 | Kubernetes, classic operator | Configure an API key and follow the [Quick Start](./quick-start.md). Approve [RBAC and webhook access](../security/kubernetes-permissions.md) and confirm [eBPF compatibility](../reference/ebpf-traffic-collection/README.md), or agree on sidecar capture. |
 | Kubernetes, namespace-only | For Deployment or StatefulSet targets, follow the [namespaced guide](./installation/install/kubernetes-namespaced.md). Pre-provision the namespace and required Secrets, including the API key. Approve sidecar Pod Security exceptions and, on OpenShift, an SCC grant. eBPF is unavailable. |
-| Local service | Install [proxymock](../proxymock/getting-started/installation.md) and activate through browser sign-in. Use an API key for headless runs. Confirm proxy routing and TLS trust; Kubernetes is optional. |
+| Local service | Install [proxymock](../proxymock/getting-started/installation.md); no account is needed. Use an API key for CI. Confirm proxy routing and TLS trust; Kubernetes is optional. |
 | VM or Docker | Configure an API key and review the [VM](./installation/install/vm.md) or [Docker](./installation/install/docker.md) guide. |
 
 Confirm [network access](../reference/networking.md) for your deployment, including outbound cloud connections and TCP 9443 webhook access for the classic operator. If captured traffic must stay in customer-controlled storage, see [Decide where traffic is stored](#decide-where-traffic-is-stored).

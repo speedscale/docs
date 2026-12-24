@@ -18,7 +18,7 @@ Use the **proxymock CLI** to record a demo Go app, create a [mock server](/refer
 
 :::tip Security model
 - **Local-first:** proxymock keeps recorded traffic local by default.
-- **One-time activation:** proxymock runs locally, but you register a valid email once via `proxymock init` to activate it. It's free and your traffic stays on your machine.
+- **No account needed:** recording, mocking and replaying on your machine work without signing up.
 - **Optional cloud sync:** push snapshots only when you explicitly choose to.
 - **Enterprise controls:** if your org requires cloud boundary ownership, pair workflows with [BYOC](/byoc/) and use [DLP](/guides/dlp/) for sensitive fields.
 :::
@@ -128,9 +128,9 @@ Paste the prompt from [Install with your coding agent](../installation.md#instal
 
 Need another OS like Windows or are you having issues? See advanced [installation](../installation.md).
 
-## Step 2: Get and register your API key {#api-key}
+## Step 2: Add an API key (optional) {#api-key}
 
-If speedctl already uses the same account and tenant, [reuse that shared configuration](/getting-started/command-line-tools/#credentials) and continue to [Step 3](#recording). Otherwise initialize proxymock below.
+Skip this step for this quickstart: everything below runs without an account. Add a key when you want to run proxymock in CI or use Speedscale cloud. If speedctl already uses your account, [reuse that shared configuration](/getting-started/command-line-tools/#credentials).
 
 **Easiest path:** Run `proxymock init` with no arguments and use the browser sign-in flow. Your configuration is saved automatically.
 
