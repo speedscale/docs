@@ -102,7 +102,7 @@ proxymock looks for the expected amount and the shown one in the API responses t
 | `the frontend made 1 call(s) the recording could not answer` | The product or quantity was never recorded | Record the row |
 | `no API response says which of the two is right` | The page calculated the total itself, or got it another way | Check which one is right |
 
-The same explanation is in the [failure bundles](../../proxymock/guides/replay-verdicts.md) and in proxymock web.
+The same explanation is in the [failure bundles](../../proxymock/guides/replay-verdicts.md), in proxymock web, and on the [Journeys tab of a cloud report](./read-results.md#prices-from-a-csv).
 
 ## Next steps
 

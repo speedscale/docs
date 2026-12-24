@@ -28,13 +28,13 @@ The top of the tab counts the journeys that passed, failed and were skipped. Eac
 
 | Column | Shows |
 |---|---|
-| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. A journey that [recovered](./explore-and-heal.md#recover-during-the-run) a lost locator lists each recovered step with the old and new locator. |
-| Journey | The test's title, with the first line of its error when it failed, its likely cause, and what to do about it. When the journeys ran in named projects, the title starts with the project, such as `[firefox] shopper checks out`. |
+| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. A journey that [recovered](./explore-and-heal.md#recover-during-the-run) a lost locator lists each recovered step with the old and new locator. When the journey failed because the new locator could not be confirmed, the step says **Repair rejected**: do not copy that locator into the journey. |
+| Journey | The test's title, with the first line of its error when it failed, its likely cause, and what to do about it. A journey that ran a [CSV row](./scenarios.md) also names the product, and any amount that was wrong or not checked. When the journeys ran in named projects, the title starts with the project, such as `[firefox] shopper checks out`. |
 | Spec | The spec file and line the test starts on. |
 | Duration | How long the journey ran. |
 | Requests | How many requests the browser made during the journey. |
 
-Use the likely cause as a starting point for investigation. With **Environment**, check whether the browser started and could reach the frontend. With **Mock gap**, inspect the call that the recording could not answer. With **App regression**, check for a changed API response, a frontend change, or a test that needs to be updated after an intentional change. If the test can no longer find an element, see [Heal a journey whose element moved](./explore-and-heal.md#heal-a-journey-whose-element-moved).
+Use the likely cause as a starting point for investigation. With **Environment**, check whether the browser started and could reach the frontend. With **Mock gap**, inspect the call that the recording could not answer. With **App regression**, check for a changed API response, a frontend change, or a test that needs to be updated after an intentional change. With **Test needs repair**, the test can no longer find an element; see [Heal a journey whose element moved](./explore-and-heal.md#heal-a-journey-whose-element-moved). With **Undetermined**, no API response shows whether the page or the expected value is wrong.
 
 ## Next steps
 
@@ -42,7 +42,7 @@ Under the counts, **Next steps** lists what this report suggests doing, read fro
 
 | Row | Appears when | What it offers |
 |---|---|---|
-| Heal | A journey failed with every call answered as recorded. | **Heal…** for the journey, or a pointer to **Heal** on each failed journey when several failed. A mock gap or a changed API is not a locator problem, so those journeys are left out. |
+| Heal | A journey failed with every call answered as recorded. | **Heal…** for the journey, or a pointer to **Heal** on each failed journey when several failed. A mock gap or a changed API is not a locator problem, so those journeys are left out, and so is a journey whose page showed a wrong price. |
 | Record | A journey made calls the recording does not have. | The `proxymock journeys record` and `proxymock cloud push snapshot` commands that record those calls and push them with the journeys. |
 | Quarantine | A journey is flaky in this run or in its [history](#history), and no quarantine covers it. | A pointer to **Quarantine** on the expanded journey. |
 | Real APIs | Every journey passed with its API calls answered from the recording. | **Open replay launcher**, to replay with **Answer the frontend's API calls from the recording** turned off. |
@@ -60,6 +60,12 @@ Each call the browser made is credited to the step that caused it; see [Name the
 - **Calls the real API answered differently from the recording.** With mocks off, these are the calls whose real response differs from the recorded one, with what differed in brackets, such as `(Status Code)` or `(Body JSON)`.
 
 A call that no step claims, such as one made before the first action, is listed in a box under the steps instead.
+
+## Prices from a CSV
+
+A journey that [checks prices with a CSV](./scenarios.md) has a table of its checks under the steps. Each check shows the value the row expects, what the page showed, and, for a wrong amount, the API response that explains it. A check that did not run says why.
+
+![Three failed rows of a CSV in the Journeys tab. One hoodie with shipping expected a total of 64.32 and the page shows 64.31, while the recorded response has 64.32, so the cause is an app regression. Three bottles ship free has a wrong total in the recording, so the cause is a mock gap. Three mugs get 10% off lost its button, so the test needs repair](./images/report-csv-rows.png)
 
 ## Web vitals
 
