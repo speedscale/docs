@@ -91,6 +91,7 @@ The following keywords can be used in your filter query:
 | req_soapxpath[\{key\}] | check request body against a soap XPath | req_soapxpath[foo] IS bar
 | req_xpath[\{key\}] | check request body against an XPath | req_xpath[foo] IS bar
 | sample | keep a deterministic fraction of traffic, written as `keep/out_of` (see [Sampling](#sampling-a-large-selection)) | sample IS "1/5"
+| sample[connection] | the same, by client connection, for filter rules (see [Sampling connections](#sampling-connections)) | sample[connection] NOT "1/10"
 | service | service name | service CONTAINS frontend
 | session | session (if set) | session IS "JWT:abc123"
 | snapshot | snapshot ID (if present) | snapshot IS 88e9b593-b617-44a2-9eaf-06f76605e941
@@ -128,6 +129,24 @@ To sample per request/response pair instead of per session, key the value on `rr
 ```
 sample[rrpair] IS "1/5"
 ```
+
+### Keep a sample of connections in a filter rule {#sampling-connections}
+
+A load test or a busy database can send far more traffic than you need to record. Database drivers also split one query over several request/response pairs. A PostgreSQL driver, for example, can send Parse, Bind, Describe and Execute separately, and a query is only useful for mocking when all of them are recorded. `sample[connection]` keeps or drops everything a client connection carried as one unit, so no query is cut in half.
+
+A filter rule drops the traffic it matches. To keep the sample, use `NOT`, which matches every connection outside it. This rule keeps 1 in 10 PostgreSQL connections, drops the other nine, and leaves all other traffic alone:
+
+```
+(tech IS "Postgres") AND (sample[connection] NOT "1/10")
+```
+
+In the dashboard, add the **Sampled connections** field to a rule on the **Filter Rules** page. A new row starts as "is not 10%", which keeps 1 connection in 10. To limit a group rule to some clusters, namespaces or services, open the menu on its row and click **Edit scope**.
+
+- Connections are told apart by the client's address and port. A pair with no client address is sampled on its own.
+- The share of traffic kept is close to the share of connections only when there are many connections. A few long-lived connections can carry very different amounts of traffic.
+- Queries that ran only on dropped connections are missing from the recording, so a mock made from it cannot answer them.
+- The forwarder must be the version that added connection sampling, or newer. An older forwarder samples each pair on its own, which cuts queries in half.
+- Connection sampling works in filter rules and in proxymock. The dashboard's Traffic page and snapshot filters cannot use it.
 
 ## Test a filter rule against a snapshot
 
