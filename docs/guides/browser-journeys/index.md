@@ -71,8 +71,10 @@ These commands record, run, write and maintain journeys. Each one links to the g
 | [`proxymock journeys discover`](./explore-and-heal.md#discover-journeys-without-a-recording) | Crawl a frontend that has no recording yet and plan the journeys to test. | A model and the live backend. | No |
 | [`proxymock journeys heal`](./explore-and-heal.md#heal-a-journey-whose-element-moved) | Propose a new locator for a step whose element moved. | A recording, and a run in which the journey passed. | **Heal** on a failed journey in a report's **Journeys** tab |
 | [`--browser-recover-model`](./explore-and-heal.md#recover-during-the-run) on `proxymock replay` | Let a model find a step's element during the run when its locator finds nothing. | A model. | [`recover.enabled`](../../reference/configuration/browser.md#recovery) in the test config |
+| [`--browser-review-model`](./page-review.md) on `proxymock replay` | Find typos, wrong prices, covered text and other mistakes on the pages the journeys open. | A model that reads images. | [**Review page content**](./page-review.md#in-a-cluster-or-speedscale-cloud) in the replay form |
 | [`proxymock journeys history`](./run-locally.md#compare-runs) | See how each journey did across recent runs, and which ones are flaky. | Earlier replay output. | The [history](./read-results.md#history) strip beside each journey in a report's **Journeys** tab |
 | [`proxymock journeys quarantine`](./run-locally.md#quarantine-flaky-journeys) | Keep a flaky journey from failing replays while it is fixed. | A journey title. | [**Quarantine**](./read-results.md#quarantine) on an expanded journey in a report's **Journeys** tab |
+| [`proxymock journeys findings`](./page-review.md#accept-a-finding-that-is-right) | Accept a page review finding that is right as it is, so it no longer counts. | A replay that reviewed its pages. | [**Accept**](./read-results.md#page-review) on a finding in a report's **Journeys** tab |
 | [`proxymock journeys screenshots`](./playwright-config.md#review-changed-screenshots) | Accept or reject the screenshots a replay found changed. | A replay that compared screenshots. | No |
 
 Explore, create and heal in the dashboard run in your cluster, with every API call answered from the snapshot; see [In the dashboard](./explore-and-heal.md#in-the-dashboard). A quarantine set in the dashboard applies to every replay your team starts, while `proxymock journeys quarantine` writes the workspace's quarantine file. proxymock web's **Journeys** view and the proxymock MCP server's `browser_journeys` tool run most of these too; each guide says which.
@@ -103,6 +105,7 @@ Add assertions for what the user should see to the generated spec, then [set goa
 - [Test a frontend from local recording to Cloud replay](./local-to-cloud.md) uses the mock-lab demo shop for API mocking, live API comparison, failure diagnosis, heal, and a Speedscale Cloud report.
 - [Write journeys](./write-journeys.md): what a spec needs, how steps are named, and how to start a journey signed in.
 - [Check prices with a CSV](./scenarios.md): run one journey for many products, quantities and discounts, and check each total to the cent.
+- [Review page content](./page-review.md): find typos, wrong prices, covered text and other mistakes no assertion checks for.
 - [Set browser test goals](./set-goals.md): choose acceptance criteria, add them in the UI, save a reusable config, and interpret a missed goal.
 - [Playwright config and run settings](./playwright-config.md): your own config, browsers and devices, retries, video, sharding, screenshot baselines and accessibility scans.
 - [Explore and heal journeys](./explore-and-heal.md): write a journey from a recorded user session, and repair one whose element moved.

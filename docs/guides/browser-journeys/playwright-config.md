@@ -112,6 +112,11 @@ In the dashboard, the Replay form shows the browsers, devices, retries, flaky ha
 | `--browser-a11y-disable-rules color-contrast` | `accessibility.disableRules` | axe rules to leave out. |
 | `--browser-a11y-fail-on serious` | `accessibility.failImpact` | Fail a journey with a violation of at least this impact. |
 | `--browser-recover` | `recover.enabled` | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recover during the run](./explore-and-heal.md#recover-during-the-run). |
+| `--browser-review` | `pageReview.enabled` | Look for mistakes on every page the journeys open. See [Review page content](./page-review.md). |
+| `--browser-review-fail-on high` | `pageReview.failConfidence` | Fail a journey with a new finding of at least this confidence: `high`, `medium` or `low`. |
+| `--browser-review-required` | `pageReview.required` | Fail a journey when the model did not review one of its pages. |
+| `--browser-review-note <text>` | `pageReview.notes` | Tell the model what is intended. Repeatable. |
+| `--browser-review-max-pages 20` | `pageReview.maxPages` | The most pages the model is asked about in one run. |
 | `--browser-workers <n>` | `workers` | Run this many journeys at once. Defaults to the config's `workers`, else `1`. `proxymock replay` only; in a cluster set the field. |
 | `--browser-update-snapshots <mode>` | none | `proxymock replay` only. Write the baselines the run produced into the journeys folder: `missing`, `changed` or `all`. See [Screenshots and ARIA snapshots](#screenshots-and-aria-snapshots). |
 

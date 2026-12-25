@@ -51,6 +51,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `roles` | list | none | Named sign-ins for journeys that run as different users, each applied to the Playwright projects it names. `storageState` stays the sign-in of every other project. See [Roles](#roles). |
 | `env` | map of string to string | none | Environment variables for Playwright, `globalSetup` and every journey, such as the username and password a login setup project types. See [Variables](#variables). |
 | `recover` | object | none | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recovery](#recovery). |
+| `pageReview` | object | none | Look for mistakes in the content of every page the journeys open. See [Page review](#page-review). |
 
 A journey replay normally runs with `cluster.replayMode` set to `generator-only`: the responder it needs runs inside the generator pod, so a separate responder deployment has nothing to answer.
 
@@ -135,6 +136,19 @@ Values that come from a secret or a token are replaced with `[redacted]` in the 
 
 `proxymock replay` asks the model its `--browser-recover-model` flag names. A cluster or cloud replay asks your Speedscale tenant's configured model; a replay without Speedscale cloud runs without recovery. Each journey's results list its recovered steps with the old and new locator. [Recover during the run](../../guides/browser-journeys/explore-and-heal.md#recover-during-the-run) explains the rules.
 
+## Page review
+
+| Field | Description |
+|---|---|
+| `pageReview.enabled` | Check every page the journeys open for raw template text, covered text, broken images and mixed currencies, and send each page's screenshot, text and API responses to a model that looks for typos, wrong amounts and other mistakes. |
+| `pageReview.failConfidence` | Fail a journey that has a new finding of at least this confidence: `high`, `medium` or `low`. Without it, findings are reported and only [goals](#goals) can fail the replay. |
+| `pageReview.required` | Fail a journey when the model did not review one of its pages. |
+| `pageReview.maxPages` | The most pages the model is asked about in one run. Defaults to 50. |
+| `pageReview.maxTime` | The most time spent asking the model in one run, such as `"300s"`. Defaults to 5 minutes. |
+| `pageReview.notes` | Notes that tell the model what is intended, such as `"product pictures are emoji"`. |
+
+`proxymock replay` asks the model its `--browser-review-model` flag names. A cluster or cloud replay asks your Speedscale tenant's configured model, which must read images. Without a model, the checks that need none still run, and each page is reported as not reviewed. [Review page content](../../guides/browser-journeys/page-review.md) explains the findings, what is sent to the model and how to accept a finding.
+
 ## Roles
 
 | Field | Description |
@@ -185,4 +199,4 @@ Every role and identity is resolved and its tokens minted before the first journ
 
 Start with [Set browser test goals](../../guides/browser-journeys/set-goals.md) to choose acceptance criteria, configure them in the UI and reuse them from the CLI.
 
-A journey replay reports the `browserJourneyPassPct` and `browserMockMissCount` metrics, web vitals metrics such as `browserLcpP95`, `browserInpP95` and `browserTtiP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all. A goal can hold a vital to a fixed limit or to the previous release; see [Compare with the previous release](../../guides/browser-journeys/read-results.md#compare-with-the-previous-release).
+A journey replay reports the `browserJourneyPassPct` and `browserMockMissCount` metrics, web vitals metrics such as `browserLcpP95`, `browserInpP95` and `browserTtiP95` and, when it scans, accessibility metrics such as `browserA11yCriticalCount` or, when it reviews its pages, page review metrics such as `browserReviewNewHighCount`, which [goals](./goals.md) can use. [Read the results](../../guides/browser-journeys/read-results.md#goals) lists them all. A goal can hold a vital to a fixed limit or to the previous release; see [Compare with the previous release](../../guides/browser-journeys/read-results.md#compare-with-the-previous-release).
