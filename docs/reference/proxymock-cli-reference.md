@@ -1224,11 +1224,42 @@ Write and repair Playwright browser journeys with the frontend's API calls answe
 
 **Available subcommands**
 
+- `affected` - List the journeys your code changes can affect
 - `create` - Have a model write a Playwright journey from a description
 - `discover` - Find an app's journeys without a recording and plan its tests
 - `explore` - Write a Playwright journey that makes a recorded user's API calls
 - `heal` - Propose a new locator for a journey step whose element moved
 - `record` - Record a frontend's backend while its journeys run, as an isolation test
+
+### `journeys affected`
+
+List the journeys the code changes since a branch can affect, with the reason for each, and the ones they cannot. Nothing is run. The journeys directory defaults to the recording's with `--in`, else the workspace's `proxymock/journeys`. See [Run only the journeys a change can affect](/guides/browser-journeys/affected-journeys.md).
+
+**Usage**
+
+```bash
+proxymock journeys affected [JOURNEYS_DIR] [flags]
+```
+
+**Examples**
+
+```bash
+proxymock journeys affected ./e2e
+proxymock journeys affected ./e2e --since origin/release
+proxymock journeys affected --in proxymock/recorded-app --json
+```
+
+**Flags**
+
+- `--browser-devices strings` - Devices the journeys run on, as given to the replay
+- `--browser-engines strings` - Browsers the journeys run in, as given to the replay
+- `--browser-project strings` - List only these projects of the journeys' `playwright.config`
+- `--in strings` - Recording whose journeys to list (repeatable)
+- `--json` - Write the result as JSON
+- `--passing-run stringArray` - Output directory of an earlier run whose journeys passed, beside the workspace's results (repeatable)
+- `--since string` - Branch or commit to count changes from (default the pull or merge request's target branch, else `origin`'s default branch)
+
+`proxymock replay --browser` and `proxymock journeys run` make the same choice with `--browser-affected`, `--browser-changed-since` and `--browser-passing-run`.
 
 ### `journeys create`
 
@@ -1587,6 +1618,7 @@ proxymock ci init gitlab --in proxymock/recorded-web --browser proxymock/recorde
 
 - `--app-command string` - Command that starts your application in the pipeline
 - `--app-port int` - Port your application listens on (default `8080`)
+- `--browser-affected` - With `--browser`, run only the journeys a pull or merge request's changes can affect
 - `--browser string` - Directory of Playwright journeys, relative to the repository root, to run against the application (your frontend) instead of the recorded requests
 - `--dry-run` - Print the files instead of writing them
 - `--force` - Replace an existing pipeline file

@@ -540,12 +540,25 @@ To share a run as a Speedscale cloud report with the Journeys tab and its histor
 | `browser-fail-on-flaky` | Count a journey that passed only on a retry as failed. |
 | `browser-video` | `off`, `on`, `retain-on-failure` or `on-first-retry`. |
 | `browser-shard` | One share of the journeys as `INDEX/TOTAL`, to split them across jobs. |
+| `browser-affected` | On a pull or merge request, run only the journeys its changes can affect. |
 | `browser-args` | More `proxymock replay` flags, such as `--browser-viewport 1280x720`. |
 | `heal` | Open a pull request or merge request with healed locators when a journey fails because its element moved. |
 | `check` (GitHub) | Report the result as a check run named proxymock on the tested commit. |
 | `screenshots-pr` (GitHub), `screenshots-mr` (GitLab) | Open a pull request or merge request with the new images when journeys fail on a screenshot comparison. |
 
 `proxymock ci init github --browser e2e/journeys` writes a pipeline with `browser` set. The [run settings](../../guides/browser-journeys/playwright-config.md#run-settings) page explains each setting.
+
+### Run only the affected journeys
+
+With `browser-affected: true`, a pull or merge request runs only the journeys its changes can affect. Its summary lists the ones left out and why. A journey that cannot be judged runs, and pipelines on other branches run every journey. [Run only the journeys a change can affect](../../guides/browser-journeys/affected-journeys.md) explains how the choice is made and how to add rules for backend code.
+
+The choice goes by the newest run in which every journey ran and passed, which the job keeps in the Actions cache or the GitLab job cache. Run the pipeline on the default branch too, so a new pull request has one. Until then, every journey runs.
+
+The changes are counted from the commit the branch shares with its target. The job fetches the history itself when the checkout is shallow. On GitLab, the image needs `git`.
+
+GitLab keeps separate caches for protected branches by default, so a merge request cannot read the default branch's. Its first pipeline then runs every journey, and later ones choose from that run. To choose from the first pipeline on, either turn off **Use separate caches for protected branches** in the project's CI/CD settings, or commit a recording made with [`proxymock journeys record`](../../guides/browser-journeys/isolation-test.md#record-the-test), which carries what its journeys reached.
+
+`browser-affected` cannot be combined with `browser-shard`. `proxymock ci init github --browser e2e/journeys --browser-affected` writes the workflow with it on.
 
 ### Heal journeys as a pull request
 
