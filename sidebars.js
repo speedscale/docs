@@ -160,7 +160,8 @@ const sidebars = {
             "guides/client-sdk-prompt",
             "proxymock/getting-started/quickstart/live-tail/index",
             "proxymock/guides/observability",
-            "proxymock/guides/trace-without-traces"
+            "proxymock/guides/trace-without-traces",
+            "proxymock/guides/cause-links"
           ],
           "collapsed": true
         },
