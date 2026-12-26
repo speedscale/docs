@@ -1,5 +1,5 @@
 ---
-description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state and passkeys, tokens, roles, variables and authenticator codes, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
+description: "Reference for the generator.browser section of a Speedscale test config, which runs Playwright browser journeys instead of recorded requests: journeys, base URL, workers, proxy and responder settings, blocked URLs, timeout, storage state and passkeys, tokens, roles, variables, authenticator codes and emailed codes, and the run settings that choose browsers, devices, projects, retries, video, shards and emulation."
 sidebar_position: 5
 ---
 
@@ -50,6 +50,7 @@ The `generator.browser` section turns a replay into a browser journey replay: th
 | `tokens` | list | none | Tokens minted once before the journeys start, for `${{token:<name>}}` in the storage state. See [Tokens](#tokens). |
 | `roles` | list | none | Named sign-ins for journeys that run as different users, each applied to the Playwright projects it names. `storageState` stays the sign-in of every other project. See [Roles](#roles). |
 | `env` | map of string to string | none | Environment variables for Playwright, `globalSetup` and every journey, such as the username and password a login setup project types. See [Variables](#variables). |
+| `inboxes` | list | none | Mailboxes the journeys read sign-in codes and links from. See [Inboxes](#inboxes). |
 | `recover` | object | none | Let a step whose locator lost its element carry on with a replacement a model suggests. See [Recovery](#recovery). |
 | `pageReview` | object | none | Look for mistakes in the content of every page the journeys open. See [Page review](#page-review). |
 
@@ -127,6 +128,20 @@ Each token is minted once, before the first journey starts, and is not refreshed
 
 Values that come from a secret or a token are replaced with `[redacted]` in the journeys' steps, errors and recorded requests. The authenticator keys are written to a file only the generator can read and removed after the run. [Sign in through the login page](../../guides/browser-journeys/write-journeys.md#sign-in-through-the-login-page) has a worked example.
 
+## Inboxes
+
+| Field | Description |
+|---|---|
+| `inboxes[].name` | Names the two variables every journey gets: `SHOP_MAIL` sets `SHOP_MAIL_ADDRESS` and `SHOP_MAIL_URL`. The same names are reserved as for `env`. |
+| `inboxes[].address` | Where the app sends the email. |
+| `inboxes[].unique` | Give every attempt at a journey an address of its own by adding a tag, such as `qa+3f9a1c07@shop.example.com`. Defaults to `false`. |
+| `inboxes[].imap` | The mailbox, read over IMAP: `server` (a host, with a port when it is not the usual one), `username`, `password`, `folder` (default `INBOX`) and `security` (`tls`, the default, `starttls`, or `none`). |
+| `inboxes[].mailpit` | A Mailpit test mail server instead: `url`, and `username` and `password` when it asks for them. |
+| `inboxes[].timeout` | How long a journey waits for an email, such as `"90s"`. Defaults to 60 seconds. Added to every journey's own timeout. |
+| `inboxes[].codePattern` | A regular expression that finds the code, when the built-in rules pick the wrong one. Its first group, or else the whole match, is the code. |
+
+A username or password can be or contain a `${{secret:name/key}}` reference. A GET of the inbox's URL answers with the next email as JSON: `code`, `link`, `links`, `subject`, `from` and `text`. Add `?subject=` with words of the subject to pick one email of several. Emailed codes and links are not redacted from the results; a code works once and for a few minutes. [Codes and links sent by email](../../guides/browser-journeys/write-journeys.md#codes-and-links-sent-by-email) has a worked example.
+
 ## Recovery
 
 | Field | Description |
@@ -191,6 +206,7 @@ Every role and identity is resolved and its tokens minted before the first journ
 | `randomSeed` | string | none | Makes `Math.random`, `crypto.randomUUID` and `crypto.getRandomValues` in the page return the same sequence on every page load. |
 | `frontendSockets` | list of strings | none | Paths of same-origin WebSockets that belong to the frontend, such as webpack-dev-server's `/ws`, which `enabled` connects to the frontend instead of refusing. Vite's, Next.js's, the Angular CLI's and sockjs-node's reload sockets are recognized without being listed. |
 | `frontendPaths` | list of strings | none | Paths of files the frontend serves itself, such as `/locales/`, which the page's same-origin fetches load from the frontend instead of the recording. A path matches whole segments: `/locales` matches `/locales/en.json`, not `/localesx`. These calls never reach the mocks, so never list an API path. `proxymock journeys record` writes the paths its recording shows are static files. |
+| `inboxes` | list | none | The emails each journey read from its [inboxes](#inboxes) while it was recorded. With `enabled`, journeys get these and no mailbox is opened. `proxymock journeys record` writes them. |
 | `recordedBaseUrl` | string | none | The frontend the recording was made against. The page's calls to its own origin are sent as if to it, and it is the base URL when the replay names none. |
 
 `proxymock replay` and `proxymock cluster replay start` set the same fields for one run with `--browser-isolated`, `--browser-clock`, `--browser-clock-running`, `--browser-random-seed` and `--browser-recorded-url`.
