@@ -100,6 +100,14 @@ Then [compare each release with the previous one](#compare-with-the-previous-rel
 
 A replay that [scans for accessibility violations](./playwright-config.md#accessibility-scans) shows, under each journey's steps, the violations its pages had, worst first. Each names the axe rule, linked to its explanation, its impact, the page and how many elements break it, with selectors for the first few. A journey whose pages had none says how many pages were scanned. Above the table, the tab shows the run's totals: violations, critical, serious and pages scanned. A journey that failed because of a violation at or above `failImpact` has an error that starts with `accessibility:`.
 
+## Page review
+
+A replay that [reviews page content](./page-review.md) counts its findings and the pages reviewed above the table, and marks each journey that has some, even one that passed. Expand the journey to see them. Each names the mistake, the text expected in its place, the page, how sure the review is, and whether it is new or was seen before. `the API returned it` means the wrong value is in an API response, not only on the page.
+
+![A finding in the Journeys tab: high confidence, amount $61.00, expected $16.00, on the cart page, new, "the API returned it", with Screenshot and Accept buttons](./images/report-page-review.png)
+
+Select **Screenshot** to see the page with the mistake outlined. Select **Accept** when the page is right as it is, and give the reason. Later replays in your tenant still report the finding but do not count it. **Count it again** undoes that. A journey that failed because of a finding has an error that starts with `page review:`, and one that failed because its pages were not reviewed has one that starts with `page review incomplete:`.
+
 ## History
 
 When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, how often it passed, and its flake rate over them. The flake rate counts the runs the journey passed only on a retry plus the times it went from passing to failing or back. A journey that passed on a retry, or flipped at least twice, is marked **Flaky**. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys. Each run in the strip also carries the journey's LCP, INP and TTI in that run, so a page that got slower shows where it started.
@@ -164,8 +172,11 @@ These metrics are available for goals on a journey replay:
 | `browserA11yViolationCount` | Accessibility violations across journeys, counting each rule once per page. Only when the run scans. |
 | `browserA11yCriticalCount`, `browserA11ySeriousCount` | Those of critical and of serious impact. |
 | `browserA11yPagesScanned` | The pages the scan checked. |
+| `browserReviewNewCount` | New [page review](./page-review.md) findings nobody accepted, each counted once per page. Only when the run reviews its pages. |
+| `browserReviewNewHighCount` | Those of high confidence. |
+| `browserReviewPagesReviewed`, `browserReviewPagesNotReviewed` | The pages a model reviewed, and the pages it did not. |
 
-The accessibility metrics are missing, not zero, when the run did not scan or could not load axe-core, so a goal on them fails rather than passing by accident.
+The accessibility metrics are missing, not zero, when the run did not scan or could not load axe-core, so a goal on them fails rather than passing by accident. The two page review finding counts are missing in the same way when no model reviewed a page.
 
 For example, to fail the replay when any journey fails or when p95 LCP is over 2.5 seconds:
 

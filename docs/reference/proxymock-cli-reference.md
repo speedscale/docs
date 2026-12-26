@@ -1409,6 +1409,40 @@ proxymock journeys quarantine release "checkout > pays by card"
 - `--all` - Include expired quarantines
 - `--json` - Write the list as JSON
 
+### `journeys findings`
+
+Accept [page review](/guides/browser-journeys/page-review.md) findings that are right as they are, such as a product name spelled its own way. Later replays still report an accepted finding, but it no longer counts and cannot fail a journey. Other text in the same place is a new finding. Accepted findings live in the workspace's `browser-accepted-findings.json`; commit it beside the journeys.
+
+**Usage**
+
+```bash
+proxymock journeys findings list [--json]
+proxymock journeys findings accept <finding id> --reason <why> [--in <replay output>]
+proxymock journeys findings revoke <finding id>
+```
+
+**Examples**
+
+```bash
+# accept a finding by the id the replay printed
+proxymock journeys findings accept 3f0c9a1b2d4e5f60 --reason "the brand spells it this way"
+
+# list what is accepted
+proxymock journeys findings list
+
+# make it count again
+proxymock journeys findings revoke 3f0c9a1b2d4e5f60
+```
+
+**Flags (accept)**
+
+- `--reason string` - Why it is right as it is (required)
+- `--in strings` - Replay output to find it in (default the workspace's results, newest first)
+
+**Flags (list)**
+
+- `--json` - Write the list as JSON
+
 ### `journeys heal`
 
 Run the journeys with the API answered from the recording and, for each that fails because an action's locator lost its element, propose a replacement that lets the journey pass with the same API calls as the newest replay where it passed. The heals are written to `journey-heal.diff` beside the journeys folder. With `--pr`, they are also proposed as a GitHub pull request or GitLab merge request into the base branch.
