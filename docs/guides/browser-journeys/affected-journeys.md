@@ -60,6 +60,8 @@ A replay in a git repository saves what each journey that passed reached: the so
 
 A new journey runs, and so does one with no passing run to compare with. When the frontend is served as a built bundle, proxymock cannot tell which source files a page loaded, so a change to one runs every journey unless a rule covers it.
 
+Pages a journey opens for a second user, or in `beforeAll`, count too. A browser that a spec launches itself, such as with `chromium.launch()`, is not seen, so that journey always runs. When a global setup launches one, every journey runs; sign in with a [setup project](https://playwright.dev/docs/auth) instead.
+
 ## Add rules for backend code
 
 A browser cannot see which backend file answers a call. Say so in `proxymock/browser-change-rules.json`, and commit it next to your journeys:
