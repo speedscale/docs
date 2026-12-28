@@ -255,6 +255,64 @@ To run the same setup project on your machine, set the variables yourself, with 
 SHOP_CODE=$(oathtool --totp -b "$SHOP_AUTHENTICATOR_KEY") npx playwright test
 ```
 
+### Codes and links sent by email
+
+For an app that emails a sign-in code, a magic link or a sign-up confirmation, name the mailbox those emails arrive in. The replay reads it for the journey. This needs proxymock newer than v2.5.1702 and, for a cluster replay, a Speedscale operator newer than that too.
+
+```json
+"browser": {
+  "enabled": true,
+  "inboxes": [
+    {
+      "name": "SHOP_MAIL",
+      "address": "qa@shop.example.com",
+      "unique": true,
+      "imap": {
+        "server": "imap.example.com",
+        "username": "qa@shop.example.com",
+        "password": "${{secret:qa-mail/password}}"
+      }
+    }
+  ]
+}
+```
+
+Every journey then gets two variables: `SHOP_MAIL_ADDRESS`, the address to type, and `SHOP_MAIL_URL`, which answers with the next email sent to it:
+
+```ts title="journeys/sign-in.spec.ts"
+import { test, expect } from '@playwright/test';
+
+test('signs in with an emailed code', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(process.env.SHOP_MAIL_ADDRESS!);
+  await page.getByRole('button', { name: 'Send code' }).click();
+
+  const mail = await (await fetch(process.env.SHOP_MAIL_URL!)).json();
+  await page.getByLabel('Code').fill(mail.code);
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+});
+```
+
+For a link, open it with `await page.goto(mail.link)`. The email also has `subject`, `from`, `text` and `links`, every link in it. When the app sends more than one email, pick one by words in its subject: `process.env.SHOP_MAIL_URL + '?subject=confirm'`. Use Node's `fetch` as above, not Playwright's `request`, which goes through the replay's proxy.
+
+The request waits until the email arrives, up to 60 seconds unless you set `timeout`, and that wait is added to the journey's own time limit. A journey only gets emails that arrived after it started, and each email once. When none arrives, or the mailbox refuses the sign-in, the journey's error says so.
+
+`unique` gives every journey an address of its own, such as `qa+3f9a1c07@shop.example.com`. Set it for sign-ups, which need a new address each time, and whenever journeys run at the same time, so one never reads another's code. Your mail server must deliver plus addresses to the mailbox, as Gmail and most others do, and your app must accept them.
+
+The mailbox can be:
+
+- **Any mailbox with IMAP and a password.** Gmail needs an [app password](https://support.google.com/accounts/answer/185833). Mailboxes that only accept OAuth, such as Microsoft 365, are not supported. Emails are not marked as read, moved or deleted.
+- **A [Mailpit](https://mailpit.axllent.org) test mail server** your test environment sends its email to. Set `"mailpit": { "url": "http://mailpit:8025" }` instead of `imap`.
+
+Use a mailbox made for tests: the replay can read everything in it. The machine or pod that runs the journeys must be able to reach the mail server. In a cluster replay, `${{secret:qa-mail/password}}` reads the `password` key of the Kubernetes Secret `qa-mail` in the namespace the replay runs in. Codes sent by SMS are not supported.
+
+If the wrong number is picked from an email, set `codePattern` to a regular expression for the code, such as `"Code: (\\d{6})"`.
+
+An [isolation test](./isolation-test.md#sign-in) opens no mailbox: it answers with the emails its recording run read.
+
+To run the same journey on your machine without a replay, set both variables yourself, with the URL of anything that answers with the same JSON.
+
 ### Single sign-on
 
 A login through your identity provider is a setup project too: it follows the redirect to the provider's page, signs in there and comes back with the session. Two things to check:

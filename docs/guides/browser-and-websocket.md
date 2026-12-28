@@ -25,7 +25,7 @@ Choose the workflow by what you want to verify. You can start on your machine wi
 | Task | What you get | Read more |
 | --- | --- | --- |
 | Write journeys | Record a journey with `proxymock record --browser`, explore a recorded user session into a spec, or describe a journey in plain language with `proxymock journeys create`. | [Write journeys](./browser-journeys/write-journeys.md), [Explore and heal journeys](./browser-journeys/explore-and-heal.md) |
-| Sign in | Storage state, fresh tokens per run, several roles and users, authenticator codes, passkeys, and single sign-on. | [Start signed in](./browser-journeys/write-journeys.md#start-signed-in) |
+| Sign in | Storage state, fresh tokens per run, several roles and users, authenticator codes, emailed codes and links, passkeys, and single sign-on. | [Start signed in](./browser-journeys/write-journeys.md#start-signed-in) |
 | Isolate the frontend | Answer the frontend's API calls from the recording, including calls to its own origin, or send them to the real APIs and name the calls that changed. | [Mocks and real APIs](./browser-journeys/mocks-and-real-apis.md) |
 | Run anywhere | Your machine, a cluster from your kubeconfig, a registered cluster through Speedscale Cloud, the dashboard, CI, preview deployments, and coding agents over MCP. | [Where journeys run](./browser-journeys/index.md#where-journeys-run) |
 | Cover more browsers | Your own `playwright.config`, Chromium, Firefox and WebKit, devices, retries, video, and sharding across CI jobs. | [Playwright config and run settings](./browser-journeys/playwright-config.md) |
