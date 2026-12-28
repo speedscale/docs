@@ -377,7 +377,7 @@ Only a control that declines or closes is used, such as **No thanks**, **Reject 
 
 - its only controls accept something, such as **I agree**, **Allow** or **Buy now**
 - it asks for a password or a card
-- its text says that closing it accepts something
+- its text speaks of accepting something, no button declines it, and accepting is not tied to signing up or to another button
 - it asks a question, with a **Cancel** button or as an alert dialog
 
 Add a step that answers such a pop-up, or name its button with `speedscale:dismiss`, which clicks that button whatever it accepts.
