@@ -68,7 +68,7 @@ The Job runs alongside the replay. A short replay can finish first. Check the re
 3. Add a replay task for the target workload and select the test config with your readiness policy. The operator scans the replay image automatically.
 4. Select **Run now** and check the report for the **Trivy image** result under **Dependencies**. For a private application image, verify that the scanner can pull it with the configured registry credentials.
 
-A completed replay can still have a **Not ready** verdict. A schedule's **On failure** notification only catches task errors. For an automated release decision, wait for the scan result on that report and then read the updated verdict. Treat a missing result as incomplete if your policy requires scanning.
+A completed replay can still have a **Not ready** verdict. A schedule's **On failure** notification covers a replay that could not run, missed its goals or had a failed browser journey, not the readiness verdict. For an automated release decision, wait for the scan result on that report and then read the updated verdict. Treat a missing result as incomplete if your policy requires scanning.
 
 ## Interpret the grade
 

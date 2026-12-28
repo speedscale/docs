@@ -43,6 +43,10 @@ must have recorded traffic during the window specified or the snapshot will fail
 Runs a replay, generating a report, from an existing snapshot. The replay may
 use an existing snapshot, or one created from a previous action.
 
+The action succeeds when the replay meets its goals and, if it ran [browser journeys](/guides/browser-journeys/run-in-cluster#on-a-schedule), every journey passed. A replay that misses its goals or has a failed journey is recorded as a failure, which **Run history** and an **On failure** notification both show. The actions after it still run, so a later action can turn capture off or start another replay.
+
+A replay that could not run, or was canceled, stops the schedule unless **Continue on failure** is on.
+
 ### Sidecar
 
 :::warning Legacy capture action
@@ -75,12 +79,14 @@ Sends a notification when the action is reached during execution. Place this
 action anywhere in the sequence, for example at the end to report the overall
 outcome, or immediately after a replay to alert on test failures.
 
+A Notify action still runs when an earlier action stops the schedule, or when the schedule runs out of time. The other remaining actions are skipped.
+
 #### Trigger conditions
 
 | Trigger | When it fires |
 |---------|---------------|
 | **Always** (default) | Every time the action is reached, regardless of prior results |
-| **On failure** | Only when at least one earlier action in the job recorded an error |
+| **On failure** | Only when at least one earlier action failed, including a replay that missed its goals or had a failed browser journey |
 | **On success** | Only when all earlier actions completed without error |
 
 #### Channels
@@ -96,7 +102,20 @@ body is a structured JSON object:
   "start_time": "2024-05-01T15:00:00Z",
   "status": "failure",
   "failed_tasks": [
-    { "index": 1, "message": "Error: report completed with errors: [timeout]" }
+    {
+      "index": 1,
+      "message": "Error: the replay missed its goals: browserJourneyPassPct >= 100; 1 browser journey failed: shopper checks out (checkout.spec.ts:12)"
+    }
+  ],
+  "failed_journeys": [
+    {
+      "report_id": "def456",
+      "title": "shopper checks out",
+      "file": "checkout.spec.ts",
+      "line": 12,
+      "failed_step": "Expect \"toBeVisible\" getByRole('button', { name: 'Checkout' })",
+      "error": "Error: expect(locator).toBeVisible() failed"
+    }
   ],
   "snapshot_id": "abc123",
   "report_id": "def456",
@@ -104,6 +123,8 @@ body is a structured JSON object:
   "report_url": "https://app.speedscale.com/reports/def456"
 }
 ```
+
+`failed_journeys` lists every browser journey that failed, and is left out when none did. A message names the first 10.
 
 To pass additional headers (for example, an authorization token) use the
 **Headers** field when configuring the action.
@@ -125,6 +146,7 @@ Available template variables:
 | `{{.StartTime}}` | Execution start time (UTC) |
 | `{{.Status}}` | `success` or `failure` |
 | `{{.FailedTasks}}` | Slice of failed actions; each has `.Index` and `.Message` |
+| `{{.FailedJourneys}}` | Slice of failed browser journeys; each has `.Title`, `.File`, `.Line`, `.FailedStep`, `.Error` and `.ReportID` |
 | `{{.SnapshotID}}` | ID of the most recent snapshot created in this run |
 | `{{.ReportID}}` | ID of the most recent replay report created in this run |
 | `{{.ScheduleURL}}` | Link to this schedule in the Speedscale dashboard |
@@ -138,18 +160,20 @@ Available template variables:
 3. Set **Message template** to a string such as:
 
    ```
-   *{{.JobID}}* finished with status *{{.Status}}*
+   *{{.JobID}}* finished with status *{{.Status}}*{{range .FailedTasks}}
+   {{.Message}}{{end}}
    Started: {{.StartTime}}
    Schedule: {{.ScheduleURL}}{{if .ReportURL}}
    Report: {{.ReportURL}}{{end}}
    ```
 
-   The dashboard's **Use Slack default** button pre-fills this template for you.
+   The dashboard's **Use Slack default** button pre-fills this template for you. A failed action's message says why it failed and names the browser journeys that failed.
 
-   For failure details you can iterate over `FailedTasks`:
+   To say more about each journey, iterate over `FailedJourneys`:
 
    ```
-   *{{.JobID}}* failed: {{range .FailedTasks}}task {{.Index}}: {{.Message}} {{end}}
+   *{{.JobID}}* failed{{range .FailedJourneys}}
+   {{.Title}}: {{.FailedStep}} {{.Error}}{{end}}
    ```
 
 Slack validates that the posted JSON contains a `text` field and returns
@@ -159,7 +183,5 @@ posting to Slack.
 **Email** support is coming in a future release.
 
 :::tip
-Combine the Notify action with **On failure** and `continue_on_failure` enabled
-to get an alert any time a scheduled replay misses its goals without stopping
-the rest of the job.
+Add a Notify action with **On failure** after a replay to get an alert any time the scheduled replay misses its goals or a browser journey fails.
 :::

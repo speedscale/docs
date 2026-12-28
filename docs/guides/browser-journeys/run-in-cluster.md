@@ -1,6 +1,6 @@
 ---
 title: Run journeys in a cluster
-description: "Run Playwright journeys as a Kubernetes replay against a deployed frontend: start it with proxymock cluster replay start --browser, with or without Speedscale cloud, or from the dashboard's replay launcher on a snapshot that carries journeys."
+description: "Run Playwright journeys as a Kubernetes replay against a deployed frontend: start it with proxymock cluster replay start --browser, with or without Speedscale cloud, from the dashboard's replay launcher on a snapshot that carries journeys, or on a schedule that alerts when one fails."
 sidebar_position: 3
 ---
 
@@ -90,6 +90,25 @@ The run panel beside the launcher shows the `proxymock cluster replay start --br
 ![Expanded Test settings showing browser run controls and pass goals](./images/launcher-test-settings.png)
 
 Changes under **Test settings** apply to this run. **Save as test config** keeps them for future runs.
+
+## On a schedule
+
+A [schedule](/concepts/schedules) runs the journeys at the times you choose and tells you when one fails. It needs a snapshot that [carries the journeys](#from-the-dashboard) and a saved test config that turns them on.
+
+1. Save a test config with **Save as test config** in the replay launcher, or push one like the [example below](#in-a-test-config). Include the **Browser journeys passing** goal.
+2. In **Schedules**, select **Create schedule** and choose an interval or enter a cron expression.
+3. Add a **Replay** action. Choose the snapshot, the cluster, the frontend's own namespace and workload, and the saved test config. The journeys open the frontend through that workload's Service.
+4. Add a **Notify** action after it, set to **On failure**, with the webhook to call. For Slack, select **Use Slack default**.
+5. Save the schedule, then open it and select **Run now** to check it.
+
+The alert names each journey that failed, with its spec file and line, and links to the report:
+
+```text
+nightly-journeys finished with status failure
+Error: the replay missed its goals: browserJourneyPassPct >= 100; 1 browser journey failed: shopper sees a checkout button (checkout.spec.ts:3)
+```
+
+A failed journey sends the alert even when the test config has no goal that counts journeys. A flaky journey that passed on a retry does not, unless **Fail the run when a journey is flaky** is on. A quarantined journey never does. [Notify](/concepts/schedules#notify) covers the webhook payload and message templates.
 
 ## From a coding agent
 
