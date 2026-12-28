@@ -152,6 +152,7 @@ proxymock journeys quarantine release "shopper checks out"
 | `--browser-ignore-https-errors` | off | Accept any TLS certificate, needed when the proxy intercepts HTTPS. |
 | `--browser-block <glob>` | none | Abort requests matching this URL glob in the browser, for analytics and chat scripts. Repeatable. |
 | `--browser-update-snapshots <mode>` | none | Write the screenshot and ARIA baselines the run produced into the journeys folder: `missing`, `changed` or `all`. |
+| `--browser-affected` | off | Run only the journeys your code changes can affect. See [Run only the journeys a change can affect](./affected-journeys.md). |
 | `--upload` | off | After the run, upload it to Speedscale cloud as a report whose Browser Journeys tab shows it. See [Upload a local run to Speedscale](./upload-local-runs.md). |
 | `--upload-traces` | off | With `--upload`, upload Playwright traces and videos too. They are not scrubbed. |
 

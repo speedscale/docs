@@ -615,6 +615,7 @@ const sidebars = {
                 "guides/browser-journeys/playwright-config",
                 "guides/browser-journeys/explore-and-heal",
                 "guides/browser-journeys/run-locally",
+                "guides/browser-journeys/affected-journeys",
                 "guides/browser-journeys/upload-local-runs",
                 "guides/browser-journeys/run-in-cluster",
                 "guides/browser-journeys/read-results",
