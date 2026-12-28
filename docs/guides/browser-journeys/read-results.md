@@ -28,13 +28,13 @@ The top of the tab counts the journeys that passed, failed and were skipped. Eac
 
 | Column | Shows |
 |---|---|
-| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. A journey that [recovered](./explore-and-heal.md#recover-during-the-run) a lost locator lists each recovered step with the old and new locator. When the journey failed because the new locator could not be confirmed, the step says **Repair rejected**: do not copy that locator into the journey. |
+| Result | **Passed**, **Failed** or **Skipped**, as Playwright reported it. A journey that ran out of time says **Timed out**. A journey that failed and then passed on a retry is marked flaky, with how many attempts it took. A journey that [recovered](./explore-and-heal.md#recover-during-the-run) a lost locator lists each recovered step with the old and new locator. When the journey failed because the new locator could not be confirmed, the step says **Repair rejected**: do not copy that locator into the journey. A journey that closed a [pop-up](./write-journeys.md#pop-ups-a-journey-does-not-name) names it with the button that closed it, and one that used a [substitute](./write-journeys.md#items-that-are-out-of-stock) names both items. |
 | Journey | The test's title, with the first line of its error when it failed, its likely cause, and what to do about it. A journey that ran a [CSV row](./scenarios.md) also names the product, and any amount that was wrong or not checked. When the journeys ran in named projects, the title starts with the project, such as `[firefox] shopper checks out`. |
 | Spec | The spec file and line the test starts on. |
 | Duration | How long the journey ran. |
 | Requests | How many requests the browser made during the journey. |
 
-Use the likely cause as a starting point for investigation. With **Environment**, check whether the browser started and could reach the frontend. With **Mock gap**, inspect the call that the recording could not answer. With **App regression**, check for a changed API response, a frontend change, or a test that needs to be updated after an intentional change. With **Test needs repair**, the test can no longer find an element; see [Heal a journey whose element moved](./explore-and-heal.md#heal-a-journey-whose-element-moved). With **Undetermined**, no API response shows whether the page or the expected value is wrong.
+Use the likely cause as a starting point for investigation. With **Environment**, check whether the browser started and could reach the frontend. With **Mock gap**, inspect the call that the recording could not answer. With **App regression**, check for a changed API response, a frontend change, or a test that needs to be updated after an intentional change. With **Test needs repair**, the test can no longer find an element, a pop-up covers it, or the item is out of stock. For an element that moved, see [Heal a journey whose element moved](./explore-and-heal.md#heal-a-journey-whose-element-moved). With **Undetermined**, no API response shows whether the page or the expected value is wrong.
 
 ## Next steps
 
@@ -42,7 +42,7 @@ Under the counts, **Next steps** lists what this report suggests doing, read fro
 
 | Row | Appears when | What it offers |
 |---|---|---|
-| Heal | A journey failed with every call answered as recorded. | **Heal…** for the journey, or a pointer to **Heal** on each failed journey when several failed. A mock gap or a changed API is not a locator problem, so those journeys are left out, and so is a journey whose page showed a wrong price. |
+| Heal | A journey failed with every call answered as recorded. | **Heal…** for the journey, or a pointer to **Heal** on each failed journey when several failed. A mock gap or a changed API is not a locator problem, so those journeys are left out, and so is a journey whose page showed a wrong price, one a pop-up stopped, or one whose item was out of stock. |
 | Record | A journey made calls the recording does not have. | The `proxymock journeys record` and `proxymock cloud push snapshot` commands that record those calls and push them with the journeys. |
 | Quarantine | A journey is flaky in this run or in its [history](#history), and no quarantine covers it. | A pointer to **Quarantine** on the expanded journey. |
 | Real APIs | Every journey passed with its API calls answered from the recording. | **Open replay launcher**, to replay with **Answer the frontend's API calls from the recording** turned off. |

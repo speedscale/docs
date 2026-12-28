@@ -364,8 +364,59 @@ test('buys a hoodie', {
 | `speedscale:protect` | Names a request field that [heal](./explore-and-heal.md#the-same-product-and-quantity) and [recovery](./explore-and-heal.md#recover-during-the-run) must not change, besides SKU, product ID, variant ID and quantity. With `=value`, the field must have that value. |
 | `speedscale:require` | Names a call every run must make. A run that passes without making it fails. `*` stands for one path segment, as in `GET /orders/*`. |
 | `speedscale:dismiss` | The [selector](https://playwright.dev/docs/other-locators) of a button that closes a known banner. When the banner blocks an action, the journey clicks the button and carries on, and the results list each dismissal. |
+| `speedscale:popups` | With the value `keep`, leaves open the [pop-ups the journey does not name](#pop-ups-a-journey-does-not-name). |
+| `speedscale:substitute` | Allows [another item](#items-that-are-out-of-stock) when the journey's own is out of stock. |
 
 Give each rule its own annotation.
+
+## Pop-ups a journey does not name
+
+A newsletter offer or a survey can open over the page at any time. When one covers the element an action needs, the replay closes it and the action goes on. The results name the pop-up and the button that closed it.
+
+Only a control that declines or closes is used, such as **No thanks**, **Reject all** or a close icon. A pop-up stays open, and the journey fails naming it and why, when:
+
+- its only controls accept something, such as **I agree**, **Allow** or **Buy now**
+- it asks for a password or a card
+- its text says that closing it accepts something
+- it asks a question, with a **Cancel** button or as an alert dialog
+
+Add a step that answers such a pop-up, or name its button with `speedscale:dismiss`, which clicks that button whatever it accepts.
+
+A dialog the journey has clicked or typed in is part of the journey and is never closed. To test a pop-up that opens on its own, set `speedscale:popups` to `keep`. A browser's own `alert`, `confirm` and `prompt` dialogs are left to Playwright, which [dismisses them](https://playwright.dev/docs/dialogs) unless the journey handles them.
+
+Pop-ups are closed only when Speedscale runs the journeys. Under plain `npx playwright test`, a pop-up that covers an element still makes the action time out.
+
+## Items that are out of stock
+
+When a journey fails and the page says the item it needed is out of stock, the error says so, with the page's own words:
+
+```
+Error: Blue mug is out of stock: the page says "Sold out" (https://shop.example.com/products/mug)
+```
+
+To let the journey use another item instead, list what changes in the spec:
+
+```ts
+test('buys a mug', {
+  annotation: [
+    {
+      type: 'speedscale:substitute',
+      description: 'Blue mug => Green mug; /products/mug => /products/green-mug; $16.00 => $18.00',
+    },
+  ],
+}, async ({ page }) => {
+  // ...
+});
+```
+
+The journey then runs once more with those words replaced in its spec file. Include every word that differs, such as the name, the URL and the expected price. Add a second annotation to allow a second item, tried when the first is out of stock too.
+
+The journey passes when that attempt passes, and the results name both items. Without the annotation, a journey never switches to another item.
+
+Two limits apply:
+
+- Only the text of the spec file changes. Items that come from a [CSV](./scenarios.md) or a helper file are not replaced.
+- With mocks on, the recording must hold the substitute's calls too, or the second attempt fails on the missing ones.
 
 ## Keep journeys deterministic
 
