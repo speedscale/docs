@@ -1,20 +1,24 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { load } from "cheerio";
+import { DOMParser, parseHTML } from "linkedom";
 import { createIndex, close } from "pagefind";
 
 export async function buildSearch(buildDir = "build") {
   const root = path.resolve(buildDir);
-  const home = load(await fs.readFile(path.join(root, "index.html"), "utf8"));
-  const base = new URL(home('link[rel="canonical"]').attr("href")).pathname;
-  const sitemap = load(
-    await fs.readFile(path.join(root, "sitemap.xml"), "utf8"),
-    { xmlMode: true },
+  const { document: home } = parseHTML(
+    await fs.readFile(path.join(root, "index.html"), "utf8"),
   );
-  const urls = sitemap("url > loc")
-    .map((_, element) => sitemap(element).text())
-    .get();
+  const base = new URL(
+    home.querySelector('link[rel="canonical"]').getAttribute("href"),
+  ).pathname;
+  const sitemap = new DOMParser().parseFromString(
+    await fs.readFile(path.join(root, "sitemap.xml"), "utf8"),
+    "text/xml",
+  );
+  const urls = [...sitemap.querySelectorAll("url > loc")].map(
+    (loc) => loc.textContent,
+  );
   if (!urls.length) throw new Error("The docs sitemap has no URLs");
   const { index, errors } = await createIndex({
     excludeSelectors: [
@@ -41,22 +45,24 @@ export async function buildSearch(buildDir = "build") {
       );
       if (!filename.startsWith(root + path.sep))
         throw new Error(`URL outside build directory: ${location}`);
-      const $ = load(await fs.readFile(filename, "utf8"));
+      const { document } = parseHTML(await fs.readFile(filename, "utf8"));
       if (
-        $('meta[http-equiv="refresh" i]').length ||
-        /noindex/i.test($('meta[name="robots"]').attr("content") || "")
+        document.querySelector('meta[http-equiv="refresh" i]') ||
+        /noindex/i.test(
+          document.querySelector('meta[name="robots"]')?.getAttribute("content") ||
+            "",
+        )
       ) {
         throw new Error(`Non-indexable URL in docs sitemap: ${location}`);
       }
-      const main = $("main").first();
-      if (!main.length || !main.text().trim())
+      const main = document.querySelector("main");
+      if (!main || !main.textContent.trim())
         throw new Error(`No main content: ${location}`);
-      main
-        .attr("data-pagefind-body", "")
-        .attr("data-pagefind-filter", "section:Docs");
+      main.setAttribute("data-pagefind-body", "");
+      main.setAttribute("data-pagefind-filter", "section:Docs");
       const result = await index.addHTMLFile({
         url: "/" + relative,
-        content: $.html(),
+        content: document.toString(),
       });
       if (result.errors.length || !result.file)
         throw new Error(
