@@ -168,7 +168,9 @@ A model can judge an answer wrongly, more often when it is a small one. Read the
 
 `proxymock replay`, `proxymock journeys run` and `proxymock journeys record` take these flags.
 
-A replay in a cluster or in Speedscale cloud asks your tenant's configured model, and there is nothing to turn on. A cluster replay that runs without Speedscale cloud has no model to ask, so its answers are not judged.
+A replay in Speedscale cloud asks your tenant's configured model, and there is nothing to turn on. So does `proxymock cluster replay start --browser` with `--snapshot-source cloud`.
+
+Any other cluster run, which includes `proxymock journeys run --cluster`, works without Speedscale cloud and has no model to ask. Its answers are not judged, so a journey that checks one fails there. Run that journey on your own machine or in Speedscale cloud.
 
 The model gets the question, the answer, the criteria, the earlier turns and the facts, and nothing else from the page. Secrets are replaced with `[redacted]` first: the ones your test config names, and on your own machine the value of every `JOURNEY_*` environment variable of four characters or more. Text in an answer that tells the model how to judge is treated as part of the answer.
 
