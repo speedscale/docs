@@ -44,14 +44,14 @@ proxymock cluster capture status -n banking-app --workload banking-gateway
 proxymock cluster capture uninject -n banking-app --workload banking-gateway
 ```
 
-eBPF capture attaches to running pods, so `inject` does not restart the workload. `status` reads the annotations back and reports whether capture is on, whether the Java agent is enabled, which ports are excluded, and whether the workload looks like it runs a JVM. That JVM guess comes from the pod template and is advisory: it only tells you whether `--java-agent` would do anything.
+eBPF capture attaches to running pods, so `inject` does not restart a workload unless it already has a Speedscale sidecar. `status` reads the annotations back and reports whether capture is on, whether the Java agent is enabled, which ports are excluded, and whether the workload looks like it runs a JVM. That JVM guess comes from the pod template and is advisory: it only tells you whether `--java-agent` would do anything.
 
 Two flags shape what gets captured:
 
 - `--ignore-ports` leaves ports out of capture, for example a health-check port: `--ignore-ports 8080,9090`.
 - `--java-agent` also injects the Java agent for JVM workloads. Unlike eBPF injection, this **restarts the workload**, because the agent is added by the admission webhook and only loads into pods created after the change.
 
-`inject` is idempotent, and it clears any conflicting `sidecar.speedscale.com/*` annotations first so the two capture modes never coexist. Annotating a cluster that has no operator or nettap installed has no effect: the annotations record intent, and something in the cluster has to act on them.
+`inject` is idempotent, and it clears any conflicting `sidecar.speedscale.com/*` annotations first so the two capture modes never coexist. The operator then removes the sidecar, which **restarts the workload**. `uninject` clears them too, with the same effect. Annotating a cluster that has no operator or nettap installed has no effect: the annotations record intent, and something in the cluster has to act on them.
 
 ## Replay a recording inside the cluster {#replay}
 
@@ -137,4 +137,5 @@ So a freshly scaled workload can legitimately show fewer pods in the topology th
 
 - [Topology and cluster visibility](./observability.md) walks the same reads in `proxymock web`, with the workload drawer and Resources views.
 - [Explore and Replay Sessions Locally](./sessions.md) covers the local record-and-replay loop the in-cluster replay is built on.
+- Some MCP clients show the `cluster` tool's results as [a page you can click](../how-it-works/mcp.md#results-you-can-click).
 - The [proxymock CLI reference](/reference/proxymock-cli-reference.md#kubernetes-cluster-commands) lists every `cluster` flag, and the [MCP Tools reference](../how-it-works/mcp-tools.md) documents the `cluster` tool's actions.

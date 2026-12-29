@@ -106,6 +106,8 @@ Accepted all open recommendations: N filter-scoped chain(s) written into bluepri
 Projected match rate: ~40% -> 100%.
 ```
 
+In a client that shows [results you can click](../how-it-works/mcp.md#results-you-can-click), the same analysis appears as a list with **Accept** and **Undo** on each fix, so you can apply them yourself.
+
 Exact totals scale with how much traffic you drive; the shape — one group per endpoint, one fix per rotating value — is what matters.
 
 For ambiguous misses the agent digs deeper with `mocks` `action=similar`, which ranks a miss against the nearest recorded signatures and classifies each drifting field's cause (datetime, epoch, uuid, uuidv7, ulid, ksuid, xid, snowflake, objectid, jwt, trace-id, pii, opaque). The skill's playbook uses those causes to choose safely — e.g. a PII-classified lookup key gets `smart_replace_recorded` instead of a blind mask, and anything auth-shaped is surfaced to you rather than auto-accepted.
@@ -135,7 +137,7 @@ The agent pulls, analyzes, accepts fixes, and iterates exactly as above. When it
 | --- | --- |
 | `pull_report` | Pull a cloud replay report and its source snapshot into a local workspace |
 | `mocks` (`action=analyze`) | Report + projected match rates, recommendation groups with accept ids, drift summary |
-| `mocks` (`action=accept` / `action=undo`) | Accept or undo a fix by id (or `all=true`); reports the rate movement inline |
+| `mocks` (`action=accept` / `action=undo`) | Accept or undo a fix by `id`, several by `ids`, or accept every open one with `all=true`; reports the rate movement inline |
 | `mocks` (`action=similar`) | Per-miss deep dive: nearest recorded signatures and per-field drift causes |
 | `snapshot` (`action=push`) | Sync the tuned blueprint back to the cloud with the traffic |
 

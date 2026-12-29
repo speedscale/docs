@@ -357,6 +357,8 @@ The MCP server exposes one tool, `replay_debug`, that starts `proxymock replay -
 start a debug session against http://localhost:18080 from proxymock/recording, run to the first failure, tell me what failed, then finish
 ```
 
+Some clients show the session as [a page you can click](../how-it-works/mcp.md#results-you-can-click), with **Send next**, **Skip next**, **Run until** and **Finish**. The agent and the page drive the same session.
+
 The tool takes an `action`: `start`, `state`, `step`, `run_to`, `skip`, `jump`, `finish` or `abort`. `start` takes the same inputs as `replay_traffic` (`in-directory`, `test-against`, `out-directory`, `test_config`, `tests-filter`) plus `pause_on`, `idle_timeout` and `start_at`. `step` and `skip` take a `count`, `run_to` takes `until` or `to_end`, and `jump` takes `msg_num`. Load parameters are refused.
 
 What the agent reads back is text, so it can reason over it. The `run_to` result for this walkthrough ends with:

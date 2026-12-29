@@ -250,7 +250,7 @@ Every replay tool on the MCP server takes a `test_config` parameter with the sam
 The `test_config` MCP tool, and `test_config` on `replay_traffic`, are merged but not yet released. They ship in the first proxymock release after v2.5.1017.
 :::
 
-The `test_config` tool lets an agent author workspace configs with the same rules as the web editor. Files it writes open unchanged in the editor. It works offline with no Speedscale account and never reads or writes `~/.speedscale`.
+The `test_config` tool lets an agent author workspace configs with the same rules as the web editor. Files it writes open unchanged in the editor. It works offline with no Speedscale account and never reads or writes `~/.speedscale`. Some clients show a config as [a page you can click](../how-it-works/mcp.md#results-you-can-click), where you can change its goals and settings yourself.
 
 | Action | Does |
 |---|---|

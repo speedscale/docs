@@ -75,6 +75,28 @@ When interacting with AI assistants via MCP, you can use both **slash commands**
 
 Most modern AI applications support both approaches, and MCP enables seamless integration of both interaction styles. Try both to see which fits your workflow best!
 
+## Results you can click
+
+In clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), these tools show their result as a small page in the chat:
+
+| Page | Tools | What you can do there |
+|---|---|---|
+| Mock fixes | `mocks` | See the projected match rate, then **Accept** or **Undo** each fix. **Accept all** leaves out the fixes that could return another request's answer. They say why and have their own **Accept anyway** button. |
+| Response differences | `response_diff` | See what changed between two runs by endpoint. **Score by meaning** checks whether the responses still mean the same thing. |
+| Replay result | `score_replay`, `replay_traffic`, `cloud_replay`, `generate_report`, `pull_report` | Follow a running replay, then read its accuracy, mock match rate, goals, grades and latency. Open the mock fixes or the requests from there, or cancel a cloud replay. |
+| Traffic | `search_local_traffic`, `search_traffic`, `compare_rrpair_files`, `send_one`, `protos` | Filter requests, open one, send it to a running app, or compare two side by side. |
+| Changes to approve | `recommendations`, `dlp`, `detect_drift` | **Accept** or **Reject** each suggested change, test the rules that hide sensitive data and write redacted copies, or see which fields change between runs. |
+| Browser journeys | `browser_journeys` | Read each failed step, accept a finding with a reason, or quarantine a journey and release it. |
+| Snapshots and reports | `snapshot`, `cloud_replay` | Find a snapshot or a report in Speedscale cloud, then pull it or open its result. |
+| Test configs and plans | `test_config`, `test_config_inspect`, `test_plan` | Copy a built-in config, change its goals and settings, or delete yours. See which cases of a plan the recording covers and hand a gap to the agent. |
+| Step-by-step replay | `replay_debug` | Send, skip or resend one request at a time, run until something fails, set a variable, then finish and score. |
+| SQL, Kafka and causes | `sql_report`, `kafka_report`, `discover` | Read what changed in the queries, which consumer groups have problems, and which outbound call each request caused. |
+| Cluster | `cluster` | Browse workloads, logs and events, start and stop capture, and follow a replay in the cluster or cancel it. Each page names its cluster. |
+
+Ask in plain language, for example "show me the mock fixes for this workspace" or "list my latest replay reports". One page can open another, and **Back** returns to the one before.
+
+The agent still gets the full text result, and any other client shows only that text. The pages load nothing from the network, and a button does what the same tool call from the agent would do. Buttons that change a cluster, delete a config or stop a replay ask for a second click. Buttons that start with **Ask**, and a few others such as **Close this gap** and **Replay against it**, send a question to the agent instead. In a repository whose proxymock CI check protects its mock rules, **Accept** is refused with the reason.
+
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem', marginTop: '2rem' }}>
   <MCPProtocolCard />
   <AICodeGenerationCard />
