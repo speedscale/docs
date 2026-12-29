@@ -96,7 +96,7 @@ The command exits 0 whether or not it finds differences, and 2 when either run h
 
 ## For AI agents
 
-The `detect_drift` and `response_diff` MCP tools run the same analyses. `response_diff` can also score how similar each pair of responses is in meaning, which helps with prose or LLM-generated responses; see [Compare Response Meaning](./semantic-comparison.md). Parameters are in the [MCP tools reference](../how-it-works/mcp-tools.md).
+The `detect_drift` and `response_diff` MCP tools run the same analyses. `response_diff` can also score how similar each pair of responses is in meaning, which helps with prose or LLM-generated responses; see [Compare Response Meaning](./semantic-comparison.md). Some clients show the `response_diff` result as [a page you can click](../how-it-works/mcp.md#results-you-can-click). Parameters are in the [MCP tools reference](../how-it-works/mcp-tools.md).
 
 ## Which comparison to use
 

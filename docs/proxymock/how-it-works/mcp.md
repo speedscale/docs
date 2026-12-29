@@ -75,6 +75,24 @@ When interacting with AI assistants via MCP, you can use both **slash commands**
 
 Most modern AI applications support both approaches, and MCP enables seamless integration of both interaction styles. Try both to see which fits your workflow best!
 
+## Results you can click
+
+In clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), these tools show their result as a small page in the chat:
+
+| Page | Tools | What you can do there |
+|---|---|---|
+| Mock fixes | `mocks` | See the projected match rate, then **Accept** or **Undo** each fix. **Accept all** leaves out the fixes that could return another request's answer. They say why and have their own **Accept anyway** button. |
+| Response differences | `response_diff` | See what changed between two runs by endpoint. **Score by meaning** checks whether the responses still mean the same thing. |
+| Replay result | `score_replay`, `replay_traffic`, `cloud_replay`, `generate_report`, `pull_report` | Follow a running replay, then read its accuracy, mock match rate, goals, grades and latency. Open the mock fixes or the requests from there, or cancel a cloud replay. |
+| Traffic | `search_local_traffic`, `search_traffic`, `compare_rrpair_files`, `send_one`, `protos` | Filter requests, open one, send it to a running app, or compare two side by side. |
+| Changes to approve | `recommendations`, `dlp`, `detect_drift` | **Accept** or **Reject** each suggested change, test the rules that hide sensitive data and write redacted copies, or see which fields change between runs. |
+| Browser journeys | `browser_journeys` | Read each failed step, accept a finding with a reason, or quarantine a journey and release it. |
+| Snapshots and reports | `snapshot`, `cloud_replay` | Find a snapshot or a report in Speedscale cloud, then pull it or open its result. |
+
+Ask in plain language, for example "show me the mock fixes for this workspace" or "list my latest replay reports". One page can open another, and **Back** returns to the one before.
+
+The agent still gets the full text result, and any other client shows only that text. The pages load nothing from the network, and a button does what the same tool call from the agent would do. Buttons that start with **Ask** send a question to the agent instead. In a repository whose proxymock CI check protects its mock rules, **Accept** is refused with the reason.
+
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem', marginTop: '2rem' }}>
   <MCPProtocolCard />
   <AICodeGenerationCard />
