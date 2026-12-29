@@ -170,7 +170,14 @@ A model can judge an answer wrongly, more often when it is a small one. Read the
 
 A replay in Speedscale cloud asks your tenant's configured model, and there is nothing to turn on. So does `proxymock cluster replay start --browser` with `--snapshot-source cloud`.
 
-Any other cluster run, which includes `proxymock journeys run --cluster`, works without Speedscale cloud and has no model to ask. Its answers are not judged, so a journey that checks one fails there. Run that journey on your own machine or in Speedscale cloud.
+Any other cluster run works without Speedscale cloud and has no model to ask. Name one with `--browser-answer-model`, and proxymock judges the answers from your machine when the run ends:
+
+```bash
+proxymock journeys run ./journeys --url http://shop-frontend.shop:80 --cluster -n shop \
+  --browser-answer-model openai.gpt-5.6-luna
+```
+
+The model has to be reachable from your machine, not from the cluster. The verdicts are saved with the run in the cluster, so `proxymock cluster replay status` shows the judged result too. With `proxymock cluster replay start --browser`, add `--wait`. When you name no model, a journey that checks an answer fails there.
 
 The model gets the question, the answer, the criteria, the earlier turns and the facts, and nothing else from the page. Secrets are replaced with `[redacted]` first: the ones your test config names, and on your own machine the value of every `JOURNEY_*` environment variable of four characters or more. Text in an answer that tells the model how to judge is treated as part of the answer.
 
