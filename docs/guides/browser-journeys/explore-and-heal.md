@@ -135,6 +135,8 @@ Wrote proxymock/journeys/notebook-order.spec.ts; it passed a replay against the 
 It reads JOURNEY_PASSWORD from the environment.
 ```
 
+When the description says what an AI chat or a search should answer, the spec has a model judge the answer instead of comparing its text. See [Check AI chat and search answers](./check-ai-answers.md#have-a-model-write-the-check).
+
 | Flag | What it does |
 | --- | --- |
 | `--model <model>` | The model that plans the journey, such as `qwen3:14b` or `claude-sonnet-5-5`. |
@@ -163,7 +165,7 @@ proxymock journeys create "open the latest report and check its summary" --live 
 | --- | --- |
 | `--live` | Use the live backend, record its calls and check the spec against them. `--in` does not apply. |
 | `--allow-writes` | Let the model make calls that may change data. Only against a backend you can test against. |
-| `--reads <names>` | RPC method names that only read although they are not named like a read, such as `ServiceSaturation`, so they are not blocked. |
+| `--reads <calls>` | Calls that only read although they do not look like it, so they are not blocked: an RPC method name such as `ServiceSaturation`, or the path of a `POST` such as `/api/chat`, with `*` for a part that varies. |
 | `--block <pattern>` | A URL glob pattern of a third-party host to abort, such as `**/www.googletagmanager.com/**`. Repeat it for each host. |
 | `--record-to <dir>` | Where to record the live API calls (default `proxymock/created-<time>`). |
 
@@ -235,7 +237,7 @@ With `--author` the model clicks buttons and submits forms on the live backend, 
 | `--max-journeys <n>` | The most journeys the plan proposes (default 5). |
 | `--author` | Also write each planned journey against the live backend, recording its calls. |
 | `--allow-writes` | With `--author`, also write the journeys that change data, and let calls that may change data through. |
-| `--reads <names>` | With `--author`, RPC method names that only read although they are not named like a read. |
+| `--reads <calls>` | With `--author`, calls that only read although they do not look like it: an RPC method name, or the path of a `POST`. |
 | `--block <pattern>` | A URL glob pattern of a third-party host to abort in the crawl and each written journey. Repeat it for each host. |
 | `--record-to <dir>` | Where to record the live API calls (default `proxymock/discovered-<time>`). |
 | `--plan <file>` | Where to write the plan (default `proxymock/journey-plan.md`). |
@@ -396,7 +398,7 @@ The **Browser journeys** drawer on a snapshot lists its journey files and their 
 You need a snapshot of the backend the frontend calls, and a frontend the cluster can reach. The model is the one your Speedscale tenant has configured, so there is no key to enter. When the tenant has none, **Create journey** is disabled and says so.
 
 1. Open the snapshot, choose **More actions → Inspect data → Browser journeys**, then **Create journey**.
-2. Under **What the user does**, describe the journey, such as `Add a medium hoodie to the cart and place the order`. Under **What the page shows when it worked**, give the result to check, such as `The order confirmation with an order number`.
+2. Under **What the user does**, describe the journey, such as `Add a medium hoodie to the cart and place the order`. Under **What the page shows when it worked**, give the result to check, such as `The order confirmation with an order number`. For an AI chat or a search, say what a good answer must do, such as `The answer gives a limit of 30 days`.
 3. To run the journey once for each case, choose **Attach a CSV of cases**. Its `Scenario` column names each row; [Check prices with a CSV](./scenarios.md#write-the-csv) describes the other columns. The file can be up to 256 KB.
 4. If the journey signs in, open **Sign-in and other options** and add the password under **Sign-in secrets**, one `JOURNEY_<NAME>` per line, as a reference to a Kubernetes secret in the replay namespace: `JOURNEY_PASSWORD=${{secret:shop-login/password}}`. The model types it by name and never sees the value.
 5. Set the frontend URL under **Choose where to send traffic**, then start the replay.
@@ -404,8 +406,10 @@ You need a snapshot of the backend the frontend calls, and a frontend the cluste
 The report's **Journeys** tab lists the steps and checks in words. Before you choose **Add to snapshot**:
 
 - **Remove** leaves a step or check out. A later step may need the page an earlier one opened, and at least one check has to stay.
-- **Change** edits the text a check expects.
+- **Change** edits the text a check expects, or what an AI answer must do.
 - **View code** shows the Playwright test that is saved.
+
+When the journey checks an AI answer, the tab also shows what the app said and how your tenant's model judged it. An answer that misses a criterion does not keep you from adding the journey.
 
 With a CSV, the tab also lists the rows whose amounts disagree with the page, and those the snapshot has no recorded calls for.
 

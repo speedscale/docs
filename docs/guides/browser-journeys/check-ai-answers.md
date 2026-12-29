@@ -10,6 +10,29 @@ An AI assistant words its answer differently every time, so `toHaveText` cannot 
 
 This needs proxymock newer than v2.5.1711. An older version, or a cluster whose Speedscale operator is older, runs the journey and ignores the check.
 
+## Have a model write the check
+
+Describe the journey and what the answer has to do, and [`proxymock journeys create`](./explore-and-heal.md#write-a-journey-from-a-description) writes the spec:
+
+```bash
+proxymock journeys create "ask the assistant whether a used mug can be returned, it should say within 30 days" \
+  --live --reads /api/chat --url http://localhost:5173 --model openai.gpt-5.6-luna
+```
+
+`--reads` names the path the page posts the question to. Without it, `--live` blocks the call as one that may change data.
+
+The spec asks the question, waits until the answer has arrived and stopped changing, and attaches it with your criteria. The same model judges the answer once while the journey is checked:
+
+```text
+Not every answer passed. The app is wrong, or a criterion in the spec is:
+  "Can I return a used mug?" failed, the app said "Yes, within about 90 days we will take it back."
+    not met: gives a limit of 30 days. The answer gives a limit of about 90 days, not 30 days.
+```
+
+A journey is kept when its answer misses a criterion, because finding that is its job. Correct the criterion in the spec when the answer is right. In the dashboard, [**Create journey**](./explore-and-heal.md#create-a-journey-in-the-dashboard) does the same with your tenant's model.
+
+The rest of this page describes the check itself, for when you write or change one by hand.
+
 ## Ask and check
 
 Attach the question, the answer and the criteria to the test under the name `speedscale:answer`:

@@ -1297,7 +1297,7 @@ proxymock journeys create "buy the product and check the order total" --url http
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--name string` - Spec file name without .spec.ts (default from the description)
 - `--out string` - Journeys directory to write the spec to (default `proxymock/journeys`)
-- `--reads strings` - With `--live`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--reads strings` - With `--live`, calls that only read although they do not look like it: an RPC name such as `ServiceSaturation`, or the path of a POST such as `/api/chat`, with `*` for a part that varies
 - `--record-to string` - With `--live`, directory to record the live API calls to (default `proxymock/created-<time>`)
 - `--scenarios string` - CSV file with a `Scenario` column; the journey runs once for each row and checks its total ([Check prices with a CSV](/guides/browser-journeys/scenarios.md))
 - `--start string` - Page the journey starts on, relative to `--url` (default `/`)
@@ -1337,7 +1337,7 @@ proxymock journeys discover --url http://localhost:5173 --model qwen3:14b --mode
 - `--model-provider string` - Provider of `--model`: openai-compatible, openai, anthropic, bedrock or azure-openai (default openai-compatible with `--model-endpoint`, else bedrock)
 - `--out string` - Journeys directory to write specs to with `--author` (default `proxymock/journeys`)
 - `--plan string` - File to write the test plan to (default `proxymock/journey-plan.md`)
-- `--reads strings` - With `--author`, RPC method names that only read although not named like a read, such as `ServiceSaturation`
+- `--reads strings` - With `--author`, calls that only read although they do not look like it: an RPC name such as `ServiceSaturation`, or the path of a POST such as `/api/chat`, with `*` for a part that varies
 - `--record-to string` - Directory to record the live API calls to (default `proxymock/discovered-<time>`)
 - `--sign-in string` - Goal the model reaches before the crawl, such as "sign in as alice@example.com"
 - `--start string` - Page the crawl starts on, relative to `--url` (default `/`)
