@@ -611,6 +611,7 @@ const sidebars = {
                 "guides/browser-journeys/write-journeys",
                 "guides/browser-journeys/scenarios",
                 "guides/browser-journeys/page-review",
+                "guides/browser-journeys/check-ai-answers",
                 "guides/browser-journeys/set-goals",
                 "guides/browser-journeys/playwright-config",
                 "guides/browser-journeys/explore-and-heal",

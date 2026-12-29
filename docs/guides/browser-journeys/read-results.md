@@ -108,6 +108,10 @@ A replay that [reviews page content](./page-review.md) counts its findings and t
 
 Select **Screenshot** to see the page with the mistake outlined. Select **Accept** when the page is right as it is, and give the reason. Later replays in your tenant still report the finding but do not count it. **Count it again** undoes that. A journey that failed because of a finding has an error that starts with `page review:`, and one that failed because its pages were not reviewed has one that starts with `page review incomplete:`.
 
+## Answers
+
+A replay whose journeys [check AI chat or search answers](./check-ai-answers.md) counts the answers that passed, failed and were not judged above the table. Expand a journey to read each question, what the app answered, and the verdict on each criterion with its reason. A journey that failed for an answer has an error that starts with `answer check failed:`, `answer check cannot be used:` or `answer not judged:`.
+
 ## History
 
 When the snapshot has been replayed with journeys before, each journey shows a strip of its recent runs, oldest first, with the current report highlighted, how often it passed, and its flake rate over them. The flake rate counts the runs the journey passed only on a retry plus the times it went from passing to failing or back. A journey that passed on a retry, or flipped at least twice, is marked **Flaky**. Select a run in the strip to open that report's **Journeys** tab. An expanded journey names the last report it failed in, with the error. **Snapshot** spans the reports of this report's snapshot. **Service** spans the reports of its service instead, for pipelines that push a new snapshot on every run. The history covers up to the last 20 replays that ran journeys. Each run in the strip also carries the journey's LCP, INP and TTI in that run, so a page that got slower shows where it started.

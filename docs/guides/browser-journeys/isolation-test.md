@@ -44,6 +44,8 @@ The isolation test passes. Run it again with:
 
 When your journeys sign in, pass the test config that holds their sign-in with `--from`. Its storage state, roles, tokens and variables are used for the recording run and copied into the new test config.
 
+When your journeys [check AI answers](./check-ai-answers.md), name the model that judges them with `--browser-answer-model`, here and in every replay of the test on your machine. Without it the journeys fail, and nothing is recorded.
+
 > **Coding agent prompt**
 >
 > Use the browser-isolation-test skill to build an isolation test of this frontend from its Playwright journeys, record it against our local backend, and show me it passes with the backend stopped.

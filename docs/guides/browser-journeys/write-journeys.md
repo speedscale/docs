@@ -418,6 +418,10 @@ Two limits apply:
 - Only the text of the spec file changes. Items that come from a [CSV](./scenarios.md) or a helper file are not replaced.
 - With mocks on, the recording must hold the substitute's calls too, or the second attempt fails on the missing ones.
 
+## Answers that change every time
+
+An AI assistant or a search rarely gives the same text twice. Attach the answer with criteria in plain English, and a model judges it after the run. See [Check AI chat and search answers](./check-ai-answers.md).
+
 ## Keep journeys deterministic
 
 Third-party scripts such as analytics, chat widgets and error reporters make journeys slow and flaky, and their calls are rarely in a recording. Block them in the browser:
