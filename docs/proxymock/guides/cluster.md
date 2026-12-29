@@ -137,4 +137,5 @@ So a freshly scaled workload can legitimately show fewer pods in the topology th
 
 - [Topology and cluster visibility](./observability.md) walks the same reads in `proxymock web`, with the workload drawer and Resources views.
 - [Explore and Replay Sessions Locally](./sessions.md) covers the local record-and-replay loop the in-cluster replay is built on.
+- Some MCP clients show the `cluster` tool's results as [a page you can click](../how-it-works/mcp.md#results-you-can-click).
 - The [proxymock CLI reference](/reference/proxymock-cli-reference.md#kubernetes-cluster-commands) lists every `cluster` flag, and the [MCP Tools reference](../how-it-works/mcp-tools.md) documents the `cluster` tool's actions.

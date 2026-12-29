@@ -87,7 +87,7 @@ The spec is the workload's spec in `proxymock/applications/` when there is one, 
 | `--json` | Write the result as JSON |
 | `--fail-on-gaps` | Exit `1` unless the recording covers every case, which gates a pipeline on the plan being testable |
 
-The `test_plan` MCP tool runs the same check for a coding agent.
+The `test_plan` MCP tool runs the same check for a coding agent. Some clients show its result as [a page you can click](../how-it-works/mcp.md#results-you-can-click), with **Close this gap** on each case the recording does not cover.
 
 ## Replay with a plan
 
