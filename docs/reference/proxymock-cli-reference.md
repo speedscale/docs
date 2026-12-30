@@ -100,6 +100,7 @@ proxymock record --map 1443=https://httpbin.org:443
 - `--app-host string` - Host where your app is running (default `localhost`)
 - `--app-log-to string` - File path to redirect wrapped application output to
 - `--app-port uint32` - Port your app is listening on (default `8080`)
+- `--dlp-config string` - DLP rule applied to recorded traffic before it is written: `off`, a JSON file, or the id of a rule in the workspace's `proxymock/dlprules/` directory (default `llm-keys`, see [what is masked](/proxymock/guides/llm-simulation.md#what-is-masked))
 - `--health-port int` - Port to expose proxymock's own readiness endpoint
 - `--log-to string` - File path to redirect all proxymock output to
 - `-m, --map stringToString` - Create a reverse proxy mapping in the form `<LISTEN_PORT>=<BACKEND_HOST>:<BACKEND_PORT>` or `<LISTEN_PORT>=<PROTOCOL>://<BACKEND_HOST>:<BACKEND_PORT>`
@@ -149,6 +150,7 @@ proxymock mock --map 65432=localhost:5432
 - `--app-health-endpoint string` - Wait for an app health endpoint to return HTTP 200 before starting
 - `--app-log-to string` - File path to redirect wrapped application output to
 - `--chaos stringArray` - Inject scoped chaos as `'<filter query>:<effect>=<value>[,...]'`, such as latency, status, connection, bandwidth or body effects; see [chaos](/concepts/chaos.md)
+- `--dlp-config string` - DLP rule applied to mock results before they are written: `off`, a JSON file, or the id of a rule in the workspace's `proxymock/dlprules/` directory (default `llm-keys`, unless the test config sets a rule)
 - `--fault stringArray` - Inject faults as `'<regexp>:action=value[,...]'`; a rate alone injects intermittent 503s
 - `--grpc-streaming-immediate` - Send native gRPC stream messages immediately instead of with their recorded timing
 - `--pubsub-passes string` - Serve each Google Pub/Sub subscription's recorded messages this many times, or `loop` to serve them without end, each pass after the first with new ack IDs and message IDs (see [Google Pub/Sub](../guides/message-brokers/google-pubsub.md#serve-more-than-the-recorded-volume))

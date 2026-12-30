@@ -76,16 +76,18 @@ Check the files for credentials before you share or commit them. The next sectio
 
 ### What is masked
 
-`proxymock record` applies the `llm-keys` redaction rule unless you pass another one with `--dlp-config`. The rule changes only the saved files. The provider still receives the original credential.
+`proxymock record` and `proxymock mock` apply the `llm-keys` redaction rule to the traffic they save, unless you pass another rule with `--dlp-config`. For a mock run, that is the output in `proxymock/results/`. The rule changes only the saved files. The provider still receives the original credential. While you record, your application receives the original response. A mock returns the response as it was saved, so a masked token in it stays masked.
 
-| Destination | Masked in the recording |
+| Destination | Masked in the saved files |
 |---|---|
 | A known LLM provider host | The provider credential, whatever its format: the `Authorization`, `x-api-key`, `api-key` and `x-goog-api-key` headers, and the `key` query parameter |
+| `chatgpt.com` and `auth.openai.com` | Also every cookie value. Cookie names stay readable |
+| `auth.openai.com` | Also the login tokens `access_token`, `refresh_token`, `id_token` and `subject_token`, in form and JSON bodies |
 | Any host | Keys that start with `sk-proj-`, `sk-ant-`, `sk-svcacct-`, `sk-or-v1-` or `gsk_`, in headers, URLs and bodies |
 
 The known provider hosts are:
 
-- `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.x.ai`, `api.perplexity.ai`
+- `api.openai.com`, `chatgpt.com`, `auth.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.x.ai`, `api.perplexity.ai`
 - `api.mistral.ai`, `codestral.mistral.ai`, `api.groq.com`, `api.cohere.com`, `api.cohere.ai`, `api.deepseek.com`
 - `api.together.xyz`, `api.together.ai`, `api.fireworks.ai`
 - `generativelanguage.googleapis.com`, `aiplatform.googleapis.com`, `<region>-aiplatform.googleapis.com`
@@ -95,14 +97,19 @@ The known provider hosts are:
 These values are **not** masked:
 
 - Credentials sent to any other host, including your own application's tokens. They stay so that you can replay the recording.
-- Cookies and other headers, on every host.
+- Cookies on any host other than `chatgpt.com` and `auth.openai.com`, and other headers on every host.
+- Other ChatGPT login values, such as `accessToken` in a `chatgpt.com` JSON response or the OAuth `code` sent to `auth.openai.com`.
 - Secrets or personal data in prompts and responses.
+
+Logs are separate from saved traffic. With `-vv` or `-vvv`, proxymock can print a key that is in a URL.
+
+Recordings and results that you saved with an earlier version are not changed. To make masked copies of them, run [`proxymock dlp apply`](./local-rules.md#dlp) with your own rule. It does not accept the built-in `llm-keys` name, but the gateway rule in the next section masks the same values.
 
 To mask more, [write a DLP rule](./local-rules.md).
 
 ### Mask credentials for a custom gateway
 
-If your application reaches a model through your own gateway, such as LiteLLM on an internal hostname, the gateway is not a known provider host. Its bearer tokens are recorded in plaintext until you add the host to a rule.
+If your application reaches a model through your own gateway, such as LiteLLM on an internal hostname, the gateway is not a known provider host. Its bearer tokens are saved in plaintext until you add the host to a rule.
 
 Save this file as `proxymock/dlprules/my-gateway.json`, with your gateway's hostname:
 
@@ -117,10 +124,11 @@ Save this file as `proxymock/dlprules/my-gateway.json`, with your gateway's host
 }
 ```
 
-Then, from the directory that contains `proxymock/`, record with the rule:
+Then, from the directory that contains `proxymock/`, use the rule when you record and when you mock:
 
 ```bash
 proxymock record --app-port 8000 --dlp-config my-gateway
+proxymock mock --in ./proxymock --dlp-config my-gateway
 ```
 
 The hostname must match exactly, and subdomains are not included. A hostname alone matches every port. To match one port, use `host:port`. The rule also masks everything that `llm-keys` masks.
@@ -142,11 +150,13 @@ export https_proxy=http://localhost:4140
 
 When your application makes an LLM call, **proxymock** matches the request using [signature matching](/proxymock/how-it-works/signature.md) and returns the recorded response. If a request does not match any recording, it passes through to the real provider.
 
+A masked provider key does not stop a match. The mock also answers when your application sends a different key in a header or in the `key` query parameter.
+
 The result: your application behaves exactly as it did during recording, but with zero LLM cost and instant responses.
 
 ## Using in CI/CD
 
-After you check your recordings for credentials, commit them to your repository. Do not commit `proxymock/results/`: `proxymock mock` saves the requests it receives there and does not mask them. See the [recommended `.gitignore`](/proxymock/how-it-works/workspace-layout.md#recommended-gitignore).
+After you check your recordings for credentials, commit them to your repository. Do not commit `proxymock/results/`: each run writes new output there, and it can contain the values that are [not masked](#what-is-masked). See the [recommended `.gitignore`](/proxymock/how-it-works/workspace-layout.md#recommended-gitignore).
 
 In your CI pipeline, run **proxymock** in mock mode before starting your test suite:
 
