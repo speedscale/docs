@@ -72,7 +72,34 @@ ls proxymock/
 
 You will see RRPair files for each request/response pair. Open one to verify the LLM response was captured correctly. The files are plain text and human-readable.
 
-API keys and other sensitive headers are automatically redacted, so the captured data is safe to commit to version control.
+Recording uses the `llm-keys` redaction profile by default. It masks API keys and bearer tokens in requests to known LLM provider hosts, such as `api.openai.com` and `api.anthropic.com`, before the files are written. The provider still receives the original credential.
+
+On any other host, `llm-keys` masks only values in a recognized provider key format, such as `sk-proj-...`. Your application's own tokens stay in the recording so that you can replay it. Review the files before you commit them to version control.
+
+### Redact credentials for a custom gateway
+
+If your application reaches a model through your own gateway or proxy, such as LiteLLM on an internal hostname, add that host to a rule. Otherwise the bearer tokens sent to it are recorded as they are.
+
+Save the rule as `proxymock/dlprules/my-gateway.json`. List each gateway as a host or as `host:port`:
+
+```json
+{
+  "id": "my-gateway",
+  "redactlist": {
+    "entries": {
+      "llmGatewayHosts": ["llm-gateway.example.com"]
+    }
+  }
+}
+```
+
+Then record with the rule:
+
+```bash
+proxymock record --app-port 8000 --dlp-config my-gateway
+```
+
+The rule masks credentials for your gateway and for the same provider hosts as `llm-keys`.
 
 ## Step 3: Replay with Mocks
 
