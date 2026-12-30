@@ -72,7 +72,58 @@ ls proxymock/
 
 You will see RRPair files for each request/response pair. Open one to verify the LLM response was captured correctly. The files are plain text and human-readable.
 
-API keys and other sensitive headers are automatically redacted, so the captured data is safe to commit to version control.
+Check the files for credentials before you share or commit them. The next section says what proxymock masks for you.
+
+### What is masked
+
+`proxymock record` applies the `llm-keys` redaction rule unless you pass another one with `--dlp-config`. The rule changes only the saved files. The provider still receives the original credential.
+
+| Destination | Masked in the recording |
+|---|---|
+| A known LLM provider host | The provider credential, whatever its format: the `Authorization`, `x-api-key`, `api-key` and `x-goog-api-key` headers, and the `key` query parameter |
+| Any host | Keys that start with `sk-proj-`, `sk-ant-`, `sk-svcacct-`, `sk-or-v1-` or `gsk_`, in headers, URLs and bodies |
+
+The known provider hosts are:
+
+- `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.x.ai`, `api.perplexity.ai`
+- `api.mistral.ai`, `codestral.mistral.ai`, `api.groq.com`, `api.cohere.com`, `api.cohere.ai`, `api.deepseek.com`
+- `api.together.xyz`, `api.together.ai`, `api.fireworks.ai`
+- `generativelanguage.googleapis.com`, `aiplatform.googleapis.com`, `<region>-aiplatform.googleapis.com`
+- `bedrock-runtime.<region>.amazonaws.com`
+- `<resource>.openai.azure.com`, `<resource>.cognitiveservices.azure.com`, `<resource>.services.ai.azure.com`, `<resource>.models.ai.azure.com`
+
+These values are **not** masked:
+
+- Credentials sent to any other host, including your own application's tokens. They stay so that you can replay the recording.
+- Cookies and other headers, on every host.
+- Secrets or personal data in prompts and responses.
+
+To mask more, [write a DLP rule](./local-rules.md).
+
+### Mask credentials for a custom gateway
+
+If your application reaches a model through your own gateway, such as LiteLLM on an internal hostname, the gateway is not a known provider host. Its bearer tokens are recorded in plaintext until you add the host to a rule.
+
+Save this file as `proxymock/dlprules/my-gateway.json`, with your gateway's hostname:
+
+```json
+{
+  "id": "my-gateway",
+  "redactlist": {
+    "entries": {
+      "llmGatewayHosts": ["llm-gateway.example.com"]
+    }
+  }
+}
+```
+
+Then, from the directory that contains `proxymock/`, record with the rule:
+
+```bash
+proxymock record --app-port 8000 --dlp-config my-gateway
+```
+
+The hostname must match exactly, and subdomains are not included. A hostname alone matches every port. To match one port, use `host:port`. The rule also masks everything that `llm-keys` masks.
 
 ## Step 3: Replay with Mocks
 
@@ -95,7 +146,9 @@ The result: your application behaves exactly as it did during recording, but wit
 
 ## Using in CI/CD
 
-Commit the `proxymock/` directory to your repository. In your CI pipeline, run **proxymock** in mock mode before starting your test suite:
+After you check your recordings for credentials, commit them to your repository. Do not commit `proxymock/results/`: `proxymock mock` saves the requests it receives there and does not mask them. See the [recommended `.gitignore`](/proxymock/how-it-works/workspace-layout.md#recommended-gitignore).
+
+In your CI pipeline, run **proxymock** in mock mode before starting your test suite:
 
 ```bash
 # Start proxymock in the background

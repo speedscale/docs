@@ -80,7 +80,7 @@ LLM simulation follows the same capture-and-replay pattern as any other [service
 2. **Analyze** -- Speedscale generates [signature/response pairs](./signature.md) from the captured traffic. Each unique LLM request gets a signature that identifies it during replay.
 3. **Replay** -- When your application makes the same call during a test, Speedscale matches the request signature and returns the recorded response. Your application cannot tell the difference.
 
-Sensitive values like provider API keys are automatically redacted so the captured data is safe to store, share, and commit to version control.
+New operator installs and `proxymock record` use the `llm-keys` redaction rule by default. It masks API keys sent to known LLM provider hosts. It does not mask your application's own tokens, cookies, or secrets in prompts and responses. An operator upgrade keeps the redaction settings you already have. Check captured data before you share it or commit it. See [what is masked](/proxymock/guides/llm-simulation.md#what-is-masked), including how to add a custom gateway.
 
 ## Kubernetes capture with Speedscale Cloud
 
@@ -139,7 +139,7 @@ Your application makes the same outbound calls, but proxymock intercepts them an
 
 ### CI Integration
 
-Commit the `proxymock/` snapshot directory to your repository. In CI, run proxymock in mock mode before starting your tests. No API keys are needed in the CI environment.
+After you check your recordings for credentials, commit them to your repository, but not `proxymock/results/`, which holds unmasked output from mock runs. In CI, run proxymock in mock mode before starting your tests. No API keys are needed in the CI environment.
 
 ```bash
 proxymock mock --in ./proxymock &
