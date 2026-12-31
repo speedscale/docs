@@ -245,6 +245,7 @@ const sidebars = {
             "proxymock/guides/blueprints",
             "proxymock/guides/choose-replay-tests",
             "proxymock/guides/test-plans",
+            "proxymock/guides/openspec",
             "proxymock/guides/request-variations",
             "proxymock/guides/replay-tuning",
             "proxymock/guides/replay-debugger",
