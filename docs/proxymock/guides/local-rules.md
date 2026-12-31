@@ -45,7 +45,7 @@ When the rule is right, `dlp apply` writes redacted copies to a separate directo
 proxymock dlp apply --dlp-config my-dlp.json --in ./recorded --out ./redacted
 ```
 
-You can also redact at the moment traffic enters your workspace. `proxymock import s3 --dlp-config` applies the rule to matched RRPairs before they are written, so sensitive values from a [BYOC pull](/byoc/use-traffic.md) never touch disk unredacted, and `proxymock record --dlp-config` redacts at capture time.
+You can also redact at the moment traffic enters your workspace. `proxymock import s3 --dlp-config` applies the rule to matched RRPairs before they are written, so sensitive values from a [BYOC pull](/byoc/use-traffic.md) never touch disk unredacted, `proxymock record --dlp-config` redacts at capture time, and `proxymock mock --dlp-config` redacts the results a mock run saves.
 
 ## Keep or drop with filters {#filter}
 
