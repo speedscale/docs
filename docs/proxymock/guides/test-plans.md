@@ -10,7 +10,7 @@ A recording shows what your service did. A PRD or a ticket says what it should d
 
 proxymock checks a plan against the recorded traffic and your OpenAPI spec, says how to close each gap, and after a replay reports whether every requirement was met.
 
-proxymock never decides what a requirement means. You, or your coding agent with the [test-plan skill](../agent-skills.md#test-with-recorded-traffic), write the plan. Every check proxymock makes compares requests and statuses.
+proxymock never decides what a requirement means. You, or your coding agent with the [test-plan skill](../agent-skills.md#test-with-recorded-traffic), write the plan, or import it from an [OpenSpec change](./openspec.md). Every check proxymock makes compares requests and statuses.
 
 ## Write a plan
 
@@ -64,7 +64,7 @@ requirements:
 proxymock plan check --plan checkout --in proxymock/recorded
 ```
 
-Each case comes back in one of four states, with what closes the gap:
+Each case comes back in one of five states, with what closes the gap:
 
 | State | Meaning | To close it |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ Each case comes back in one of four states, with what closes the gap:
 | `contradicted` | The recording has this exact request, but never with the expected status | Record it again once the service meets the requirement, or check that the expected status is right |
 | `spec-only` | The OpenAPI spec documents the operation | Write the request with [`proxymock generate`](./openapi.md), then send it through `proxymock record` |
 | `uncovered` | Nothing in the workspace sends the request, or a templated request was only recorded with other statuses | Send a request through [`proxymock record`](../getting-started/quickstart/quickstart-cli.md#recording) |
+| `unmapped` | The case names no request, which happens when a plan is imported from OpenSpec | Write its `request` and `expect.status` from the `notes`. A case with nothing to see on the network can stay unmapped |
 
 For `negative` and `auth` cases, [request variations](./request-variations.md) write the requests from the recorded ones: a request with no credential, with another user's credential, or with bad input. Check the plan against both recordings with `--in proxymock/recorded,proxymock/variations`.
 
@@ -112,7 +113,7 @@ The results go in four places:
 
 The plan does not change the exit code: a failed requirement already failed its requests. Use `proxymock plan check --fail-on-gaps` before the replay to fail on requirements nothing tests.
 
-A requirement is judged on the recording. After a change that meets a new requirement, a case recorded from the old behavior fails. Record it again and replay.
+A requirement is judged on the recording. After a change that meets a new requirement, a case recorded from the old behavior fails. Record it again and replay. A plan imported from an open [OpenSpec change](./openspec.md) is the exception: the requirements the change touches are judged by the status the plan expects.
 
 A test config can carry a plan too, in its `requirementPlan` field. `proxymock replay --test-config <config>` judges the run against that plan unless `--plan` names another.
 
@@ -120,7 +121,7 @@ A test config can carry a plan too, in its `requirementPlan` field. `proxymock r
 
 **Config → Requirements** lists the plans in `proxymock/plans`. Name a new plan to start it from the template, edit it, and press **Validate** to see every problem at once. **Save** refuses a plan that does not parse.
 
-**Check coverage** runs `proxymock plan check` against the recordings you tick, with an optional OpenAPI spec, and shows each case as covered, contradicted, spec-only or uncovered with the next step.
+**Check coverage** runs `proxymock plan check` against the recordings you tick, with an optional OpenAPI spec, and shows each case as covered, contradicted, spec-only, uncovered or unmapped with the next step.
 
 Pick a plan in the **Requirements** row of the **Replay** tab. The report then has a **Requirements** section with a result per requirement and case, and failing requests link to their rows in Requests. A failure bundle names the requirements its request breaks.
 
