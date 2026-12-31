@@ -1530,6 +1530,7 @@ proxymock journeys record --browser e2e/journeys --url http://localhost:3000 --o
 **Flags**
 
 - `--browser string` - Directory of Playwright journeys to run, honoring a `playwright.config` at its root
+- `--browser-answer-model string` - Model that judges the [answers](/guides/browser-journeys/check-ai-answers.md) the journeys attach, with `--browser-answer-provider`, `--browser-answer-endpoint` and `--browser-answer-api-key-env` as for `proxymock replay`
 - `--browser-project strings` - Run only these projects of the journeys' `playwright.config` (repeatable)
 - `--clock string` - Time to pin the browser's clock to, RFC 3339 or epoch milliseconds (default now)
 - `--clock-fixed` - Keep the browser's clock at `--clock` instead of letting it run on from there
