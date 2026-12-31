@@ -86,10 +86,30 @@ The same commands work without an agent:
 proxymock plan import cancel-returns
 proxymock plan check --plan cancel-returns --in proxymock/recorded
 proxymock replay --in proxymock/recorded --test-against localhost:3000 --plan cancel-returns --fail-if 'requests.outside-change > 0'
-proxymock plan settle --plan cancel-returns
 ```
 
 `proxymock plan import` runs `openspec show <change> --json`. Without OpenSpec on the machine, pipe that output into `proxymock plan import -`. Import again after you edit the change: your mapped requests are kept, and the output names each requirement that changed. `plan check` and `replay` warn when the plan is behind the change.
+
+After you archive the change, record the new behavior before you settle the plan. A settled plan is compared with the recording. With the old recording its requirements read as not exercised, and a regression check fails on every status you changed on purpose. Start the changed service under the recorder, with its real dependencies:
+
+```bash
+proxymock record --out proxymock/recorded-new --app-port 3000 -- npm start
+```
+
+In another terminal, send it the requests of the old recording, then stop the recorder:
+
+```bash
+proxymock replay --in proxymock/recorded --test-against localhost:4143 --no-out
+```
+
+Settle the plan and check it against the new recording. Every requirement you exercised should pass:
+
+```bash
+proxymock plan settle --plan cancel-returns
+proxymock replay --in proxymock/recorded-new --test-against localhost:3000 --plan cancel-returns
+```
+
+Commit the new recording with the settled plan, and use it in place of the old one from then on.
 
 ## Write specs for a service you already have
 
