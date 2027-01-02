@@ -111,7 +111,7 @@ The results go in four places:
 - A `requirements` suite in the [JUnit report](./cicd.md#junit-report), with a test case per plan case. A case that was not exercised is skipped.
 - The [failure bundles](./replay-verdicts.md#failure-bundles), where each failed request names the requirement it breaks, and its fix prompt says so.
 
-The plan does not change the exit code: a failed requirement already failed its requests. Use `proxymock plan check --fail-on-gaps` before the replay to fail on requirements nothing tests.
+The plan does not change the exit code: a failed requirement already failed its requests. With the plan of an open OpenSpec change, `--fail-if 'requirements.unmet > 0'` [fails the replay](./openspec.md#run-it-by-hand) on a requirement that is not met. Use `proxymock plan check --fail-on-gaps` before the replay to fail on requirements nothing tests.
 
 A requirement is judged on the recording. After a change that meets a new requirement, a case recorded from the old behavior fails. Record it again and replay. A plan imported from an open [OpenSpec change](./openspec.md) is the exception: the requirements the change touches are judged by the status the plan expects.
 

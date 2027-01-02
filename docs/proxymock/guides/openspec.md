@@ -85,8 +85,19 @@ The same commands work without an agent:
 ```bash
 proxymock plan import cancel-returns
 proxymock plan check --plan cancel-returns --in proxymock/recorded
-proxymock replay --in proxymock/recorded --test-against localhost:3000 --plan cancel-returns --fail-if 'requests.outside-change > 0'
+proxymock replay --in proxymock/recorded --test-against localhost:3000 --plan cancel-returns \
+  --fail-if 'requests.outside-change > 0' --fail-if 'requirements.unmet > 0'
 ```
+
+The replay exits with code 1 when a condition is true. Each of these conditions reads one of the four counts, and needs the plan of an open change:
+
+| Condition | Fails on |
+| --- | --- |
+| `requests.outside-change > 0` | A difference no requirement of the change covers |
+| `requirements.unmet > 0` | A requirement the service does not meet, such as one nobody built yet |
+| `requirements.not-exercised > 0` | A requirement no replayed request shows, including one with an `unmapped` case |
+
+Use the first two after the change is applied. Before that its requirements are unmet, so leave `requirements.unmet` out when you replay the old code. Add the third when the recording has to cover every requirement. A scenario with nothing to see on the network then fails the replay too.
 
 `proxymock plan import` runs `openspec show <change> --json`. Without OpenSpec on the machine, pipe that output into `proxymock plan import -`. Import again after you edit the change: your mapped requests are kept, and the output names each requirement that changed. `plan check` and `replay` warn when the plan is behind the change.
 
@@ -134,7 +145,7 @@ run_replay() {
   # an open change's plan has a change line, and a settled one does not
   open_plan=$(grep -l '^change:' proxymock/plans/*.yaml 2>/dev/null | head -n 1 || true)
   if [ -n "$open_plan" ]; then
-    set -- --plan "$open_plan" --fail-if "requests.outside-change > 0"
+    set -- --plan "$open_plan" --fail-if "requests.outside-change > 0" --fail-if "requirements.unmet > 0"
   else
     set -- --test-config regression
   fi
@@ -145,18 +156,14 @@ run_replay() {
     --out proxymock/results/ci \
     "$@" \
     -- $APP_COMMAND
-
-  if [ -n "$open_plan" ] && ! jq -e '(.counts.failed // 0) == 0' proxymock/results/ci/plan-result.json > /dev/null; then
-    echo "A requirement of the change is unmet, see proxymock/results/ci/replay-summary.md"
-    exit 1
-  fi
 }
 ```
 
 A pull request with an open change fails on a difference outside the change and on an unmet requirement. Any other pull request gets the usual regression check. The script judges one open change per pull request.
 
-- `requests.outside-change` does not fail on an unmet requirement, which is why the script reads `plan-result.json`.
-- The gate stops with an error when the plan is settled or has no change, so it never passes by checking nothing.
+- `requirements.unmet` is what fails a change nobody built. The old code replays as recorded, so nothing is outside the change.
+- A requirement that was not exercised does not fail the pull request. Read the count in `proxymock/results/ci/replay-summary.md`, or add `--fail-if "requirements.not-exercised > 0"`.
+- Each condition stops with an error when the plan is settled or has no change, so it never passes by checking nothing.
 - Do not pair an open plan with the built-in `regression` test config. Its goal compares every status with the recording, so it fails on the changes you asked for.
 
 ## Replay in Kubernetes
@@ -205,6 +212,9 @@ lifecycle:
       instructions: |
         This runs after the change is applied. Use the
         proxymock-openspec-verify skill, step "After apply", for this change.
+        Replay with --fail-if 'requests.outside-change > 0' and
+        --fail-if 'requirements.unmet > 0'. Report the requirements that were
+        not exercised, and do not fail the replay on them.
         If that skill or the proxymock command is missing, install nothing:
         report that the change is "not verified by replay", name the install
         commands (brew install speedscale/tap/proxymock, then
