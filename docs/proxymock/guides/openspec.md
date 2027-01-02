@@ -113,11 +113,11 @@ In another terminal, send it the requests of the old recording, then stop the re
 proxymock replay --in proxymock/recorded --test-against localhost:4143 --no-out
 ```
 
-Settle the plan and check it against the new recording. Every requirement you exercised should pass:
+Stopping the recorder also stops the service it started. Settle the plan, then start the service again and check the plan against the new recording. Every requirement you exercised should pass:
 
 ```bash
 proxymock plan settle --plan cancel-returns
-proxymock replay --in proxymock/recorded-new --test-against localhost:3000 --plan cancel-returns
+proxymock replay --in proxymock/recorded-new --test-against localhost:3000 --plan cancel-returns -- npm start
 ```
 
 Commit the new recording with the settled plan, and use it in place of the old one from then on.
